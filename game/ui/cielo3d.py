@@ -93,6 +93,27 @@ def notte(citta: float):
     return fuori.astype(np.float32)
 
 
+def crepuscolo(azimut: float):
+    """Il cielo mezz'ora dopo il tramonto: arancio dove il sole e' andato giu',
+    poi rosa, e blu profondo sopra la testa."""
+    h, w = 512, 1024
+    alto = np.clip((0.5 - (np.arange(h) + 0.5) / h) * math.pi, 0, None)[:, None]
+    u = ((np.arange(w) + 0.5) / w - 0.5) * 2 * math.pi
+    verso = (0.5 + 0.5 * np.cos(u - azimut))[None, :]       # 1 dalla parte del sole
+    blu = np.array((0.030, 0.055, 0.140))
+    fuori = np.ones((h, w, 1)) * blu * (0.75 + 0.6 * np.exp(-alto * 1.8))[..., None]
+    fuori += (np.exp(-alto * 3.2) * (0.25 + 0.75 * verso))[..., None] \
+        * np.array((0.200, 0.095, 0.110))
+    fuori += (np.exp(-alto * 8.0) * verso ** 3)[..., None] * np.array((1.150, 0.430, 0.090))
+    # nuvole a strisce, accese da sotto
+    nubi = np.clip(_macchie(h, w, 4, 40, 8) * 0.5 + _macchie(h, w, 2, 14, 9) * 0.2 - 0.25, 0, 1)
+    nubi = nubi * np.exp(-((alto - 0.28) / 0.22) ** 2)
+    fuori += nubi[..., None] * (np.array((0.420, 0.150, 0.100)) * verso[..., None] ** 2
+                                + np.array((0.020, 0.018, 0.035)))
+    fuori[alto[:, 0] <= 0] = 0.03
+    return fuori.astype(np.float32)
+
+
 def diffusa(cielo):
     """La luce diffusa per ogni direzione, su una mappa piccola (32 x 64)."""
     h, w = 32, 64

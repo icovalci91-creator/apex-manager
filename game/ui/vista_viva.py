@@ -34,7 +34,7 @@ import numpy as np
 import pygame
 
 from .. import config as C
-from . import (cielo3d, monoposto, motore_panda as MP, piante3d, qualita, risorse3d,
+from . import (cielo3d, monoposto, monoposto_viva, motore_panda as MP, piante3d, qualita, risorse3d,
                shader3d as S, theme as T, vista3d)
 from .circuito3d import BORDO, CARTELLI, Circuito
 from .pista3d import CITTADINI
@@ -44,6 +44,11 @@ from .vista_panda import (VistaPanda, _P, _camera, _formato, _m4, _nodo, _quad, 
                           _tela_array, _tela_semplice, _v)
 
 ALZATA_SOLE = math.radians(30.0)
+# le piste dove si arriva in fondo col sole basso e dorato, e quella dove si
+# parte col sole che tramonta e i fari gia' accesi
+DORATE = ("imola", "cota", "interlagos", "portimao", "kyalami", "jarama")
+ALZATA_DORATA = math.radians(14.0)
+CREPUSCOLO = ("yasmarina",)
 GIRO_SOLE = math.radians(62.0)          # rispetto al rettilineo del via
 SENZA_ERBA = CITTADINI + ("deserto",)
 PIASTRELLA = 10.0                       # metri di lato delle zolle d'erba
@@ -289,8 +294,10 @@ class VistaViva(VistaPanda):
         # delle tribune di traverso
         az = math.atan2(g.F[0][0], -g.F[0][2]) + GIRO_SOLE
         self.azimut = az
-        c = math.cos(ALZATA_SOLE)
-        self.sole = (c * math.sin(az), math.sin(ALZATA_SOLE), -c * math.cos(az))
+        self.dorata = track.id in DORATE
+        alzata = ALZATA_DORATA if self.dorata else ALZATA_SOLE
+        c = math.cos(alzata)
+        self.sole = (c * math.sin(az), math.sin(alzata), -c * math.cos(az))
 
         dist, self.riquadro = g.distanze()
         self.t_dist = _virgola(dist, 1, gira=False)
@@ -361,7 +368,12 @@ class VistaViva(VistaPanda):
         # le macchine: un elenco solo, per la scena, le ombre e le macchie
         fine = bool(self.q.get("dettaglio"))
         self.forma = monoposto.mesh_fe(fine) if self.tipo == "fe" else monoposto.mesh(fine)
-        self.n_auto = self._nodo_auto(self.scena, self._sh(_VS_AUTO, S.FS_AUTO))
+        self.n_auto = self._nodo_auto(self.scena, self._sh(_VS_AUTO, S.FS_AUTO),
+                                      monoposto_viva.mesh(self.tipo) if fine else self.forma)
+        m = monoposto
+        self.n_auto.set_shader_input("ruote", _v(
+            (m.PASSO_FE / 2, m.RAGGIO_RUOTA_FE) if self.tipo == "fe"
+            else (m.PASSO / 2, m.RAGGIO_RUOTA)))
         self.n_macchie = _nodo("macchie", [_formato([("in_q", 2)]), self._fmt_auto()],
                                [QUADRO, self.istanze], 6)
         self.n_macchie.reparent_to(self.scena)
@@ -402,8 +414,9 @@ class VistaViva(VistaPanda):
         return _formato([("i_pos", 3), ("i_fwd", 3), ("i_col", 3), ("i_col2", 3), ("i_stile", 1),
                          ("i_gomma", 3), ("i_livrea", 1)], divisore=1)
 
-    def _nodo_auto(self, radice, shader):
+    def _nodo_auto(self, radice, shader, forma=None):
         P = _P()
+        forma = forma if forma is not None else self.forma
         base, ist = _formato([("in_pos", 3), ("in_nor", 3), ("in_parte", 1)]), self._fmt_auto()
         if not hasattr(self, "istanze"):
             tutto = P.GeomVertexFormat()
@@ -413,8 +426,7 @@ class VistaViva(VistaPanda):
             self.istanze = P.GeomVertexArrayData(tutto.get_array(1), P.Geom.UH_dynamic)
             self.istanze.unclean_set_num_rows(ISTANZE_MAX)
             self.nodi_auto = []
-        n = _nodo("auto", [base, ist], [self.forma.tobytes(), self.istanze],
-                  len(self.forma) // 7)
+        n = _nodo("auto", [base, ist], [forma.tobytes(), self.istanze], len(forma) // 7)
         n.reparent_to(radice)
         n.set_shader(shader)
         n.set_two_sided(True)
@@ -544,11 +556,18 @@ class VistaViva(VistaPanda):
         """Che luce c'e' adesso, dalle nuvole e dal bagnato."""
         n = max(0.0, min(1.0, float(self.nuvole)))
         w = max(0.0, min(1.0, float(self.bagnato)))
+        if self.track.id in CREPUSCOLO and w < 0.3:
+            return dict(nome="crepuscolo", sole=(0.05, 0.028, 0.018), foschia=1 / 5000.0,
+                        espo=1.0, tono=(1.02, 1.0, 1.0))
         if self.geo.notte:
             return dict(nome="notte", sole=(0.015, 0.018, 0.03),
                         foschia=(1 + w * 3.3) / 6000.0, espo=1.0, tono=(1.0, 1.0, 1.02))
         if n < 0.6:
             k = 1.0 - 0.55 * n / 0.6
+            if self.dorata:
+                return dict(nome="dorato", sole=(4.1 * k, 2.6 * k, 1.35 * k),
+                            foschia=(1 + 0.5 * n / 0.6) / 2800.0, espo=1.22,
+                            tono=(1.05, 1.0, 0.93))
             return dict(nome="nuvoloso", sole=(3.4 * k, 2.95 * k, 2.35 * k),
                         foschia=(1 + 0.5 * n / 0.6) / 5200.0, espo=0.98,
                         tono=(1.02, 1.0, 0.97))
@@ -562,6 +581,10 @@ class VistaViva(VistaPanda):
             img = None
             if nome == "notte":
                 img = cielo3d.notte(1.0 if self.geo.bioma in CITTADINI else 0.5)
+            elif nome == "crepuscolo":
+                img = cielo3d.crepuscolo(self.azimut)
+            elif nome == "dorato":
+                img = cielo3d.giorno("nuvoloso", self.azimut, (0.16, 0.14, 0.08), 0.36)
             else:
                 suolo = {"nuvoloso": (0.16, 0.17, 0.10), "coperto": (0.10, 0.11, 0.10)}[nome]
                 scala = {"nuvoloso": 0.42, "coperto": 0.62}[nome]
@@ -866,7 +889,7 @@ class VistaViva(VistaPanda):
         tilt = 0.0 if regia else 0.7 * max(0.0, min(1.0, (lontano - 250.0) / 600.0))
         # e la macchina fotografica apre un poco: da la' in cima si vedono
         # quasi solo campi e tetti, piu' scuri del cielo
-        apre = 1.0 + (0.45 if a["nome"] == "nuvoloso" else 0.8) * max(0.0, min(1.0, (lontano - 250.0) / 900.0)) * (not regia)
+        apre = 1.0 + (0.45 if a["nome"] in ("nuvoloso", "dorato") else 0.8) * max(0.0, min(1.0, (lontano - 250.0) / 900.0)) * (not regia)
         # lo stesso, meno, per l'elicottero della TV che guarda in giu'
         giu = (occhio[1] - self.mira[1]) / max(1.0, lontano)
         apre = max(apre, 1.0 + 0.4 * max(0.0, min(1.0, (giu - 0.2) / 0.3)))
@@ -876,6 +899,7 @@ class VistaViva(VistaPanda):
             fuoco=_v((float(fuoco[0]), float(fuoco[1]))), fuoco_d=float(lontano),
             tilt=float(tilt), replay=max(0.0, min(1.0, float(self.replay))),
             con_riflessi=float(self.v["riflessi"]), **comuni)
+        self._mosso(mvp, occhio, v, dati)
         MP.motore().render_frame()
         self._controlla_shader()
         img = bytes(self.t_fine.get_ram_image_as("RGB"))
@@ -883,6 +907,28 @@ class VistaViva(VistaPanda):
             raise RuntimeError("Panda3D: il fotogramma non e' arrivato")
         self._governa(time.perf_counter() - inizio)
         return pygame.image.frombuffer(img, misura, "RGB")
+
+    def _mosso(self, mvp, occhio, verso, auto) -> None:
+        """La posa della macchina da presa: quello che scorre fra un fotogramma
+        e l'altro viene strisciato. Le macchine no, che la ripresa le segue:
+        allo shader si dicono le otto piu' vicine. Dopo uno stacco si riparte."""
+        prima, self._ripresa_prima = getattr(self, "_ripresa_prima", None), (mvp, occhio, verso)
+        forza = float(self.v.get("mosso", 0))
+        if (prima is None or math.dist(prima[1], occhio) > 14.0
+                or float(np.dot(prima[2], verso)) < 0.97):
+            forza = 0.0
+        P = _P()
+        vicine = P.PTA_LVecBase4f()
+        quali = np.argsort(np.linalg.norm(auto[:, :3] - np.array(occhio), axis=1))[:8]
+        for k in range(8):
+            if k < len(quali):
+                a = auto[quali[k]]
+                vicine.push_back(P.LVecBase4f(float(a[0]), float(a[1]), float(a[2]),
+                                              math.atan2(float(a[5]), float(a[3]))))
+            else:
+                vicine.push_back(P.LVecBase4f(0, -1e6, 0, 0))
+        self.quadri["fine"].set_shader_inputs(vp_prima=_m4(prima[0] if prima else mvp),
+                                              mosso=forza, vicine=vicine)
 
     def _governa(self, durata: float) -> None:
         """Con la grafica automatica, se la scheda non ce la fa si scende di un

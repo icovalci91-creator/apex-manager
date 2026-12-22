@@ -51,6 +51,10 @@ def _norm(v):
 
 
 class _Mesh:
+    # quali parti si smussano, e fino a che angolo: vedi `monoposto_viva`, che
+    # ne vuole di piu'
+    smussate, smusso = SMUSSATE, SMUSSO_COS
+
     def __init__(self):
         self.tris = []          # (a, b, c, parte, normale della faccia)
 
@@ -277,7 +281,7 @@ class _Mesh:
         """Sette float per vertice, con le normali smussate dove serve."""
         vicine: dict = {}
         for idx, (a, b, c, parte, n) in enumerate(self.tris):
-            if parte not in SMUSSATE:
+            if parte not in self.smussate:
                 continue
             for p in (a, b, c):
                 k = (parte, round(p[0], 3), round(p[1], 3), round(p[2], 3))
@@ -286,11 +290,11 @@ class _Mesh:
         for a, b, c, parte, n in self.tris:
             for p in (a, b, c):
                 nn = n
-                if parte in SMUSSATE:
+                if parte in self.smussate:
                     k = (parte, round(p[0], 3), round(p[1], 3), round(p[2], 3))
                     somma = [0.0, 0.0, 0.0]
                     for m in vicine.get(k, ()):
-                        if m[0] * n[0] + m[1] * n[1] + m[2] * n[2] >= SMUSSO_COS:
+                        if m[0] * n[0] + m[1] * n[1] + m[2] * n[2] >= self.smusso:
                             somma[0] += m[0]
                             somma[1] += m[1]
                             somma[2] += m[2]
@@ -593,8 +597,8 @@ RAGGIO_CERCHIO_FE = 0.215
 LUNGHEZZA_FE = 5.02
 
 
-def costruisci_fe(dettaglio: bool = False) -> array:
-    m = _Mesh()
+def costruisci_fe(dettaglio: bool = False, m=None) -> array:
+    m = m or _Mesh()
     d = dettaglio
     fronte, retro = PASSO_FE / 2, -PASSO_FE / 2
     # la scocca: il muso piatto e largo che scende quasi a terra, l'abitacolo,

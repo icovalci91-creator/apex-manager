@@ -288,6 +288,13 @@ Da **Media** in su la vista 3D e la TV disegnano il circuito come lo si vede da 
   degli sponsor del gioco, tribune con uno spettatore per posto e palazzi con le finestre;
 - **il tempo che fa**: col bagnato l'asfalto specchia le macchine e le luci, le gomme alzano
   l'acqua e la pioggia si vede cadere; di notte ci sono le torri faro e le finestre accese.
+  Ad Abu Dhabi si corre al tramonto con i fari gia' accesi, e a Imola, Austin, Interlagos,
+  Portimao, Kyalami e Jarama il sole e' basso e dorato;
+- **il mosso**: da Alta in su quello che scorre davanti alla ripresa si striscia come in
+  televisione, mentre le macchine inquadrate restano nitide;
+- **le monoposto** (`monoposto_viva.py`, da Alta in su): le pance con lo scavo e la bocca dei
+  radiatori aperta, le ali a profili separati, i deviatori e il bordo del fondo, le gomme con
+  la spalla tonda, i bracci a lama, il volante e i guanti. Le livree sono le stesse.
 
 Il **PLASTICO** e il livello **Bassa** restano quelli descritti qui sotto, e se la scheda
 video rifiuta la vista realistica ci si torna da soli.

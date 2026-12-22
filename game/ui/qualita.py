@@ -15,7 +15,8 @@ Ogni livello dice quanto lavora la scheda video:
     cartelloni e postazioni dei commissari;
   * `viva` - la vista realistica (`vista_viva`), che c'e' da Media in su: a che
     scala si disegna, quanto sono fini le ombre, il buio negli angoli (1 a
-    mezza misura, 2 intera), quanti raggi per i riflessi sul bagnato, fino a
+    mezza misura, 2 intera), quanti raggi per i riflessi sul bagnato, quanti
+    campioni per il mosso della ripresa, fino a
     quanti metri cresce l'erba e quanti ciuffi al metro, quanti alberi al
     massimo e a che distanze si semplificano. Senza, o se la scheda video la
     rifiuta, resta la vista di prima con le altre voci.
@@ -40,11 +41,11 @@ PRESET = {
                             piante=16000, lod=(35, 130, 380))),
     "alta": dict(scala3d=1.0, msaa=4, ombre=2048, texture=2048, cielo=2048,
                  dettaglio=True,
-                 viva=dict(scala=1.3, ombre=3072, ao=1, riflessi=8, erba=45, densita=11,
+                 viva=dict(scala=1.3, ombre=3072, ao=1, riflessi=8, mosso=6, erba=45, densita=11,
                            piante=30000, lod=(70, 240, 650))),
     "ultra": dict(scala3d=1.0, msaa=8, ombre=4096, texture=2048, cielo=2048,
                   dettaglio=True,
-                  viva=dict(scala=2.0, ombre=4096, ao=2, riflessi=18, erba=60, densita=14,
+                  viva=dict(scala=2.0, ombre=4096, ao=2, riflessi=18, mosso=10, erba=60, densita=14,
                             piante=42000, lod=(110, 380, 900))),
 }
 

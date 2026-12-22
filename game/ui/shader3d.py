@@ -195,7 +195,9 @@ vec3 foto(int s, vec2 p, vec3 base, float forza) {
 """
 
 # La livrea: dove cade un punto della macchina sulla tela della squadra.
-LIVREA = """// Dove cade questo punto della macchina sulla tela della livrea: i due
+LIVREA = """// dove sono le ruote: mezzo passo, e il raggio
+uniform vec2 ruote;
+// Dove cade questo punto della macchina sulla tela della livrea: i due
 // fianchi, la vista da sopra, le ali. Le misure sono quelle di `livree`.
 vec2 tela(vec3 p, vec3 n) {
     float u = (p.x + 2.9) / 5.9;
@@ -222,8 +224,8 @@ vec3 livrea(out float lucido) {
     }                    // carbonio
     if (v_parte == 3) {  // gomma
         // sulla spalla, la fascia colorata della mescola montata
-        float r = length(vec2(p.x - sign(p.x) * 1.7, p.y - 0.355));
-        if (abs(p.z) > 0.66 && r > 0.262 && r < 0.300) return v_gomma;
+        float r = length(vec2(p.x - sign(p.x) * ruote.x, p.y - ruote.y)) / ruote.y;
+        if (abs(p.z) > 0.66 && r > 0.738 && r < 0.845) return v_gomma;
         return vec3(0.035, 0.035, 0.038);
     }
     if (v_parte == 4) {
@@ -870,16 +872,17 @@ void main() {
         float vi = 1.0 - smoothstep(3.0, 10.0, length(eye - v_pos));
         a = vec3(0.013) * (1.0 + 0.7 * (t - 0.5) * vi);
         r = 0.32;
-        lacca = 0.7;
+        // il fondo e' opaco di polvere e gomma: non specchia come una pancia
+        lacca = p.y < 0.13 ? 0.15 : 0.7;
     } else if (v_parte == 3) {
-        float rr = length(vec2(p.x - sign(p.x) * 1.7, p.y - 0.355));
+        float rr = length(vec2(p.x - sign(p.x) * ruote.x, p.y - ruote.y)) / ruote.y;
         lacca = 0.0;
         r = 0.72;
         if (a.r + a.g < 0.05) {
             a = vec3(0.012)
                 * (0.8
-                   + 0.6 * rum(vec2(atan(p.y - 0.355, p.x - sign(p.x) * 1.7) * 30.0, p.z * 20.0)));
-            if (abs(p.z) < 0.99 && rr > 0.34) r = 0.55;
+                   + 0.6 * rum(vec2(atan(p.y - ruote.y, p.x - sign(p.x) * ruote.x) * 30.0, p.z * 20.0)));
+            if (abs(p.z) < 0.99 && rr > 0.96) r = 0.55;
         }
     } else if (v_parte == 4) {
         a = vec3(0.05);
@@ -1119,11 +1122,24 @@ uniform float replay;
 uniform float tempo;
 uniform float con_ao;
 uniform float con_riflessi;
+uniform mat4 vp_prima;
+uniform float mosso;
+uniform vec4 vicine[8];
 @LUCE@
 @RUMORI@
 vec3 dir(vec2 uv) {
     vec4 q = inv_vp * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     return normalize(q.xyz / q.w - eye);
+}
+// questo punto sta su una delle macchine piu' vicine?
+bool macchina(vec3 p, int quante) {
+    for (int k = 0; k < quante; k++) {
+        vec3 q = p - vicine[k].xyz;
+        float ca = cos(vicine[k].w), sa = sin(vicine[k].w);
+        vec2 l = vec2(q.x * ca + q.z * sa, q.z * ca - q.x * sa);
+        if (abs(l.x) < 3.1 && abs(l.y) < 1.05 && q.y > 0.025 && q.y < 1.2) return true;
+    }
+    return false;
 }
 vec3 aces(vec3 x) {
     const mat3 A
@@ -1206,6 +1222,28 @@ void main() {
     float coc = fuoco.x * smoothstep(0.18, 1.6, abs(D - fuoco_d) / max(fuoco_d, 1.0));
     coc = max(coc, max(smoothstep(0.30, 0.0, v_uv.y), smoothstep(0.86, 1.0, v_uv.y) * 0.6) * tilt);
     c = mix(c, texture(morbida, v_uv).rgb, coc);
+    // il mosso: si guarda dov'era questo punto un fotogramma fa, e si striscia
+    if (mosso > 0.5) {
+        bool ferma = macchina(P, 8);
+        vec4 qp = vp_prima * vec4(P, 1.0);
+        vec2 s = v_uv - (qp.xy / max(qp.w, 0.01) * 0.5 + 0.5);
+        s *= 0.5 * min(1.0, 0.05 / max(length(s), 1e-5));
+        if (!ferma && qp.w > 0.1 && length(s * misura) > 1.0) {
+            float g = h21(gl_FragCoord.xy + 3.0) - 0.5;
+            vec3 som = c;
+            float n = 1.0;
+            for (int k = 0; k < int(mosso + 0.5); k++) {
+                vec2 u = v_uv + s * ((float(k) + 0.5 + g) / mosso - 0.5);
+                float ds = abs(texture(scena, u).a);
+                // quello che sta davanti - le macchine - non sbava sullo sfondo
+                float k1 = step(D * 0.86 - 0.3, ds);
+                if (k1 > 0.5 && ds < 90.0 && macchina(eye + dir(u) * ds, 3)) k1 = 0.0;
+                som += min(texture(scena, u).rgb, vec3(8.0)) * k1;
+                n += k1;
+            }
+            c = som / n;
+        }
+    }
     c += texture(b1, v_uv).rgb * 0.10 + texture(b2, v_uv).rgb * 0.13;
     if (pioggia > 0.0) {
         for (int k = 0; k < 3; k++) {
