@@ -106,12 +106,13 @@ def _abete(seme: int, carte: int, piani: int = 26):
         raggio = 0.21 * (1 - t) ** 0.85 + 0.02
         for _ in range(max(4, int(per_piano * (1.35 - t * 0.9)))):
             a = caso.random() * 2 * math.pi
-            d = np.array((math.cos(a), -0.28 + 0.5 * t, math.sin(a)))
+            # in cima i rametti si raddrizzano, e l'abete finisce a punta
+            d = np.array((math.cos(a), -0.28 + 0.5 * t + 9.0 * max(0.0, t - 0.72), math.sin(a)))
             for q in ((0.15, 0.55) if t < 0.75 else (0.0,)):
                 pezzo = _carta(np.array((0, h, 0)) + d * raggio * q,
-                               d + caso.normal(size=3) * 0.12, raggio * 0.75 + (0.03 if piani > 10 else 0.10), PINO,
+                               d + caso.normal(size=3) * 0.12, raggio * 0.75 + 0.03 + (0.0 if piani > 10 else 0.07 * (1 - t)), PINO,
                                np.array((0, h - 0.1, 0)),
-                               np.array((raggio + 0.05, 0.2, raggio + 0.05)), caso, 1.0)
+                               np.array((raggio + 0.05, 0.2, raggio + 0.05)), caso, 1.0 if t < 0.72 else 0.6)
                 # verso il tronco i rami sono in ombra
                 scuro = 0.55 + 0.45 * q / 0.55 if t < 0.75 else 1.0
                 fuori += [(*v[:9], v[9] * scuro) for v in pezzo]
