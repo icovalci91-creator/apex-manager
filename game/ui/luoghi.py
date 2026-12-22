@@ -359,6 +359,10 @@ def tribune(geo) -> bool:
                      (-r[0], 0, -r[1]))
         for u in range(-int(L), int(L) + 1, 10):
             libera(geo, *pt(u, P, 0)[::2])
+    # un traguardo senza nessuno davanti ai box sembrerebbe abbandonato
+    via = [geo.P[i % geo.n] for i in range(-40, 50, 6)]
+    if not any(math.dist(a[1], (p[0], p[2])) < 60.0 for a in pronte for p in via):
+        geo._tribune_via(COLORI)
     return True
 
 
