@@ -532,3 +532,4 @@ class VistaPanda(vista3d.Vista3D):
         self.cieli = {}
         self.materiali = None
         self.tex_livree = None
+        MP.ripulisci()

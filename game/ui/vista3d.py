@@ -41,6 +41,9 @@ _STATO = None                # None: non ancora provato
 MOTORI = ("panda", "moderngl")
 PREDEFINITO = "panda"
 _PANDA_ROTTO = [False]
+# La vista realistica (`vista_viva`), da Media in su. Se una scheda la rifiuta
+# si torna a quella di Panda3D di prima, che chiede molto meno.
+_VIVA_ROTTA = [False]
 
 
 def motore() -> str:
@@ -73,7 +76,7 @@ def prossimo_motore() -> None:
     nuovo = "moderngl" if scelta == "panda" else "panda"
     hd.IMPOSTAZIONI["motore"] = nuovo
     if nuovo == "panda":
-        _PANDA_ROTTO[0] = False
+        _PANDA_ROTTO[0] = _VIVA_ROTTA[0] = False
     hd.salva()
     # la vista si ricarica come quando cambia la qualita'
     qualita.VERSIONE[0] += 1
@@ -82,6 +85,13 @@ def prossimo_motore() -> None:
 def crea(track, tipo: str = "f1"):
     """La vista 3D di una pista, con il motore scelto."""
     if motore() == "panda":
+        if qualita.attuale().get("viva") and not _VIVA_ROTTA[0]:
+            try:
+                from .vista_viva import VistaViva
+                return VistaViva(track, tipo)
+            except Exception as ex:
+                _VIVA_ROTTA[0] = True
+                print(f"[3d] vista realistica non disponibile: {type(ex).__name__}: {ex}")
         from .vista_panda import VistaPanda
         return VistaPanda(track, tipo)
     return Vista3D(track, tipo)
@@ -119,9 +129,13 @@ def _moderngl_disponibile() -> bool:
 
 def spegni() -> None:
     """Dopo un errore della scheda video non si riprova con quel motore: da
-    Panda3D si passa a moderngl, da moderngl alla mappa 2D."""
+    Panda3D si passa a moderngl, da moderngl alla mappa 2D. Prima di
+    lasciare Panda3D si lascia la vista realistica, che gli chiede di piu'."""
     global _STATO
     if motore() == "panda":
+        if qualita.attuale().get("viva") and not _VIVA_ROTTA[0]:
+            _VIVA_ROTTA[0] = True
+            return
         _PANDA_ROTTO[0] = True
         return
     _STATO = False
@@ -1038,7 +1052,9 @@ class Vista3D:
         if not self.q["cielo"] or self.geo.notte:
             return
         n = max(0.0, min(1.0, self.nuvole))
-        nome = "sereno" if n < 0.25 else ("nuvoloso" if n < 0.6 else "coperto")
+        # la foto "sereno" ha dentro degli alberi veri, alti venti gradi: dietro
+        # alla pista parevano montagne. Col sole si usa quella di solo cielo
+        nome = "nuvoloso" if n < 0.6 else "coperto"
         if nome == self._cielo_nome:
             return
         self._cielo_nome = nome
@@ -1157,6 +1173,7 @@ class Vista3D:
         for c in range(4):
             mvp[c * 4 + 1] = -mvp[c * 4 + 1]
         self.mvp = mvp
+        self.mira, self.fov = bersaglio, fov
         fog_d = geo.span * 4.6
         plastico = self.plastico and ripresa is None
         # le macchine, sul plastico visto da lontano, si fanno piu' grandi del

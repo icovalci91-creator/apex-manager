@@ -12,12 +12,19 @@ Ogni livello dice quanto lavora la scheda video:
   * `dettaglio` - i modelli dettagliati: le monoposto con le ali a profilo
     vero, i cerchi a razze e le curve morbide (quattro volte i triangoli), e
     attorno alla pista alberi con il tronco, gradinate, box con i garage,
-    cartelloni e postazioni dei commissari.
+    cartelloni e postazioni dei commissari;
+  * `viva` - la vista realistica (`vista_viva`), che c'e' da Media in su: a che
+    scala si disegna, quanto sono fini le ombre, il buio negli angoli (1 a
+    mezza misura, 2 intera), quanti raggi per i riflessi sul bagnato, fino a
+    quanti metri cresce l'erba e quanti ciuffi al metro, quanti alberi al
+    massimo e a che distanze si semplificano. Senza, o se la scheda video la
+    rifiuta, resta la vista di prima con le altre voci.
 
 La scelta sta nelle impostazioni video (`hd.IMPOSTAZIONI["qualita"]`); vuota
 vuol dire automatica: il gioco guarda che scheda video c'e' e sceglie da
 solo - Bassa per le schede senza accelerazione, Media per quelle integrate,
-Alta per le altre.
+Alta per le altre. Se poi i fotogrammi arrivano troppo lenti scende da solo
+di un livello, e se lo ricorda (`hd.IMPOSTAZIONI["qualita_auto"]`).
 """
 from __future__ import annotations
 
@@ -28,11 +35,17 @@ NOMI = {"bassa": "Bassa", "media": "Media", "alta": "Alta", "ultra": "Ultra"}
 PRESET = {
     "bassa": dict(scala3d=0.6, msaa=0, ombre=1024, texture=0, cielo=0, dettaglio=False),
     "media": dict(scala3d=0.8, msaa=2, ombre=2048, texture=1024, cielo=1024,
-                  dettaglio=False),
+                  dettaglio=False,
+                  viva=dict(scala=0.8, ombre=2048, ao=0, riflessi=0, erba=0, densita=0,
+                            piante=16000, lod=(35, 130, 380))),
     "alta": dict(scala3d=1.0, msaa=4, ombre=2048, texture=2048, cielo=2048,
-                 dettaglio=True),
+                 dettaglio=True,
+                 viva=dict(scala=1.3, ombre=3072, ao=1, riflessi=8, erba=45, densita=11,
+                           piante=30000, lod=(70, 240, 650))),
     "ultra": dict(scala3d=1.0, msaa=8, ombre=4096, texture=2048, cielo=2048,
-                  dettaglio=True),
+                  dettaglio=True,
+                  viva=dict(scala=2.0, ombre=4096, ao=2, riflessi=18, erba=60, densita=14,
+                            piante=42000, lod=(110, 380, 900))),
 }
 
 # Cambia ogni volta che cambia la qualita': la vista 3D la confronta con la sua
@@ -46,7 +59,32 @@ def scheda(nome: str) -> None:
     _SCHEDA[0] = str(nome or "")
 
 
+LENTA = 0.045          # secondi a fotogramma oltre i quali si scende
+
+
+def troppo_lenta(quale: str, media: float) -> None:
+    """La vista 3D dice quanto ci mette: se la scelta e' automatica e il tempo
+    e' troppo, si passa al livello sotto."""
+    if media < LENTA or str(hd.IMPOSTAZIONI.get("qualita") or "") in PRESET:
+        return
+    i = LIVELLI.index(quale)
+    if i == 0:
+        return
+    hd.IMPOSTAZIONI["qualita_auto"] = LIVELLI[i - 1]
+    hd.salva()
+    VERSIONE[0] += 1
+
+
 def automatica() -> str:
+    """Il livello per questa scheda, o quello piu' basso a cui si e' scesi."""
+    base = _dalla_scheda()
+    sceso = str(hd.IMPOSTAZIONI.get("qualita_auto") or "")
+    if sceso in PRESET and LIVELLI.index(sceso) < LIVELLI.index(base):
+        return sceso
+    return base
+
+
+def _dalla_scheda() -> str:
     s = _SCHEDA[0].lower()
     if not s or any(k in s for k in ("llvmpipe", "softpipe", "swrast", "basic render",
                                      "gdi generic")):
@@ -79,5 +117,7 @@ def prossima() -> None:
     ora = str(hd.IMPOSTAZIONI.get("qualita") or "")
     i = giro.index(ora) if ora in giro else 0
     hd.IMPOSTAZIONI["qualita"] = giro[(i + 1) % len(giro)]
+    if not hd.IMPOSTAZIONI["qualita"]:
+        hd.IMPOSTAZIONI["qualita_auto"] = ""        # si riprova da capo
     hd.salva()
     VERSIONE[0] += 1

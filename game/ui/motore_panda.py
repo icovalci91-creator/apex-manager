@@ -221,6 +221,25 @@ def togli(b) -> None:
         _STATO["motore"].remove_window(b)
 
 
+def ripulisci() -> None:
+    """Dopo che una vista si e' chiusa, si libera davvero la memoria: Panda3D
+    tiene da parte gli stati di disegno gia' composti, e con loro le tele e le
+    geometrie della pista di prima - duecento megabyte ogni volta che si
+    cambia circuito o qualita'."""
+    from panda3d.core import RenderState, TransformState
+    m = _STATO["motore"]
+    if m is None or _HOST[0] is None:
+        return
+    RenderState.clear_cache()
+    TransformState.clear_cache()
+    RenderState.garbage_collect()
+    host().get_gsg().get_prepared_objects().release_all()
+    # le tele si restituiscono alla scheda al fotogramma dopo
+    _HOST[0].buffer.set_active(True)
+    m.render_frame()
+    _HOST[0].buffer.set_active(False)
+
+
 def prova_da_riga_di_comando(percorso: str) -> int:
     """`ApexManager.exe --prova-3d`: dice se Panda3D si accende, e con che
     scheda. Serve alla build di GitHub per controllare che l'eseguibile si

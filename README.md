@@ -269,6 +269,41 @@ circuiti cittadini veri (Monaco, Baku, Singapore, Las Vegas girati e spostati a 
 l'angolo giusto e il centro a qualche decina di metri. La posa si salva nel file dei
 dintorni, e il gioco la usa per riportare la mappa sotto il disegno.
 
+### La vista realistica
+
+Da **Media** in su la vista 3D e la TV disegnano il circuito come lo si vede da bordo pista
+(`game/ui/vista_viva.py`, `circuito3d.py`, `piante3d.py`, `cielo3d.py`, `shader3d.py`):
+
+- **la luce**: un cielo fotografico vero girato in modo che il sole stia di fianco al
+  rettilineo, basso, con le ombre lunghe; tre mappe d'ombra una dentro l'altra, fini vicino
+  alla ripresa e larghe quanto il circuito in lontananza; la luce diffusa presa dal cielo in
+  ogni direzione, il buio negli angoli, gli aloni, la foschia e la resa dei colori di una
+  macchina fotografica;
+- **i boschi**: fino a quarantamila alberi con i rami e i ciuffi di foglie fotografate -
+  querce, frassini, abeti, palme dove ci sono - che si muovono al vento e si semplificano in
+  lontananza, e l'erba vera, filo per filo, attorno alla ripresa;
+- **la pista**: asfalto con la gommatura in traiettoria e i rappezzi, cordoli bombati,
+  prato fino al bordo sui rettilinei, asfalto e ghiaia in fondo alle curve, guard rail a tre
+  onde o muri di cemento in citta', pile di gomme, reti con i pali, pannelli con i marchi
+  degli sponsor del gioco, tribune con uno spettatore per posto e palazzi con le finestre;
+- **il tempo che fa**: col bagnato l'asfalto specchia le macchine e le luci, le gomme alzano
+  l'acqua e la pioggia si vede cadere; di notte ci sono le torri faro e le finestre accese.
+
+Il **PLASTICO** e il livello **Bassa** restano quelli descritti qui sotto, e se la scheda
+video rifiuta la vista realistica ci si torna da soli.
+
+**Quanto va veloce?** Nel menu iniziale, *Test di velocita' della grafica* (oppure
+`ApexManager.exe --misura-3d`) prova i quattro livelli a tre risoluzioni e scrive i
+fotogrammi al secondo in `misura3d.txt`. Con la grafica automatica, se in gara i fotogrammi
+arrivano troppo lenti si scende da soli di un livello; scegliere di nuovo *auto* ricomincia
+da capo.
+
+| Livello | Scala della scena | Ombre | Alberi | Erba | Riflessi sul bagnato |
+|---|---|---|---|---|---|
+| Media | 80% | 2048 | 16.000 | no | no |
+| Alta | 130% | 3072 | 30.000 | 45 m | si' |
+| Ultra | 200% | 4096 | 42.000 | 60 m | si', piu' fini |
+
 ### Materiali e cieli fotografici, e la qualita' grafica
 
 La vista 3D di base dipinge tutto con il calcolo. Con le risorse fotografiche di **Poly
@@ -281,13 +316,15 @@ Haven** (licenza CC0, scaricate da `tools/fetch_grafica.py` e dal workflow
   d'erba - e il pittore della vista 3D la tinta e le variazioni grandi, cosi' ogni circuito
   tiene i suoi colori; due scale mescolate a macchie nascondono la ripetizione. Il rilievo
   prende la luce del sole e si spegne in lontananza, dove tremolerebbe;
-- **i cieli**: foto a 360 gradi ad alta gamma dinamica (sereno, nuvoloso, coperto,
+- **i cieli**: foto a 360 gradi ad alta gamma dinamica (nuvoloso, coperto,
   tramonto), scelte col tempo che fa. Il cielo vero fa da sfondo, da' la direzione e il
   colore del sole (e con quello le ombre) e la luce diffusa, e si riflette sulla vernice
   delle monoposto e sull'acqua. Di notte resta il cielo calcolato.
 
 La **qualita' grafica** si sceglie dal menu (un clic passa alla successiva): automatica,
 Bassa, Media, Alta, Ultra.
+
+Nel plastico, e dove la vista realistica non c'e':
 
 | Livello | Risoluzione della scena | Antialiasing | Ombre | Materiali | Cielo | Modelli |
 |---|---|---|---|---|---|---|
@@ -2653,7 +2690,9 @@ game/sim/            weekend (motore gara), session (prove, qualifica, griglia),
                      muretto (ordini al pilota e ordini di squadra),
                      eprix (la gara di Formula E: energia, Attack Mode, Pit Boost)
 game/ui/             app, theme, widgets, trackdraw, scenes/, pages/,
-                     pista3d e vista3d (il circuito in 3D), mappa3d (la mappa
+                     pista3d e vista3d (il circuito in 3D), vista_viva con
+                     circuito3d, piante3d, cielo3d e shader3d (la vista
+                     realistica), misura3d (il test di velocita'), mappa3d (la mappa
                      3D delle scene di gara), regia (le telecamere della TV e
                      i replay), monoposto e livree (le macchine in 3D: la
                      Formula 1 2026 e la Gen3 della Formula E),
@@ -2670,6 +2709,10 @@ saves/               salvataggi
 
 Le texture e i cieli fotografici della vista 3D vengono da [Poly Haven](https://polyhaven.com),
 licenza CC0: l'elenco con gli autori di ognuno sta in `grafica/elenco.json`.
+
+I rametti fotografati e la corteccia degli alberi vengono da
+[ez-tree](https://github.com/dgreenheck/ez-tree) di Daniel Greenheck, licenza MIT
+(`assets/natura/LICENZA-ez-tree.txt`), composti da `tools/fetch_natura.py`.
 
 I layout scaricati con `tools/fetch_layouts.py` provengono da OpenStreetMap:
 © OpenStreetMap contributors, licenza [ODbL](https://www.openstreetmap.org/copyright).
