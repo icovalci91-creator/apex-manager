@@ -19,6 +19,7 @@ on:
     paths:
       - '.github/workflows/dintorni.yml'
       - 'tools/fetch_dintorni.py'
+      - 'tools/fetch_luoghi.py'
       - 'data/tracks.json'
   workflow_dispatch:
 
@@ -44,6 +45,8 @@ jobs:
           # numpy serve a mettere i circuiti di Formula E sulle strade vere
           pip install numpy
           python tools/fetch_dintorni.py
+          # e le poche cose che contano per nome, per i luoghi simbolo
+          python tools/fetch_luoghi.py
 
       - name: Salva nel progetto
         run: |

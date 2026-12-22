@@ -514,7 +514,8 @@ def main() -> None:
     args = ap.parse_args()
 
     dati = json.loads(TRACKS.read_text(encoding="utf-8"))
-    piste = [t for t in dati.get("tracks", []) if t.get("geo")]
+    # anche i circuiti candidati: in calendario ci possono entrare
+    piste = [t for t in dati.get("tracks", []) + dati.get("candidates", []) if t.get("geo")]
     # la Formula E: tracciati disegnati, con il punto del posto vero da cui
     # partire a cercare la posa
     piste += [t for t in dati.get("formulae", []) if t.get("luogo")]
