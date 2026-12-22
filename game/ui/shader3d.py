@@ -512,6 +512,9 @@ void main() {
     } else if (m == 30) {
         a = vec3(0.9);
         em = vec3(1.0, 0.96, 0.88) * 60.0 * notte;
+    } else if (m == 33) {
+        // accesa anche di giorno: le lampade e il soffitto di una galleria
+        em = lin(v_col) * v_glow;
     } else if (m == 31) {
         a = vec3(mod(floor(v_par * 15.0 * 2.0) + floor(v_aux / 0.5), 2.0) < 0.5 ? 0.75 : 0.03);
     } else if (m == 10) {

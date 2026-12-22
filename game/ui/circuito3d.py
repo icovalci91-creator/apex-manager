@@ -22,12 +22,13 @@ from array import array
 
 import numpy as np
 
-from . import pista3d as G
+from . import luoghi, pista3d as G
 from .pista3d import CORDOLO, MEZZA_PISTA, _mix
 
 FUGA, CORDOLO_3D, MURO = 20, 21, 22
 FACCIATA, CARTELLO, GOMME, RETE = 24, 25, 26, 27
 ERBA_BORDO, LAMPADA, TRAGUARDO, PALO = 29, 30, 31, 32
+ACCESO = 33                             # fa luce anche di giorno: le gallerie
 GUARD_RAIL = 122
 
 BORDO = MEZZA_PISTA + CORDOLO           # dove finisce il cordolo, dal centro
@@ -49,6 +50,7 @@ class Circuito(G.Geometria):
         self.gente: list = []       # x, y, z, verso dove guarda, caso, caso, notte, colore
         self.rete = array("f")
         self._tribune_dove: list = []
+        self.voci = luoghi.leggi(track)     # i luoghi veri, con il nome
         super().__init__(track, True)
 
     # ------------------------------------------------- strisce lungo il giro
@@ -206,6 +208,10 @@ class Circuito(G.Geometria):
                 self.quad(pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1), G.BIANCO, g, (0, 1, 0))
 
     # -------------------------------------------------------------- tribune
+    def _tribune(self) -> None:
+        if not luoghi.tribune(self):
+            super()._tribune()
+
     def _tribuna(self, i: int, lato: float, lungo: float, colore) -> bool:
         fatta = super()._tribuna(i, lato, lungo, colore)
         if fatta:
@@ -219,7 +225,7 @@ class Circuito(G.Geometria):
 
     def _gradinate(self, pt, L, prof, basso, alto, colore, g, r, f) -> None:
         """I gradoni di cemento con la gente seduta, e i pannelli davanti."""
-        gradoni = 16
+        gradoni = max(5, min(20, round(prof / 1.12)))
         rng = self.rng
         cemento = (0.55, 0.56, 0.58)
         dietro, su = (-r[0], 0.0, -r[1]), (0.0, 1.0, 0.0)
@@ -292,7 +298,14 @@ class Circuito(G.Geometria):
         h = r * (3.1 if specie == 3 else 2.35) * rng.uniform(0.9, 1.15)
         self.piante.append((x, y, z, h, h, giro, tinta, specie))
 
+    def _osm_costruito(self) -> None:
+        # i luoghi simbolo prima, cosi' i palazzi generici lasciano il posto
+        luoghi.costruisci(self)
+        super()._osm_costruito()
+
     def _alberi(self) -> None:
+        if not self.osm:
+            luoghi.costruisci(self)
         super()._alberi()
         # i boschi si infittiscono: un'istanza costa quasi niente
         rng = self.rng

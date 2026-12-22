@@ -294,7 +294,12 @@ Da **Media** in su la vista 3D e la TV disegnano il circuito come lo si vede da 
   televisione, mentre le macchine inquadrate restano nitide;
 - **le monoposto** (`monoposto_viva.py`, da Alta in su): le pance con lo scavo e la bocca dei
   radiatori aperta, le ali a profili separati, i deviatori e il bordo del fondo, le gomme con
-  la spalla tonda, i bracci a lama, il volante e i guanti. Le livree sono le stesse.
+  la spalla tonda, i bracci a lama, il volante e i guanti. Le livree sono le stesse;
+- **i luoghi simbolo** (`luoghi.py`, da Media in su): a Monza la vecchia sopraelevata che
+  scavalca la pista, a Monaco la galleria illuminata, il porto pieno di yacht e il Casino',
+  a Spa i colori del Belgio al Raidillon, a Imola la torre e la gente sulle colline. Le
+  tribune stanno dove stanno davvero, dove la mappa le conosce (posizioni da OpenStreetMap,
+  prese con `tools/fetch_luoghi.py`).
 
 Il **PLASTICO** e il livello **Bassa** restano quelli descritti qui sotto, e se la scheda
 video rifiuta la vista realistica ci si torna da soli.
