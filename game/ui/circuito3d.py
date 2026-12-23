@@ -34,6 +34,7 @@ GUARD_RAIL = 122
 BORDO = MEZZA_PISTA + CORDOLO           # dove finisce il cordolo, dal centro
 CARTELLI = 8                            # quanti marchi diversi sui pannelli
 ALTA_RETE = 3.5
+GENTE_MAX = 28000
 # i tipi di via di fuga, punto per punto
 PRATO, STRETTA, GHIAIA, CITTA = range(4)
 
@@ -52,6 +53,10 @@ class Circuito(G.Geometria):
         self._tribune_dove: list = []
         self.voci = luoghi.leggi(track)     # i luoghi veri, con il nome
         super().__init__(track, True)
+        # con le tribune vere certi circuiti arrivano a quarantacinquemila
+        # persone: sopra a GENTE_MAX si lascia qualche posto vuoto in piu'
+        if len(self.gente) > GENTE_MAX:
+            self.gente = self.rng.sample(self.gente, GENTE_MAX)
 
     # ------------------------------------------------- strisce lungo il giro
     def _nastro_lungo(self, profilo, colore, materiale: int, dove=None, glow: float = 0.0,
