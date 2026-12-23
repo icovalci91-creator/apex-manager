@@ -355,7 +355,8 @@ del progetto, oppure da fuori (il desktop va bene): allora lavora sulla cartella
 2. aggiorna la copia del progetto (se non c'e' la scarica) all'ultimo commit del ramo di lavoro; i file del gioco cambiati a mano li mette
    da parte e li rimette sopra dopo l'aggiornamento (se si scontrano si ferma senza buttare
    niente), e i salvataggi non li tocca;
-3. installa le librerie in un ambiente virtuale `.venv` dentro quella cartella;
+3. installa le librerie di `requirements-build.txt` (le stesse della build su GitHub, va
+   bene anche Python 3.14) in un ambiente virtuale `.venv` dentro quella cartella;
 4. costruisce `dist\ApexManager.exe`;
 5. se sul PC c'e' Inno Setup 6 fa anche `dist\ApexManager-Setup.exe`, se no lo salta.
 
