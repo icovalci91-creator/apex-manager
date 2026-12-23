@@ -144,22 +144,21 @@ def _palma(seme: int):
     return np.array(fuori, np.float32)
 
 
-def modelli() -> list:
-    """Per ogni specie i quattro livelli, dal piu' vicino. Si fanno una volta."""
+def modelli(leggeri: bool = False) -> list:
+    """Per ogni specie i quattro livelli, dal piu' vicino. Si fanno una volta.
+    `leggeri`: per le schede integrate, si parte dal secondo e in fondo ce n'e'
+    uno di pochi cartoncini."""
     if not _MODELLI:
-        _MODELLI.extend((
-            [_latifoglia(1, 620, QUERCIA, 0.19), _latifoglia(1, 170, QUERCIA, 0.32),
-             _latifoglia(1, 46, QUERCIA, 0.56, 1.0, False),
-             _latifoglia(1, 13, QUERCIA, 0.80, 1.0, False)],
-            [_latifoglia(2, 620, QUERCIA, 0.18, 0.8), _latifoglia(2, 170, QUERCIA, 0.31, 0.8),
-             _latifoglia(2, 46, QUERCIA, 0.54, 0.8, False),
-             _latifoglia(2, 13, QUERCIA, 0.80, 0.8, False)],
-            [_latifoglia(3, 640, FRASSINO, 0.20, 0.7), _latifoglia(3, 190, FRASSINO, 0.33, 0.7),
-             _latifoglia(3, 54, FRASSINO, 0.54, 0.7, False),
-             _latifoglia(3, 13, FRASSINO, 0.80, 0.7, False)],
-            [_abete(4, 560), _abete(4, 190), _abete(4, 100), _abete(4, 24, 7)],
-            [_palma(5)] * 4))
-    return _MODELLI
+        q = [[(620, 0.19), (170, 0.32), (46, 0.56), (13, 0.80), (9, 1.0)],
+             [(620, 0.18), (170, 0.31), (46, 0.54), (13, 0.80), (9, 1.0)],
+             [(640, 0.20), (190, 0.33), (54, 0.54), (13, 0.80), (9, 1.0)]]
+        for k, (strato, snello) in enumerate(((QUERCIA, 1.0), (QUERCIA, 0.8), (FRASSINO, 0.7))):
+            _MODELLI.append([_latifoglia(k + 1, carte, strato, lato, snello, i < 2)
+                             for i, (carte, lato) in enumerate(q[k])])
+        _MODELLI.append([_abete(4, 560), _abete(4, 190), _abete(4, 100), _abete(4, 24, 7),
+                         _abete(4, 9, 4)])
+        _MODELLI.append([_palma(5)] * 5)
+    return [m[1:] if leggeri else m[:4] for m in _MODELLI]
 
 
 def foto() -> bytes:

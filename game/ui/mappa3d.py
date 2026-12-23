@@ -22,6 +22,35 @@ from .widgets import Button
 
 # da quanti pixel di lunghezza in su una macchina si vede da sola
 MACCHINA_PX = 26
+_ANGOLI: dict = {}                      # il fuori dei quattro angoli tondi, per raggio
+
+
+def _incolla_tonda(surf, img, vista) -> None:
+    """La vista 3D nel suo riquadro, con gli angoli tondi.
+
+    L'immagine e' grande quasi quanto lo schermo e cambia a ogni fotogramma:
+    renderla trasparente per arrotondarla costava piu' che disegnarla, sui
+    portatili. Si incolla piena, e sui quattro angoli si rimette lo sfondo."""
+    incolla = pygame.Surface.blit       # a misura vera, anche in alta definizione
+    x, y = surf.punto(vista.topleft) if isinstance(surf, hd.Tela) else vista.topleft
+    w, h = img.get_size()
+    r = max(1, int(round(10 * w / max(1, vista.w))))
+    if r not in _ANGOLI:
+        tondo = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
+        tondo.fill((255, 255, 255, 255))
+        pygame.draw.circle(tondo, (255, 255, 255, 0), (r, r), r)
+        _ANGOLI[r] = tondo
+    angoli = []
+    for k in range(4):
+        dx, dy = k % 2, k // 2
+        posto = (x + dx * (w - r), y + dy * (h - r))
+        pezzo = pygame.Surface((r, r), pygame.SRCALPHA)
+        incolla(pezzo, surf, (0, 0), (*posto, r, r))
+        incolla(pezzo, _ANGOLI[r], (0, 0), (dx * r, dy * r, r, r), pygame.BLEND_RGBA_MIN)
+        angoli.append((pezzo, posto))
+    incolla(surf, img, (x, y))
+    for pezzo, posto in angoli:
+        incolla(surf, pezzo, posto)
 
 
 class Mappa3D:
@@ -293,18 +322,7 @@ class Mappa3D:
             self.build()
             return False
         self._mappa = pygame.Rect(vista)
-        maschera = getattr(self, "_maschera", None)
-        if maschera is None or maschera.get_size() != img.get_size():
-            maschera = pygame.Surface(img.get_size(), pygame.SRCALPHA)
-            tondo = int(round(10 * img.get_width() / max(1, vista.w)))
-            pygame.draw.rect(maschera, (255, 255, 255, 255), maschera.get_rect(),
-                             border_radius=tondo)
-            self._maschera = maschera
-        img = img.convert_alpha()
-        img.blit(maschera, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
-        if hd.attiva(surf):
-            img = hd.avvolgi(img, surf.S)
-        surf.blit(img, vista.topleft)
+        _incolla_tonda(surf, img, vista)
         pygame.draw.rect(surf, T.LINE, vista, 1, border_radius=10)
         if sc is not None:
             q = self.v3d.proietta(sc, self.track.linea_a(sc) * metri, 1.8)

@@ -306,13 +306,20 @@ video rifiuta la vista realistica ci si torna da soli.
 
 **Quanto va veloce?** Nel menu iniziale, *Test di velocita' della grafica* (oppure
 `ApexManager.exe --misura-3d`) prova i quattro livelli a tre risoluzioni e scrive i
-fotogrammi al secondo in `misura3d.txt`. Con la grafica automatica, se in gara i fotogrammi
-arrivano troppo lenti si scende da soli di un livello; scegliere di nuovo *auto* ricomincia
-da capo.
+fotogrammi al secondo in `misura3d.txt`, con quanto pesa ogni pezzo della Media e il livello
+consigliato per quella scheda. Con la grafica automatica, se in gara i fotogrammi arrivano
+troppo lenti si scende da soli di un livello; scegliere di nuovo *auto* ricomincia da capo.
+
+**Media e' fatta per le schede integrate** dei portatili. Usa shader ridotti (rumori letti
+da una tela gia' calcolata, ombre a quattro campioni), alberi piu' semplici e piu' radi in
+lontananza, e tiene il passo da sola: se i fotogrammi arrivano lenti la scena si disegna
+all'80, al 65 o al 50% e poi si ingrandisce, se avanza tempo torna su. Le scritte e i
+pannelli restano nitidi. Il terreno e' diviso a riquadri, e si disegnano solo quelli
+inquadrati, dal piu' vicino.
 
 | Livello | Scala della scena | Ombre | Alberi | Erba | Riflessi sul bagnato |
 |---|---|---|---|---|---|
-| Media | 80% | 2048 | 16.000 | no | no |
+| Media | dall'80 al 50%, da sola | 2048 | 16.000 | no | no |
 | Alta | 130% | 3072 | 30.000 | 45 m | si' |
 | Ultra | 200% | 4096 | 42.000 | 60 m | si', piu' fini |
 
@@ -340,7 +347,7 @@ Nel plastico, e dove la vista realistica non c'e':
 
 | Livello | Risoluzione della scena | Antialiasing | Ombre | Materiali | Cielo | Modelli |
 |---|---|---|---|---|---|---|
-| Bassa | 60% | no | 1024 | calcolati | calcolato | semplici |
+| Bassa | 60%, al piu' 0,6 milioni di punti | no | 1024 | calcolati | calcolato | semplici |
 | Media | 80% | 2x | 2048 | foto a 1K | foto a 1K | semplici |
 | Alta | 100% | 4x | 2048 | foto a 2K | foto a 2K | dettagliate |
 | Ultra | 100% | 8x | 4096 | foto a 2K | foto a 2K | dettagliate |
@@ -362,7 +369,7 @@ rettilinei, le casette dei commissari e i cinque semafori sotto il portale del v
 costruito dal codice, come le monoposto: non pesa niente nell'installatore.
 
 Automatica guarda la scheda video: Bassa senza accelerazione, Media per le integrate
-(Intel, Radeon Graphics), Alta per le altre. Le scritte, il tabellone e la grafica
+(Intel, Radeon Graphics, le Vega dei processori), Alta per le altre. Le scritte, il tabellone e la grafica
 televisiva restano sempre a risoluzione piena.
 
 ## Eseguibile per Windows

@@ -4,6 +4,11 @@ Sono in GLSL 3.30, lo stesso della vista di prima: gira su Windows, su Linux e s
 Mac. I colori della scena sono lineari e vanno oltre l'1; diventano quelli dello
 schermo solo nella passata finale. I pezzi comuni - luce, rumori, livrea - si
 incollano dove uno shader scrive @NOME@.
+
+Con `LEGGERA` definito (vedi `leggera`) gli stessi shader fanno la meta' dei conti:
+serve alle schede integrate, che hanno pochi nuclei e la memoria lenta del portatile.
+I rumori si leggono da una tela gia' calcolata invece di rifarli a ogni punto, le ombre
+si guardano in quattro punti invece di dodici, le foto a una scala sola.
 """
 from __future__ import annotations
 
@@ -35,6 +40,14 @@ const vec2 PO[12]
     = vec2[](vec2(-.326, -.406), vec2(-.840, -.074), vec2(-.696, .457), vec2(-.203, .621),
              vec2(.962, -.195), vec2(.473, -.480), vec2(.519, .767), vec2(.185, -.893),
              vec2(.507, .064), vec2(.896, .412), vec2(-.322, -.933), vec2(-.792, -.598));
+#ifdef LEGGERA
+float pcf(sampler2DShadow t, vec3 q, float r, float b) {
+    vec2 tx = 0.75 / vec2(textureSize(t, 0));
+    q.z -= b * 3.0;             // i punti dell'ombra sono piu' grossi, e si pungono da soli
+    return 0.25 * (texture(t, q + vec3(tx.x, tx.y, 0.0)) + texture(t, q + vec3(-tx.x, tx.y, 0.0))
+                   + texture(t, q + vec3(tx.x, -tx.y, 0.0)) + texture(t, q - vec3(tx.x, tx.y, 0.0)));
+}
+#else
 float pcf(sampler2DShadow t, vec3 q, float r, float b) {
     float a = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5) * 6.283;
     mat2 R = mat2(cos(a), sin(a), -sin(a), cos(a));
@@ -43,6 +56,7 @@ float pcf(sampler2DShadow t, vec3 q, float r, float b) {
     for (int i = 0; i < 12; i++) s += texture(t, vec3(q.xy + R * PO[i] * tx, q.z - b));
     return s / 12.0;
 }
+#endif
 bool dentro(vec3 q) { return all(greaterThan(q, vec3(0.01))) && all(lessThan(q, vec3(0.99))); }
 float ombra(vec3 p, vec3 n) {
     vec3 q = (c0 * vec4(p + n * 0.03, 1.0)).xyz * 0.5 + 0.5;
@@ -113,6 +127,12 @@ RUMORI = """float h21(vec2 p) {
     p += dot(p, p + 45.32);
     return fract(p.x * p.y);
 }
+#ifdef LEGGERA
+// la tela di `rumori()`: nel rosso il rumore semplice, nel verde quello a quattro ottave
+uniform sampler2D rumori_tex;
+float rum(vec2 p) { return texture(rumori_tex, p / 64.0).r; }
+float fbm(vec2 p) { return texture(rumori_tex, p / 64.0).g; }
+#else
 float rum(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
@@ -129,6 +149,7 @@ float fbm(vec2 p) {
     }
     return v;
 }
+#endif
 """
 
 # La campagna lontana, a poderi, e le foto dei materiali.
@@ -180,6 +201,12 @@ vec3 foto(int s, vec2 p, vec3 base, float forza) {
     if (con_foto < 0.5 || mat_c[s] < 0.5) return base;
     float m = mat_metri[s];
     vec2 uv = p / m;
+#ifdef LEGGERA
+    if (s == 0) g_rilievo = texture(mat_nor, vec3(uv, 0.0)).rgb * 2.0 - 1.0;
+    g_foto = forza;
+    vec3 u = texture(mat_col, vec3(uv, float(s))).rgb;
+    return mix(base, base * clamp(u / mat_media[s], 0.0, 2.5), forza);
+#else
     vec2 uv2 = p / (m * 2.7) + vec2(0.37, 0.61);
     float k = smoothstep(0.35, 0.65, rum(p / (m * 7.0)));
     vec3 t = mix(texture(mat_col, vec3(uv, float(s))).rgb,
@@ -191,6 +218,7 @@ vec3 foto(int s, vec2 p, vec3 base, float forza) {
     g_rug = texture(mat_rug, vec3(uv, float(s))).r;
     g_foto = forza;
     return mix(base, base * clamp(t / mat_media[s], 0.0, 2.5), forza);
+#endif
 }
 """
 
@@ -360,8 +388,10 @@ void main() {
         F = 0.02;
         if (m == 1) {
             if (stile != 2) {
-                vec3 k = lin(campi(p, vec3(0.42, 0.50, 0.26))) * 0.55;
-                a = mix(a, k * (0.7 + 0.6 * fbm(p / 3.0)), smoothstep(300.0, 520.0, v_par));
+                if (v_par > 300.0) {
+                    vec3 k = lin(campi(p, vec3(0.42, 0.50, 0.26))) * 0.55;
+                    a = mix(a, k * (0.7 + 0.6 * fbm(p / 3.0)), smoothstep(300.0, 520.0, v_par));
+                }
             } else
                 a = mix(a, vec3(0.55, 0.45, 0.28),
                         smoothstep(0.48, 0.66, fbm(p / 70.0)) * smoothstep(25.0, 70.0, v_par));
@@ -376,8 +406,10 @@ void main() {
                 a, vec3(0.16, 0.13, 0.075),
                 smoothstep(0.62, 0.78, fbm(p / 5.0)) * (1.0 - smoothstep(0.0, 3.0, v_par)) * 0.8);
         }
-        vec2 e = vec2(fbm(p * 1.7), fbm(p * 1.7 + 31.0)) - 0.5;
-        N = normalize(N + vec3(e.x, 0.0, e.y) * 0.9 * vic);
+        if (vic > 0.0) {
+            vec2 e = vec2(fbm(p * 1.7), fbm(p * 1.7 + 31.0)) - 0.5;
+            N = normalize(N + vec3(e.x, 0.0, e.y) * 0.9 * vic);
+        }
         a *= 1.0 - 0.35 * bagnato;
     } else if (m == 2) {
         a = lin(foto(3, p, v_col * (0.86 + 0.18 * fbm(p / 25.0)), 1.0));
@@ -664,7 +696,12 @@ void main() {
     if (v_strato < 3 && taglio < 0.18 + 0.22 * grana) discard;
     float dist = length(eye - v_pos);
     vec3 a = lin(t.rgb);
+#ifdef LEGGERA
+    // in fondo le chiome si fanno ombra da sole, senza andarla a cercare
+    float om = dist < 260.0 ? ombra(v_pos, N) : 0.8;
+#else
     float om = ombra(v_pos, N);
+#endif
     vec3 c;
     if (v_strato == 3) c = luce(v_pos, a, N, V, 0.9, 0.0, v_ao * 0.7, 0.03, om);
     else {
@@ -1093,7 +1130,11 @@ uniform vec2 passo;
 void main() {
     vec3 c = vec3(0.0);
     float w = 0.0;
+#ifdef LEGGERA
+    for (int i = -12; i <= 12; i += 2) {
+#else
     for (int i = -12; i <= 12; i++) {
+#endif
         float k = exp(-float(i * i) / 55.0);
         c += texture(tex, v_uv + passo * float(i)).rgb * k;
         w += k;
@@ -1168,7 +1209,11 @@ float aof(vec2 uv, float D) {
     return s / max(w, 1e-3);
 }
 void main() {
+#ifdef LEGGERA
+    vec2 t = 0.25 / vec2(textureSize(scena, 0));     // qui la tela sfuma gia' da sola
+#else
     vec2 t = 0.5 / vec2(textureSize(scena, 0));
+#endif
     vec3 c = vec3(0.0);
     float w = 0.0;
     for (int i = -1; i <= 1; i += 2)
@@ -1184,6 +1229,7 @@ void main() {
     if (con_ao > 0.5) c *= mix(1.0, pow(aof(v_uv, D), 1.5), 0.85);
     vec3 d = dir(v_uv);
     vec3 P = eye + d * D;
+#ifndef LEGGERA
     if (con_riflessi > 0.5 && da < 0.0
         && bagnato > 0.05) {  // l'acqua sull'asfalto: si cerca nello schermo quello che si riflette
         float poz = smoothstep(0.40, 0.62, fbm(P.xz / 5.5) * 0.7 + fbm(P.xz / 1.3) * 0.3);
@@ -1221,10 +1267,12 @@ void main() {
                 clamp(fr * (0.45 + 0.75 * poz) + 0.05 * poz, 0.0, 0.92) * bagnato
                     * (1.0 - smoothstep(150.0, 400.0, D) * 0.4));
     }
+#endif
     // fuori fuoco: quello che sta lontano dal soggetto, col teleobiettivo; e il plastico dall'alto
     float coc = fuoco.x * smoothstep(0.18, 1.6, abs(D - fuoco_d) / max(fuoco_d, 1.0));
     coc = max(coc, max(smoothstep(0.30, 0.0, v_uv.y), smoothstep(0.86, 1.0, v_uv.y) * 0.6) * tilt);
     c = mix(c, texture(morbida, v_uv).rgb, coc);
+#ifndef LEGGERA
     // il mosso: si guarda dov'era questo punto un fotogramma fa, e si striscia
     if (mosso > 0.5) {
         bool ferma = macchina(P, 8);
@@ -1247,6 +1295,7 @@ void main() {
             c = som / n;
         }
     }
+#endif
     c += texture(b1, v_uv).rgb * 0.10 + texture(b2, v_uv).rgb * 0.13;
     if (pioggia > 0.0) {
         for (int k = 0; k < 3; k++) {
@@ -1315,3 +1364,28 @@ def _monta() -> None:
 
 
 _monta()
+
+
+def leggera(testo: str) -> str:
+    """Lo stesso shader, per le schede integrate."""
+    return testo.replace("#version 330\n", "#version 330\n#define LEGGERA\n", 1)
+
+
+def rumori(lato: int = 1024, celle: int = 64) -> bytes:
+    """La tela dei rumori per la versione leggera: `lato` punti per `celle` caselle,
+    e si ripete senza giunte. Tre canali: rumore semplice, quattro ottave, niente."""
+    import numpy as np
+    caso = np.random.default_rng(11)
+
+    def rumore(n):
+        q = caso.random((n, n))
+        x = np.arange(lato) * n / lato
+        i, f = np.floor(x).astype(int), x % 1.0
+        f = f * f * (3.0 - 2.0 * f)
+        j = (i + 1) % n
+        righe = q[:, i] * (1 - f) + q[:, j] * f
+        return righe[i] * (1 - f)[:, None] + righe[j] * f[:, None]
+    uno = rumore(celle)
+    piu = sum(rumore(celle * 2 ** k) * 0.5 ** (k + 1) for k in range(4))
+    tela = np.stack([uno, piu, uno * 0], axis=2)
+    return (tela * 255.0 + 0.5).astype(np.uint8).tobytes()

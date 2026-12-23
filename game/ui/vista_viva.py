@@ -52,6 +52,11 @@ CREPUSCOLO = ("yasmarina",)
 GIRO_SOLE = math.radians(62.0)          # rispetto al rettilineo del via
 SENZA_ERBA = CITTADINI + ("deserto",)
 PIASTRELLA = 10.0                       # metri di lato delle zolle d'erba
+# sopra il primo si disegna piu' in piccolo, sotto il secondo piu' in grande: fra
+# una scala e l'altra i punti crescono di una volta e mezzo, e i due tempi stanno
+# piu' lontani di cosi', se no si andrebbe avanti e indietro
+PASSO_LENTO, PASSO_VELOCE = 0.031, 0.017
+_SCALE = {}                             # la scala trovata, per livello: vale per ogni pista
 SPRUZZI = 26                            # nuvolette d'acqua dietro a ogni macchina
 # quanto sono alte le montagne all'orizzonte
 COLLINE = {"monza": 0.9, "redbullring": 1.8, "deserto": 0.5, "dune": 0.2, "citta": 0.25,
@@ -133,6 +138,17 @@ def _tela_foglie():
     return t
 
 
+def _tela_rumori(dati: bytes, lato: int):
+    """Una tela sola che si ripete, con le sue riduzioni."""
+    P = _P()
+    t = P.Texture()
+    t.setup_2d_texture(lato, lato, P.Texture.T_unsigned_byte, P.Texture.F_rgb)
+    t.set_ram_image_as(dati, "RGB")
+    t.set_minfilter(P.SamplerState.FT_linear_mipmap_linear)
+    t.set_magfilter(P.SamplerState.FT_linear)
+    return t
+
+
 def _marchi(track) -> list:
     """Otto sponsor del gioco per i pannelli di questo circuito: i piu' noti,
     in un ordine che dipende dalla pista."""
@@ -184,6 +200,65 @@ def _istanziato(nome: str, colonne: list, dati: bytes, per_istanza: list):
     return nodo, elenco
 
 
+class Mondo:
+    """Il mondo fermo, tagliato a riquadri: a ogni inquadratura si mandano alla
+    scheda solo quelli che si vedono, dal piu' vicino al piu' lontano, cosi' quello
+    che resta dietro si scarta prima di dipingerlo. Gli stessi riquadri servono la
+    scena e le ombre, ognuna con i suoi accesi."""
+
+    LATO = 220.0
+
+    def __init__(self, vert, formato):
+        t = np.asarray(vert, np.float32).reshape(-1, 3, 13)
+        m = t[:, :, :3].mean(axis=1)
+        i = np.floor(m[:, [0, 2]] / self.LATO).astype(np.int64)
+        _, quale = np.unique(i[:, 0] * 100003 + i[:, 1], return_inverse=True)
+        t = t[np.argsort(quale, kind="stable")]
+        tagli = np.concatenate([[0], np.cumsum(np.bincount(quale))])
+        self.geometrie, scatole = [], []
+        for a, b in zip(tagli[:-1], tagli[1:]):
+            nodo = _nodo("mondo", [formato], [t[a:b].tobytes()], int(b - a) * 3)
+            self.geometrie.append(nodo.node().get_geom(0).make_copy())
+            p = t[a:b, :, :3].reshape(-1, 3)
+            scatole.append((p.min(axis=0), p.max(axis=0)))
+        self.scatole = np.array(scatole, np.float32)
+        s = self.scatole
+        # gli otto spigoli di ogni riquadro
+        self.spigoli = np.stack([np.stack([s[:, (k >> asse) & 1, asse] for asse in range(3)]
+                                          + [np.ones(len(s), np.float32)], axis=1)
+                                 for k in range(8)], axis=1)
+
+    def nodi(self, radice) -> list:
+        P = _P()
+        fuori = []
+        for g in self.geometrie:
+            n = P.GeomNode("mondo")
+            n.add_geom(g)
+            n.set_bounds(P.OmniBoundingVolume())
+            n.set_final(True)
+            fuori.append([radice.attach_new_node(n), True, None])
+        return fuori
+
+    def scegli(self, nodi: list, mvp, occhio=None) -> None:
+        """Accende i riquadri dentro all'inquadratura `mvp` (per colonne)."""
+        q = self.spigoli @ np.array(mvp, np.float32).reshape(4, 4)
+        w = q[..., 3:4]
+        fuori = ((q[..., :3] > w).all(axis=1) | (q[..., :3] < -w).all(axis=1)).any(axis=1)
+        fascia = None
+        if occhio is not None:
+            o = np.array(occhio, np.float32)
+            d = np.maximum(np.maximum(self.scatole[:, 0] - o, o - self.scatole[:, 1]), 0.0)
+            fascia = np.minimum(np.sqrt((d * d).sum(axis=1)) / 60.0, 39.0).astype(int) - 60
+        for k, voce in enumerate(nodi):
+            n, acceso, ordine = voce
+            if fuori[k] == acceso:
+                n.hide() if acceso else n.show()
+                voce[1] = not acceso
+            if fascia is not None and not fuori[k] and ordine != fascia[k]:
+                voce[2] = int(fascia[k])
+                n.set_bin("fixed", voce[2])
+
+
 def _riempi(nodo, elenco, dati) -> None:
     n = len(dati)
     if not n:
@@ -204,9 +279,9 @@ class Bosco:
     """Gli alberi di un circuito dentro a una scena (quella vera o un'ombra):
     un nodo per specie e per livello di dettaglio, scelti per distanza."""
 
-    def __init__(self, radice, piante, shader):
+    def __init__(self, radice, piante, shader, leggeri: bool = False):
         self.specie = []
-        for k, livelli in enumerate(piante3d.modelli()):
+        for k, livelli in enumerate(piante3d.modelli(leggeri)):
             q = piante[piante[:, 7] == k]
             if not len(q):
                 continue
@@ -216,21 +291,31 @@ class Bosco:
                 nodo, elenco = _istanziato("piante", PIANTA, m.tobytes(), DUE)
                 nodo.reparent_to(radice)
                 nodo.set_shader(shader)
-                nodo.set_bin("fixed", 15)
+                nodo.set_bin("fixed", 15 + len(nodi))       # prima i vicini
                 nodi.append((nodo, elenco))
             self.specie.append((ist, nodi))
+        self.caso = [np.random.default_rng(k).random(len(ist)) for k, (ist, _) in
+                     enumerate(self.specie)]
 
-    def scegli(self, centro, limiti, massimo: float = 1e9, avanti=None) -> None:
+    def scegli(self, centro, limiti, massimo: float = 1e9, avanti=None,
+               rada: float = 0.0) -> None:
         """`limiti`: a che distanza si passa al livello dopo; `avanti`: la
         direzione in cui si guarda e il coseno dell'angolo, per saltare gli
-        alberi alle spalle."""
-        for ist, nodi in self.specie:
+        alberi alle spalle; `rada`: oltre questa distanza se ne tiene uno su
+        due, un poco piu' largo (0: tutti)."""
+        for (ist, nodi), caso in zip(self.specie, self.caso):
             dx, dz = ist[:, 0] - centro[0], ist[:, 2] - centro[2]
             d = np.sqrt(dx * dx + dz * dz)
             buoni = d < massimo
             if avanti is not None:
                 (fx, fz), cosm = avanti
                 buoni &= (dx * fx + dz * fz > d * cosm) | (d < 45.0)
+            if rada:
+                lontani = d > rada
+                buoni &= ~lontani | (caso < 0.5)
+                if lontani.any():
+                    ist = ist.copy()
+                    ist[lontani, 3] *= 1.3
             livello = np.digitize(d, limiti)
             for k, (nodo, elenco) in enumerate(nodi):
                 _riempi(nodo, elenco, ist[buoni & (livello == k)])
@@ -282,6 +367,7 @@ class VistaViva(VistaPanda):
         self._zolle = {}
         self._visto = None              # da dove si sono scelti alberi ed erba
         self._tempi = []
+        self.scala = _SCALE.get(self.livello, self.v["scale"][0])
         self.scena, self.cascate, self.quadri = None, [], {}
 
     def prepara(self) -> None:
@@ -313,6 +399,8 @@ class VistaViva(VistaPanda):
 
     # ------------------------------------------------------------ i nodi
     def _sh(self, vs: str, fs: str):
+        if self.v.get("leggera"):
+            vs, fs = S.leggera(vs), S.leggera(fs)
         s = _shader(vs, fs)
         self._shader_usati = getattr(self, "_shader_usati", [])
         self._shader_usati.append(s)
@@ -350,13 +438,15 @@ class VistaViva(VistaPanda):
 
         fmt = _formato([("in_pos", 3), ("in_nor", 3), ("in_col", 3), ("in_glow", 1),
                         ("in_mat", 1), ("in_par", 1), ("in_aux", 1)])
-        self.geom_mondo = _nodo("mondo", [fmt], [g.vert.tobytes()], len(g.vert) // 13)
+        self.mondo = Mondo(np.frombuffer(g.vert.tobytes(), np.float32), fmt)
         self.n_mondo = n = self.scena.attach_new_node("mondo")
         n.set_shader(self._sh(S.VS_MONDO, S.FS_MONDO))
         n.set_two_sided(True)
         n.set_bin("fixed", 10)
-        self.geom_mondo.reparent_to(n)
+        self.riquadri = self.mondo.nodi(n)
         self._materiali(n)
+        if self.v.get("leggera"):
+            self.scena.set_shader_input("rumori_tex", _tela_rumori(S.rumori(), 1024))
 
         self.n_rete = None
         if len(g.rete):
@@ -382,7 +472,8 @@ class VistaViva(VistaPanda):
         self._trasparente(self.n_macchie, 11)
 
         piante = np.array(g.piante, np.float32).reshape(-1, 8)
-        self.bosco = Bosco(self.scena, piante, self._sh(S.VS_PIANTA, S.FS_PIANTA))
+        self.bosco = Bosco(self.scena, piante, self._sh(S.VS_PIANTA, S.FS_PIANTA),
+                           bool(self.v.get("leggera")))
         self.scena.set_shader_input("foglie", self.t_foglie)
         self.piante = piante
 
@@ -393,7 +484,7 @@ class VistaViva(VistaPanda):
                                      ("i_col", 3)])
             n.reparent_to(self.scena)
             n.set_shader(self._sh(S.VS_GENTE, S.FS_GENTE))
-            n.set_bin("fixed", 14)
+            n.set_bin("fixed", 20)
             _riempi(n, elenco, gente)
 
         self.n_erba = None
@@ -470,17 +561,20 @@ class VistaViva(VistaPanda):
         vuoto = self._sh(S.VS_OMBRA, S.FS_VUOTO)
         auto = self._sh(_VS_AUTO, S.FS_VUOTO)
         pianta = self._sh(S.VS_PIANTA, S.FS_PIANTA_OMBRA)
-        lato = int(self.v["ombre"])
         for k in range(3):
+            # la prima si ridisegna a ogni fotogramma e copre pochi metri: alle
+            # schede integrate la si da' grande la meta'
+            lato = int(self.v["ombre"]) // (2 if k == 0 and self.v.get("leggera") else 1)
             radice = P.NodePath(f"ombre{k}")
             radice.set_shader_inputs(foglie=self.t_foglie, tempo=0.0)
             mondo = radice.attach_new_node("mondo")
             mondo.set_shader(vuoto)
             mondo.set_two_sided(True)
-            self.geom_mondo.instance_to(mondo)
+            riquadri = self.mondo.nodi(mondo)
             if k < 2:
                 self._nodo_auto(radice, auto)
-            bosco = None if self.geo.notte else Bosco(radice, self.piante, pianta)
+            bosco = None if self.geo.notte else Bosco(radice, self.piante, pianta,
+                                                             bool(self.v.get("leggera")))
             b, t = MP.buffer(f"ombre{k}", (lato, lato), -10 + k, solo_profondita=True)
             if b is None:
                 raise RuntimeError("Panda3D: niente buffer per le ombre")
@@ -492,6 +586,7 @@ class VistaViva(VistaPanda):
             b.set_clear_depth(1.0)
             b.make_display_region().set_camera(_camera(radice))
             self.cascate.append(dict(radice=radice, bosco=bosco, buffer=b, tex=t, centro=None,
+                                     riquadri=riquadri, lato=lato,
                                      raggio=0.0, alberi=None, m=None))
 
     def _ombre_di(self, k: int, centro, raggio: float) -> None:
@@ -502,7 +597,7 @@ class VistaViva(VistaPanda):
         s = np.cross(-sole, (0.0, 1.0, 0.0))
         s /= np.linalg.norm(s)
         u = np.cross(s, -sole)
-        q = raggio * 2 / self.v["ombre"]
+        q = raggio * 2 / c["lato"]
         centro = np.array(centro, float)
         for asse in (s, u):
             t = float(centro @ asse)
@@ -511,12 +606,15 @@ class VistaViva(VistaPanda):
         c["m"] = m = _per(_ortografica(raggio, 1.0, prof * 2.0),
                           _guarda(tuple(centro + sole * prof), tuple(centro)))
         c["radice"].set_shader_input("mvp", _m4(m))
+        self.mondo.scegli(c["riquadri"], m)
         if c["bosco"] is not None:
             a = c["alberi"]
             if a is None or a[1] != raggio or math.dist(a[0], centro) > 10.0:
                 c["alberi"] = (tuple(centro), raggio)
                 # chi sta fuori dal riquadro ci puo' buttare dentro l'ombra
                 limiti = ((50.0, 160.0, 500.0), (0.0, 200.0, 600.0), (0.0, 0.0, 700.0))[k]
+                if self.v.get("leggera"):
+                    limiti = ((40.0, 120.0, 300.0), (20.0, 90.0, 300.0), (0.0, 0.0, 400.0))[k]
                 c["bosco"].scegli(centro, limiti, 1e9 if k == 2 else raggio * 1.5 + 45.0)
         c["centro"], c["raggio"] = tuple(centro), raggio
 
@@ -653,7 +751,8 @@ class VistaViva(VistaPanda):
         largo = min(180.0, largo + max(0.0, giu - 0.25) * 160.0)
         cosm = math.cos(math.radians(largo)) if largo < 90.0 else -1.0
         limiti = [x * max(0.6, min(6.0, zoom)) for x in self.v["lod"]]
-        self.bosco.scegli(occhio, limiti, avanti=(avanti, cosm))
+        self.bosco.scegli(occhio, limiti, avanti=(avanti, cosm),
+                          rada=float(self.v.get("rada", 0)) * max(1.0, zoom))
         if self.n_erba is None:
             return
         lontano = math.dist(occhio, self.mira)
@@ -723,7 +822,7 @@ class VistaViva(VistaPanda):
         q.set_depth_test(False)
         q.set_depth_write(False)
         b, t = MP.buffer(nome, grande, ordine, virgola=virgola and not ram, profondita=False,
-                         ram=ram)
+                         ram=ram, elastico=nome in ("fine", "bordi"))
         if b is None:
             raise RuntimeError(f"Panda3D: niente buffer per '{nome}'")
         _tela_semplice(t)
@@ -739,12 +838,12 @@ class VistaViva(VistaPanda):
             MP.togli(b)
         self.uscite, self.quadri = {}, {}
         w, h = misura
-        k = float(self.v["scala"])
-        interna = (max(16, int(w * k)), max(16, int(h * k)))
-        b, ts = MP.buffer("scena", interna, 0)
+        interna, uscita = self._misure(misura)
+        b, ts = MP.buffer("scena", interna, 0, elastico=True)
         if b is None:
             raise RuntimeError("Panda3D: niente buffer per la scena")
-        _tela_semplice(ts, False)
+        leggera = bool(self.v.get("leggera"))
+        _tela_semplice(ts, leggera)
         b.set_clear_color_active(True)
         b.set_clear_color(_v((0, 0, 0, 1)))
         b.set_clear_depth_active(True)
@@ -752,28 +851,54 @@ class VistaViva(VistaPanda):
         b.make_display_region().set_camera(_camera(self.scena))
         self.uscite["scena"] = (b, ts)
         mezza, piccola = (max(8, w // 2), max(8, h // 2)), (max(4, w // 8), max(4, h // 8))
+        passo = (1 / mezza[0], 1 / mezza[1])
+        if leggera:
+            # gli aloni sono macchie larghe: a un quarto di lato si vedono uguali
+            mezza = (max(8, w // 4), max(8, h // 4))
         con_ao = bool(self.v["ao"])
         tao = self._passata("ao", mezza if self.v["ao"] == 1 else misura, 10, S.FS_AO,
                             scena=ts) if con_ao else ts
         t = self._passata("luci", mezza, 11, S.FS_ALONE, scena=ts)
-        t = self._passata("alone1x", mezza, 12, S.FS_SFOCA, tex=t, passo=_v((1 / mezza[0], 0)))
-        t1 = self._passata("alone1y", mezza, 13, S.FS_SFOCA, tex=t, passo=_v((0, 1 / mezza[1])))
+        t = self._passata("alone1x", mezza, 12, S.FS_SFOCA, tex=t, passo=_v((passo[0], 0)))
+        t1 = self._passata("alone1y", mezza, 13, S.FS_SFOCA, tex=t, passo=_v((0, passo[1])))
         t = self._passata("alone2x", piccola, 14, S.FS_SFOCA, tex=t1,
                           passo=_v((1.2 / piccola[0], 0)))
         t2 = self._passata("alone2y", piccola, 15, S.FS_SFOCA, tex=t,
                            passo=_v((0, 1.2 / piccola[1])))
         t = self._passata("morbida_x", mezza, 16, S.FS_SFOCA, tex=ts,
-                          passo=_v((1.1 / mezza[0], 0)))
+                          passo=_v((1.1 * passo[0], 0)))
         tm = self._passata("morbida_y", mezza, 17, S.FS_SFOCA, tex=t,
-                           passo=_v((0, 1.1 / mezza[1])))
-        bordi = k <= 1.5
-        t = self._passata("fine", misura, 30, S.FS_FINE, ram=not bordi, virgola=False, scena=ts,
+                           passo=_v((0, 1.1 * passo[1])))
+        bordi = self.v["scale"][0] <= 1.5
+        t = self._passata("fine", uscita, 30, S.FS_FINE, ram=not bordi, virgola=False, scena=ts,
                           ao=tao, b1=t1, b2=t2, morbida=tm, misura=_v(misura),
                           con_ao=1.0 if con_ao else 0.0)
         if bordi:
-            t = self._passata("bordi", misura, 31, S.FS_BORDI, ram=True, tex=t)
+            t = self._passata("bordi", uscita, 31, S.FS_BORDI, ram=True, tex=t)
         self.t_fine = t
         self.interna, self.misura = interna, misura
+
+    def _misure(self, misura) -> tuple:
+        """Quanto e' grande la scena, e quanto l'immagine finita, per questa
+        finestra e con la scala di adesso."""
+        w, h = misura
+        scale, uscite = self.v["scale"], self.v.get("uscite")
+        taglia = min(1.0, math.sqrt(self.v.get("massimo", 1e9) / (w * h)))
+        u = taglia * (uscite[scale.index(self.scala)] if uscite else 1.0)
+        k = taglia * self.scala
+        return ((max(16, int(w * k)), max(16, int(h * k))),
+                (max(16, int(w * u)), max(16, int(h * u))) if u < 1.0 else misura)
+
+    def _riscala(self, scala: float) -> None:
+        """Disegna la scena piu' in piccolo, o piu' in grande: la passata finale
+        la ingrandisce, e scritte e pulsanti non cambiano."""
+        self.scala = _SCALE[self.livello] = scala
+        if self.uscite and self.misura:
+            self.interna, uscita = self._misure(self.misura)
+            self.uscite["scena"][0].set_size(*self.interna)
+            for nome in ("fine", "bordi"):
+                if nome in self.uscite:
+                    self.uscite[nome][0].set_size(*uscita)
 
     def _accendi(self, acceso: bool) -> None:
         for b in self._catena():
@@ -855,6 +980,7 @@ class VistaViva(VistaPanda):
         self._spruzzi(dati, occhio, dt)
 
         self._scegli_istanze(occhio, avanti, aspetto)
+        self.mondo.scegli(self.riquadri, mvp, occhio)
         if self.geo.notte and self.cascate[0]["m"] is not None:
             for c in self.cascate:      # sotto i fari niente ombre nette
                 c["buffer"].set_active(False)
@@ -880,7 +1006,7 @@ class VistaViva(VistaPanda):
         destra /= max(1e-6, float(np.linalg.norm(destra)))
         self.scena.set_shader_inputs(mvp=m_mvp, secco=1.0 - 0.8 * w, destra=_v(destra),
                                      su=_v(np.cross(destra, v)),
-                                     lontano=700.0 * max(1.0, 22.0 / max(4.0, self.fov / 2)),
+                                     lontano=(400.0 if self.v.get("leggera") else 700.0) * max(1.0, 22.0 / max(4.0, self.fov / 2)),
                                      **comuni)
         self.cascate[0]["radice"].set_shader_input("tempo", float(self.tempo))
         if "ao" in self.quadri:
@@ -893,6 +1019,12 @@ class VistaViva(VistaPanda):
         # lo stesso, meno, per l'elicottero della TV che guarda in giu'
         giu = (occhio[1] - self.mira[1]) / max(1.0, lontano)
         apre = max(apre, 1.0 + 0.4 * max(0.0, min(1.0, (giu - 0.2) / 0.3)))
+        # la sfocatura del fuori fuoco si calcola solo se qualcosa e' sfocato
+        sfocato = float(fuoco[0]) > 0.02 or tilt > 0.01
+        for nome in ("morbida_x", "morbida_y"):
+            self.uscite[nome][0].set_active(sfocato)
+        if not sfocato:
+            fuoco, tilt = (0.0, 0.0), 0.0
         self.quadri["fine"].set_shader_inputs(
             vp=m_mvp, espo=float(a["espo"] * apre), tono=_v(a["tono"]),
             pioggia=max(0.0, min(1.0, (w - 0.3) * 4.0)),
@@ -902,11 +1034,9 @@ class VistaViva(VistaPanda):
         self._mosso(mvp, occhio, v, dati)
         MP.motore().render_frame()
         self._controlla_shader()
-        img = bytes(self.t_fine.get_ram_image_as("RGB"))
-        if len(img) != misura[0] * misura[1] * 3:
-            raise RuntimeError("Panda3D: il fotogramma non e' arrivato")
+        img = MP.fotogramma(self.t_fine, misura)
         self._governa(time.perf_counter() - inizio)
-        return pygame.image.frombuffer(img, misura, "RGB")
+        return img
 
     def _mosso(self, mvp, occhio, verso, auto) -> None:
         """La posa della macchina da presa: quello che scorre fra un fotogramma
@@ -931,15 +1061,24 @@ class VistaViva(VistaPanda):
                                               mosso=forza, vicine=vicine)
 
     def _governa(self, durata: float) -> None:
-        """Con la grafica automatica, se la scheda non ce la fa si scende di un
-        livello. Si guarda la media di quaranta fotogrammi, dopo i primi venti
-        in cui si caricano le tele."""
+        """Tiene il passo: se i fotogrammi arrivano lenti la scena si disegna
+        piu' in piccolo, se avanza tempo torna piu' grande. Quando e' gia' al
+        minimo e non basta, e la grafica e' automatica, si scende di livello.
+        Si guarda il tempo di mezzo di sedici fotogrammi, dopo i primi otto in
+        cui la scheda carica le tele."""
         self._tempi.append(durata)
-        if len(self._tempi) < 60:
+        if len(self._tempi) < 24:
             return
-        media = float(np.median(self._tempi[20:]))
-        self._tempi = self._tempi[:20]
-        qualita.troppo_lenta(self.livello, media)
+        media = float(np.median(self._tempi[8:]))
+        self._tempi = self._tempi[:8]
+        scale = self.v["scale"]
+        k = scale.index(self.scala) if self.scala in scale else 0
+        if media > PASSO_LENTO and k + 1 < len(scale):
+            self._riscala(scale[k + 1])
+        elif media < PASSO_VELOCE and k > 0:
+            self._riscala(scale[k - 1])
+        elif k + 1 == len(scale):
+            qualita.troppo_lenta(self.livello, media)
 
     # ----------------------------------------------------------- chiusura
     def rilascia(self) -> None:

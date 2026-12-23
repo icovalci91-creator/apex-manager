@@ -356,6 +356,7 @@ class VistaPanda(vista3d.Vista3D):
         # la scena si disegna alla risoluzione che la qualita' concede; la
         # passata finale torna alla misura piena
         k = float(self.q["scala3d"])
+        k = min(k, (float(self.q.get("massimo", 1e9)) / (misura[0] * misura[1])) ** 0.5)
         interna = (max(16, int(misura[0] * k)), max(16, int(misura[1] * k)))
         mezza = (max(8, interna[0] // 2), max(8, interna[1] // 2))
         campioni = int(self.q["msaa"])
@@ -389,8 +390,11 @@ class VistaPanda(vista3d.Vista3D):
             self.uscite[chiave] = bb
             setattr(self, "t_" + chiave, tt)
             sorgente = tt
-        # la passata finale, che si legge
-        bf, tf = MP.buffer("fine", misura, 30, virgola=False, profondita=False, ram=True)
+        # la passata finale, che si legge. Con la scena disegnata in piccolo e'
+        # inutile rifinirla e copiarla in grande: sulle schede integrate la copia
+        # pesa quanto il disegno, e a ingrandirla ci pensa il processore
+        uscita = interna if self.q.get("massimo") else misura
+        bf, tf = MP.buffer("fine", uscita, 30, virgola=False, profondita=False, ram=True)
         if bf is None:
             raise RuntimeError("Panda3D: niente buffer per il fotogramma")
         self.quad_fine = _quad("finale")
@@ -515,10 +519,9 @@ class VistaPanda(vista3d.Vista3D):
             notte=1.0 if geo.notte else 0.0, tilt=float(tilt), fuoco=_v(fuoco),
             replay=max(0.0, min(1.0, float(self.replay))))
         MP.motore().render_frame()
-        dati_img = self.t_fine.get_ram_image_as("RGB")
         # le righe arrivano dal fondo, e l'immagine e' gia' ribaltata nella
         # matrice della vista: si legge cosi' com'e'
-        return pygame.image.frombuffer(bytes(dati_img), misura, "RGB")
+        return MP.fotogramma(self.t_fine, misura)
 
     # --------------------------------------------------------- chiusura
     def rilascia(self) -> None:
