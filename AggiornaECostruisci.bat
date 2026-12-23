@@ -21,8 +21,10 @@ REM sopra.
 REM I salvataggi (saves/*.json) e gli altri file ignorati da git non li tocca.
 REM
 REM Le librerie stanno in un ambiente virtuale (.venv dentro la cartella)
-REM per non sporcare il Python di sistema, e PyInstaller e' alla stessa
-REM versione della build su GitHub: se cambia la', va cambiata anche qui.
+REM per non sporcare il Python di sistema. Quali sono, PyInstaller compreso,
+REM lo dice requirements-build.txt, lo stesso della build su GitHub: si legge
+REM dai sorgenti appena aggiornati, quindi vale anche se questo file e' una
+REM copia vecchia rimasta sul desktop.
 REM
 REM Il file deve restare con gli a capo di Windows (CRLF, lo garantisce
 REM .gitattributes): con quelli di Linux cmd.exe sbaglia i salti alle
@@ -50,7 +52,6 @@ REM la cartella del progetto: vedi in cima
 set "CARTELLA=%~dp0racing-manager"
 if exist "%~dp0apex.spec" for %%I in ("%~dp0.") do set "CARTELLA=%%~fI"
 if /i "%~1"=="--cartella" set "CARTELLA=%~2"
-set "PYINSTALLER=pyinstaller==6.11.1"
 set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
 
 echo.
@@ -126,7 +127,7 @@ if errorlevel 1 goto :errore
 :venv_pronto
 set "VPY=%CARTELLA%\.venv\Scripts\python.exe"
 "%VPY%" -m pip install --upgrade pip --quiet --disable-pip-version-check
-"%VPY%" -m pip install -r requirements.txt %PYINSTALLER% --disable-pip-version-check
+"%VPY%" -m pip install -r requirements-build.txt --disable-pip-version-check
 if errorlevel 1 goto :errore_librerie
 echo        Fatto.
 echo.
