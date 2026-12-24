@@ -23,7 +23,8 @@ from array import array
 
 import pygame
 
-from . import monoposto, pista3d, qualita, risorse3d
+from . import monoposto, pista3d, qualita, regia, risorse3d
+from .vernice3d import LIVREA, VS_AUTO as _VS_AUTO
 
 try:
     import moderngl
@@ -469,29 +470,6 @@ void main() {
 
 # Le macchine: una sola monoposto sulla scheda video, disegnata ventidue volte
 # con la posizione, la direzione e i colori di ognuna.
-_VS_AUTO = """
-#version 330
-uniform mat4 mvp; uniform float scala;
-in vec3 in_pos; in vec3 in_nor; in float in_parte;
-in vec3 i_pos; in vec3 i_fwd; in vec3 i_col; in vec3 i_col2; in float i_stile; in vec3 i_gomma;
-in float i_livrea;
-out vec3 v_pos; out vec3 v_nor; out vec3 v_loc; flat out int v_parte; out vec3 v_nloc;
-out vec3 v_col; out vec3 v_col2; flat out int v_stile; out vec3 v_gomma; flat out int v_livrea;
-void main() {
-    vec3 f = normalize(i_fwd);
-    vec3 r = normalize(vec3(-f.z, 0.0, f.x));
-    vec3 u = normalize(cross(r, f));
-    vec3 w = i_pos + (f * in_pos.x + u * in_pos.y + r * in_pos.z) * scala;
-    gl_Position = mvp * vec4(w, 1.0);
-    v_pos = w;
-    v_nor = f * in_nor.x + u * in_nor.y + r * in_nor.z;
-    v_loc = in_pos;
-    v_parte = int(in_parte + 0.5);
-    v_col = i_col; v_col2 = i_col2; v_stile = int(i_stile + 0.5); v_gomma = i_gomma;
-    v_nloc = in_nor; v_livrea = int(i_livrea + 0.5) - 1;
-}
-"""
-
 _FS_AUTO = """
 #version 330
 uniform vec3 sun; uniform vec3 sun_col; uniform vec3 amb_sky; uniform vec3 amb_ground;
@@ -504,23 +482,7 @@ in vec3 v_pos; in vec3 v_nor; in vec3 v_loc; flat in int v_parte; in vec3 v_nloc
 in vec3 v_col; in vec3 v_col2; flat in int v_stile; in vec3 v_gomma; flat in int v_livrea;
 out vec4 frag;
 
-// Dove cade questo punto della macchina sulla tela della livrea: i due
-// fianchi, la vista da sopra, le ali. Le misure sono quelle di `livree`.
-vec2 tela(vec3 p, vec3 n) {
-    float u = (p.x + 2.9) / 5.9;
-    if (p.x < -2.26 && p.y > 0.78 && abs(n.y) > 0.5)
-        return vec2((p.z + 0.5) / 1.0, (768.0 + (1.0 - clamp((p.x + 2.76) / 0.5, 0.0, 1.0)) * 128.0) / 1024.0);
-    if (p.x > 2.28 && p.y < 0.24 && abs(n.y) > 0.5 && abs(p.z) > 0.2)
-        return vec2(0.25 + 0.5 * (p.z + 0.95) / 1.9,
-                    (896.0 + (1.0 - clamp((p.x - 2.3) / 0.7, 0.0, 1.0)) * 128.0) / 1024.0);
-    if (abs(n.y) > 0.72)
-        return vec2(u, (384.0 + (p.z + 1.0) * 0.5 * 384.0) / 1024.0);
-    float v = (1.0 - p.y / 1.1) * 384.0 / 1024.0;
-    // il lato lo dice la faccia, non la posizione: la faccia interna di una
-    // paratia destra guarda a sinistra, e da sinistra si legge
-    return n.z >= 0.0 ? vec2(u * 0.5, v) : vec2(0.5 + (1.0 - u) * 0.5, v);
-}
-
+@LIVREA@
 float ombra(vec3 n) {
     vec4 ls = luce_vp * vec4(v_pos + n * 0.3, 1.0);
     vec3 q = ls.xyz / ls.w * 0.5 + 0.5;
@@ -529,37 +491,6 @@ float ombra(vec3 n) {
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
         s += texture(ombre, vec3(q.xy + vec2(i, j) * texel, q.z - 0.0015));
     return s / 9.0;
-}
-
-// La livrea: dove va la seconda tinta dipende dallo schema della squadra
-vec3 livrea(out float lucido) {
-    vec3 p = v_loc;
-    lucido = 0.0;
-    if (v_parte == 2) { lucido = 0.25; return vec3(0.045, 0.048, 0.055); }   // carbonio
-    if (v_parte == 3) {                                                     // gomma
-        // sulla spalla, la fascia colorata della mescola montata
-        float r = length(vec2(p.x - sign(p.x) * 1.7, p.y - 0.355));
-        if (abs(p.z) > 0.66 && r > 0.262 && r < 0.300) return v_gomma;
-        return vec3(0.035, 0.035, 0.038);
-    }
-    if (v_parte == 4) { lucido = 0.55; return vec3(0.16, 0.16, 0.17); }      // cerchio
-    if (v_parte == 6) { lucido = 0.3; return vec3(0.08, 0.08, 0.09); }       // halo
-    if (v_parte == 5) { lucido = 0.8; return mix(v_col2, vec3(0.95), 0.35 * step(0.86, p.y)); }
-    lucido = 0.75;
-    if (v_livrea >= 0)
-        return texture(livree, vec3(tela(p, normalize(v_nloc)), float(v_livrea))).rgb;
-    vec3 c = v_parte == 1 ? mix(v_col, v_col2, 0.0) : v_col;
-    float due = 0.0;
-    if (v_stile == 0) {                 // punta e cofano nella seconda tinta
-        due = step(2.25, p.x) + step(0.80, p.y) * step(p.x, -0.2);
-    } else if (v_stile == 1) {          // una fascia diagonale lungo i fianchi
-        due = step(abs(p.x * 0.55 + p.y - 0.55), 0.09);
-    } else if (v_stile == 2) {          // pance e ali della seconda tinta
-        due = float(v_parte == 1);
-    } else {                            // meta' davanti e meta' dietro
-        due = smoothstep(-0.2, -0.1, -p.x - p.y * 0.4);
-    }
-    return mix(c, v_col2, clamp(due, 0.0, 1.0));
 }
 
 void main() {
@@ -588,9 +519,9 @@ void main() {
     c += a * fari * 0.35 * vec3(1.0, 0.9, 0.75);
     float dist = length(v_pos - eye);
     float f = 1.0 - exp(-pow(dist / fog_d, 1.6));
-    frag = vec4(mix(c, fog_col, clamp(f, 0.0, 1.0)), 1.0);
+    frag = vec4(mix(min(c, vec3(3.0)), fog_col, clamp(f, 0.0, 1.0)), 1.0);
 }
-"""
+""".replace("@LIVREA@", LIVREA)
 
 # L'ombra sotto a ogni macchina: una macchia morbida, spostata dalla parte
 # opposta al sole
@@ -883,7 +814,9 @@ FOV = 34.0
 CARTA = (0.93, 0.93, 0.92)      # il tavolo del plastico
 OMBRA_MISURA = 4096
 ISTANZE_MAX = 32            # quante macchine in pista al massimo
-ISTANZA = 17                # float per macchina: posizione, direzione, colori, mescola, livrea
+# float per macchina: posizione, direzione, colori, mescola, livrea, e i tre
+# di `vernice3d` (numero, angolo delle ruote, quanto girano in fretta)
+ISTANZA = 20
 
 
 class Vista3D:
@@ -927,8 +860,8 @@ class Vista3D:
         forma = monoposto.mesh_fe(fine) if tipo == "fe" else monoposto.mesh(fine)
         self.vbo_auto = ctx.buffer(forma.tobytes())
         self.vbo_istanze = ctx.buffer(reserve=ISTANZE_MAX * ISTANZA * 4, dynamic=True)
-        istanze = (self.vbo_istanze, "3f 3f 3f 3f 1f 3f 1f/i", "i_pos", "i_fwd", "i_col",
-                   "i_col2", "i_stile", "i_gomma", "i_livrea")
+        istanze = (self.vbo_istanze, "3f 3f 3f 3f 1f 3f 1f 3f/i", "i_pos", "i_fwd", "i_col",
+                   "i_col2", "i_stile", "i_gomma", "i_livrea", "i_extra")
         self.vao_auto = ctx.vertex_array(self.p_auto, [
             (self.vbo_auto, "3f 3f 1f", "in_pos", "in_nor", "in_parte"), istanze])
         self.vbo_macchia = ctx.buffer(array("f", [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]).tobytes())
@@ -1314,19 +1247,34 @@ class Vista3D:
 
     def _dati_istanze(self) -> array:
         """Le monoposto, dove sono adesso: ISTANZA float per macchina (posizione,
-        direzione, colori, schema, mescola, livrea)."""
+        direzione, colori, schema, mescola, livrea, numero e ruote)."""
         geo = self.geo
+        lungo = regia.lunghezza(geo)
+        raggio = monoposto.RAGGIO_RUOTA_FE if self.tipo == "fe" else monoposto.RAGGIO_RUOTA
+        prima, self._ruote_prima = getattr(self, "_ruote_prima", {}), {}
         dati = array("f")
         for voce in self.auto[:ISTANZE_MAX]:
             frazione, laterale, col, col2, stile = voce[:5]
             gomma = voce[5] if len(voce) > 5 else (255, 214, 0)
             livrea = voce[6] if len(voce) > 6 and self.tex_livree is not None else -1
+            numero = voce[7] if len(voce) > 7 else 0
+            seconda = 100 if len(voce) > 8 and voce[8] else 0
+            # le ruote girano della strada fatta; quanto in fretta lo dice il
+            # fotogramma prima, e quando il tempo e' fermo resta com'era
+            chi = (livrea, numero) if numero else (len(dati),)
+            metri = frazione * lungo
+            m0, t0, sfoca = prima.get(chi, (metri, self.tempo, 0.0))
+            if self.tempo - t0 > 1e-4:
+                passo = abs((metri - m0 + lungo / 2) % lungo - lungo / 2)
+                sfoca = max(0.0, min(1.0, (passo / (self.tempo - t0) - 6.0) / 20.0))
+            self._ruote_prima[chi] = (metri, self.tempo, sfoca)
             (x, y, z), f = geo.sul_giro(frazione, laterale)
             dati.extend((x, y + 0.12, z, f[0], f[1], f[2],
                          col[0] / 255.0, col[1] / 255.0, col[2] / 255.0,
                          col2[0] / 255.0, col2[1] / 255.0, col2[2] / 255.0, float(stile),
                          gomma[0] / 255.0, gomma[1] / 255.0, gomma[2] / 255.0,
-                         float(livrea + 1)))
+                         float(livrea + 1), float(numero + seconda),
+                         metri / raggio % (2 * math.pi), sfoca))
         return dati
 
     def _macchine(self, mvp, occhio, luce, fog_d, con_cielo: float = 0.0) -> None:
@@ -1360,6 +1308,7 @@ class Vista3D:
         pa["fog_d"].value = fog_d
         pa["bagnato"].value = max(0.0, min(1.0, self.bagnato))
         pa["scala"].value = self.scala_auto
+        pa["ruote"].value = monoposto.ruote(self.tipo)
         pa["texel"].value = 1.0 / self.ombra_misura
         pa["cielo_tex"].value = 5
         pa["con_cielo"].value = con_cielo

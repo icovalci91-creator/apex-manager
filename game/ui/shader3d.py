@@ -12,6 +12,8 @@ si guardano in quattro punti invece di dodici, le foto a una scala sola.
 """
 from __future__ import annotations
 
+from .vernice3d import LIVREA
+
 # La luce, comune a tutto: il cielo che riflette e rischiara, il sole con tre mappe
 # d'ombra dalla piu' fine alla piu' larga, le torri faro di notte, l'aria che sfuma lontano.
 LUCE = """uniform vec3 sun;
@@ -219,70 +221,6 @@ vec3 foto(int s, vec2 p, vec3 base, float forza) {
     g_foto = forza;
     return mix(base, base * clamp(t / mat_media[s], 0.0, 2.5), forza);
 #endif
-}
-"""
-
-# La livrea: dove cade un punto della macchina sulla tela della squadra.
-LIVREA = """// dove sono le ruote: mezzo passo, e il raggio
-uniform vec2 ruote;
-// Dove cade questo punto della macchina sulla tela della livrea: i due
-// fianchi, la vista da sopra, le ali. Le misure sono quelle di `livree`.
-vec2 tela(vec3 p, vec3 n) {
-    float u = (p.x + 2.9) / 5.9;
-    if (p.x < -2.26 && p.y > 0.78 && abs(n.y) > 0.5)
-        return vec2((p.z + 0.5) / 1.0,
-                    (768.0 + (1.0 - clamp((p.x + 2.76) / 0.5, 0.0, 1.0)) * 128.0) / 1024.0);
-    if (p.x > 2.28 && p.y < 0.24 && abs(n.y) > 0.5 && abs(p.z) > 0.2)
-        return vec2(0.25 + 0.5 * (p.z + 0.95) / 1.9,
-                    (896.0 + (1.0 - clamp((p.x - 2.3) / 0.7, 0.0, 1.0)) * 128.0) / 1024.0);
-    if (abs(n.y) > 0.72) return vec2(u, (384.0 + (p.z + 1.0) * 0.5 * 384.0) / 1024.0);
-    float v = (1.0 - p.y / 1.1) * 384.0 / 1024.0;
-    // il lato lo dice la faccia, non la posizione: la faccia interna di una
-    // paratia destra guarda a sinistra, e da sinistra si legge
-    return n.z >= 0.0 ? vec2(u * 0.5, v) : vec2(0.5 + (1.0 - u) * 0.5, v);
-}
-
-// La livrea: dove va la seconda tinta dipende dallo schema della squadra
-vec3 livrea(out float lucido) {
-    vec3 p = v_loc;
-    lucido = 0.0;
-    if (v_parte == 2) {
-        lucido = 0.25;
-        return vec3(0.045, 0.048, 0.055);
-    }                    // carbonio
-    if (v_parte == 3) {  // gomma
-        // sulla spalla, la fascia colorata della mescola montata
-        float r = length(vec2(p.x - sign(p.x) * ruote.x, p.y - ruote.y)) / ruote.y;
-        if (abs(p.z) > 0.66 && r > 0.738 && r < 0.845) return v_gomma;
-        return vec3(0.035, 0.035, 0.038);
-    }
-    if (v_parte == 4) {
-        lucido = 0.55;
-        return vec3(0.16, 0.16, 0.17);
-    }  // cerchio
-    if (v_parte == 6) {
-        lucido = 0.3;
-        return vec3(0.08, 0.08, 0.09);
-    }  // halo
-    if (v_parte == 5) {
-        lucido = 0.8;
-        return mix(v_col2, vec3(0.95), 0.35 * step(0.86, p.y));
-    }
-    lucido = 0.75;
-    if (v_livrea >= 0)
-        return texture(livree, vec3(tela(p, normalize(v_nloc)), float(v_livrea))).rgb;
-    vec3 c = v_parte == 1 ? mix(v_col, v_col2, 0.0) : v_col;
-    float due = 0.0;
-    if (v_stile == 0) {  // punta e cofano nella seconda tinta
-        due = step(2.25, p.x) + step(0.80, p.y) * step(p.x, -0.2);
-    } else if (v_stile == 1) {  // una fascia diagonale lungo i fianchi
-        due = step(abs(p.x * 0.55 + p.y - 0.55), 0.09);
-    } else if (v_stile == 2) {  // pance e ali della seconda tinta
-        due = float(v_parte == 1);
-    } else {  // meta' davanti e meta' dietro
-        due = smoothstep(-0.2, -0.1, -p.x - p.y * 0.4);
-    }
-    return mix(c, v_col2, clamp(due, 0.0, 1.0));
 }
 """
 
@@ -904,36 +842,83 @@ void main() {
     vec3 p = v_loc;
     vec3 em = vec3(0.0);
     float r = 0.35, met = 0.0, F = 0.04, lacca = 1.0;
+    float lontano = length(eye - v_pos);
     float ao = 0.35 + 0.65 * smoothstep(-0.05, 0.55, p.y);
     if (N.y < -0.3) ao *= 0.5;
-    if (v_parte == 2 || v_parte == 6) {  // carbonio a trama
+    if (v_parte == 2) {  // carbonio a trama
         vec2 q = (abs(v_nloc.y) > 0.6 ? p.xz : p.xy) * 90.0;
         float t = mod(floor(q.x) + floor(q.y), 2.0);
-        float vi = 1.0 - smoothstep(3.0, 10.0, length(eye - v_pos));
+        float vi = 1.0 - smoothstep(3.0, 10.0, lontano);
         a = vec3(0.013) * (1.0 + 0.7 * (t - 0.5) * vi);
         r = 0.32;
-        // il fondo e' opaco di polvere e gomma: non specchia come una pancia
-        lacca = p.y < 0.13 ? 0.15 : 0.7;
+        lacca = 0.7;
+        if (p.y < 0.13) {  // il fondo e' opaco di polvere e gomma: non specchia
+            lacca = 0.05;
+            r = 0.75;
+            F = 0.02;
+        }
+        // in fondo alla bocca delle pance e dentro alla vasca non arriva luce
+        if (abs(p.x) < 0.62 && p.y > 0.30 && p.y < 0.66) ao *= 0.35;
     } else if (v_parte == 3) {
-        float rr = length(vec2(p.x - sign(p.x) * ruote.x, p.y - ruote.y)) / ruote.y;
+        vec2 d = p.xy - vec2(sign(p.x) * ruote.x, ruote.y);
+        float rr = length(d) / ruote.y;
         lacca = 0.0;
         r = 0.72;
-        if (a.r + a.g < 0.05) {
-            a = vec3(0.012)
-                * (0.8
-                   + 0.6 * rum(vec2(atan(p.y - ruote.y, p.x - sign(p.x) * ruote.x) * 30.0, p.z * 20.0)));
-            if (abs(p.z) < 0.99 && rr > 0.96) r = 0.55;
+        ao = 0.55 + 0.45 * smoothstep(0.0, 0.4, p.y);
+        if (max(a.r, max(a.g, a.b)) < 0.02) {
+            a = vec3(0.0125)
+                * (0.8 + 0.6 * rum(vec2((atan(d.y, d.x) + v_extra.y) * 30.0, p.z * 20.0)));
+            // il battistrada di una slick e' lucido dove tocca, con la grana
+            if (rr > 0.965) {
+                r = 0.50;
+                a *= 1.25;
+            }
         }
     } else if (v_parte == 4) {
-        a = vec3(0.05);
-        met = 0.8;
-        r = 0.3;
+        met = 0.75;
+        r = 0.34;
         lacca = 0.0;
+        // dentro al canale e' scuro, le razze e il bordo prendono luce
+        ao = abs(v_nloc.z) > 0.35 ? 0.95 : 0.35;
+        N = normalize(mix(N, V, 0.35 * v_extra.z));
     } else if (v_parte == 5) {
         r = 0.2;
-    } else {
+    } else if (v_parte == 7) {  // la visiera: scura, con lo strato che vira
+        float t = max(dot(N, V), 0.0);
+        a = mix(vec3(0.30, 0.10, 0.02), vec3(0.03, 0.10, 0.30), t) * 0.35;
+        met = 0.6;
+        r = 0.08;
+    } else if (v_parte == 8) {
+        met = 0.9;
+        r = 0.32;
+        lacca = 0.0;
+        // lo scarico e' brunito dal calore verso la bocca
+        if (abs(p.z) > 0.5) ao *= 0.35;
+        if (p.x < -2.0) a *= mix(vec3(0.55, 0.42, 0.50), vec3(1.0), smoothstep(-2.47, -2.30, p.x));
+    } else if (v_parte == 9) {
+        met = 1.0;
+        r = 0.05;
+    } else if (v_parte == 10) {
+        lacca = 0.4;
+        em = vec3(9.0, 0.25, 0.12) * max(bagnato, 0.05 + notte * 0.35);
+    } else if (v_parte == 11) {
+        r = 0.9;
+        lacca = 0.0;
+    } else if (v_parte < 2) {
         a = pow(a, vec3(1.12)) * 0.9;
         r = 0.42;
+#ifndef LEGGERA
+        // le giunture dei pannelli: il muso che si stacca, il cofano, le pance
+        float vi = 1.0 - smoothstep(6.0, 16.0, lontano);
+        if (vi > 0.0 && ruote.x > 1.6) {
+            float g = 1.0;
+            if (abs(p.z) < 0.24 && p.x > 0.0) g = abs(p.x - 1.86);
+            else if (p.x < 0.0 && p.x > -2.3)
+                g = min(abs(p.x + 0.30 + (p.y - 0.5) * 0.35), abs(p.x + 1.62 - (p.y - 0.5) * 0.3));
+            float w = max(0.0022, fwidth(p.x) * 0.7);
+            a *= 1.0 - 0.65 * vi * (1.0 - smoothstep(w * 0.5, w * 1.5, g)) * min(1.0, 0.0044 / w);
+        }
+#endif
     }
     float om = ombra(v_pos, N);
     vec3 c = luce(v_pos, a, N, V, r, met, ao, v_parte < 2 ? 0.006 : F, om);
@@ -953,11 +938,8 @@ void main() {
         }
         c = c * (1.0 - fr) + h * fr * ao + sun_col * om * ggx(N, V, sun, 0.10) * 0.05 * lacca;
     }
-    if (p.x < -2.35 && abs(p.z) < 0.07 && p.y > 0.20 && p.y < 0.52)
-        em = vec3(9.0, 0.25, 0.12) * max(bagnato, notte * 0.35);
     c += em;
-    float dist = length(eye - v_pos);
-    frag = vec4(min(aria(c, v_pos), vec3(40.0)), dist);
+    frag = vec4(min(aria(c, v_pos), vec3(40.0)), lontano);
 }
 """
 

@@ -82,7 +82,7 @@ def _pezzi(v, misura, secondi: float) -> list:
         alberi = v.scena.find_all_matches("**/piante")
         gente = v.scena.find_all_matches("**/gente")
         for nome, nodi in (("alberi", alberi), ("pubblico", gente), ("terreno e palazzi",
-                           [v.n_mondo]), ("macchine", [v.n_auto])):
+                           [v.n_mondo]), ("macchine", [v.n_auto, v.n_vicine])):
             padri = [(n, n.get_parent()) for n in nodi]
             for n, _ in padri:
                 n.detach_node()

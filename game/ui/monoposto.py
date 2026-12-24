@@ -1,18 +1,15 @@
-"""La monoposto in 3D, costruita dal codice.
+"""Gli attrezzi con cui si costruiscono le monoposto, dal codice.
 
-Non c'e' un modello scaricato: la macchina si fa qui, a sezioni, come la si
+Non c'e' un modello scaricato: la macchina si fa a sezioni, come la si
 disegnerebbe su un foglio a quadretti partendo dalle quote del regolamento
-2026 - passo 3,4 metri, larghezza 1,9, ruote da diciotto pollici con la
-spalla, il muso basso che si alza verso la paratia, la cellula di
-sopravvivenza con l'halo e il casco, la presa d'aria sopra la testa, le
-pance scavate sotto, il cofano che scende verso il cambio, il fondo con il
-diffusore, l'ala anteriore a tre elementi e quella posteriore con il flap e
-la trave bassa.
+2026. Qui ci sono le quote, i materiali e i modi di fare una superficie - il
+solido che passa per delle sezioni, l'ala col profilo vero, la lastra, il
+tubo; le due macchine, Formula 1 e Formula E, stanno in `monoposto_viva`.
 
-Ogni superficie dice di che cosa e' fatta - livrea, seconda tinta, carbonio,
-gomma, cerchio, casco, halo - e lo shader di `vista3d` la colora con i colori
-della squadra. La carrozzeria e' smussata (le normali si mediano dove due
-facce si incontrano ad angolo dolce), gli spigoli veri restano vivi.
+Ogni superficie dice di che cosa e' fatta - livrea, carbonio, gomma, cerchio,
+casco, halo - e lo shader (`vernice3d`) la colora con i colori della squadra.
+La carrozzeria e' smussata (le normali si mediano dove due facce si incontrano
+ad angolo dolce), gli spigoli veri restano vivi.
 
 Il riferimento e' quello della macchina: x in avanti (il muso), y in alto,
 z a destra; l'origine e' a terra, a meta' fra i due assi.
@@ -22,8 +19,9 @@ from __future__ import annotations
 import math
 from array import array
 
-# i materiali: stessi numeri nello shader delle macchine
-LIVREA, SECONDA, CARBONIO, GOMMA, CERCHIO, CASCO, HALO = range(7)
+# i materiali: stessi numeri nello shader delle macchine (`vernice3d`)
+(LIVREA, SECONDA, CARBONIO, GOMMA, CERCHIO, CASCO, HALO, VISIERA, METALLO, SPECCHIO, LUCE, TUTA,
+ TELECAMERA) = range(13)
 
 PASSO = 3.4            # interasse, metri
 CARREGGIATA = 1.58     # fra i centri delle ruote
@@ -123,95 +121,6 @@ class _Mesh:
             a, b = punti[i], punti[j]
             self.quad((a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1),
                       parte, dentro)
-
-    def ruota(self, cx, cy, z0, z1, esterno: int, parte_gomma, parte_cerchio,
-              lati: int = 24, raggi=None, razze: int = 0) -> None:
-        """La ruota: battistrada, spalla e cerchio, con il mozzo al centro.
-        Con `razze` il cerchio esterno e' vero: il bordo, la coppa scura in
-        fondo e le razze che vanno al mozzo; senza, e' un disco pieno."""
-        r, rc = raggi or (RAGGIO_RUOTA, RAGGIO_CERCHIO)
-        c = (cx, cy, (z0 + z1) / 2)
-        ang = [2 * math.pi * k / lati for k in range(lati)]
-        tondo = [(cx + math.cos(a), cy + math.sin(a)) for a in ang]
-
-        def punto(k, raggio, z):
-            return (cx + (tondo[k][0] - cx) * raggio, cy + (tondo[k][1] - cy) * raggio, z)
-        # il battistrada, un filo bombato
-        zm = (z0 + z1) / 2
-        if razze:
-            # piu' fasce: la spalla che gira sul battistrada si vede tonda
-            q = (z1 - z0) * 0.18
-            fasce = ((z0, z0 + q, r * 0.955, r * 0.99), (z0 + q, zm, r * 0.99, r),
-                     (zm, z1 - q, r, r * 0.99), (z1 - q, z1, r * 0.99, r * 0.955))
-            bordo = 0.955
-        else:
-            fasce = ((z0, zm, r * 0.97, r), (zm, z1, r, r * 0.97))
-            bordo = 0.97
-        for k in range(lati):
-            j = (k + 1) % lati
-            for za, zb, ra, rb in fasce:
-                self.quad(punto(k, ra, za), punto(j, ra, za), punto(j, rb, zb),
-                          punto(k, rb, zb), parte_gomma, c)
-        # le due spalle, e il cerchio sul lato esterno, un poco rientrato
-        for z, lato in ((z0, -1), (z1, 1)):
-            rientro = z - lato * 0.02
-            for k in range(lati):
-                j = (k + 1) % lati
-                self.quad(punto(k, r * bordo, z), punto(j, r * bordo, z),
-                          punto(j, rc, rientro), punto(k, rc, rientro), parte_gomma,
-                          (cx, cy, z - lato * 0.5))
-            if razze and lato == esterno:
-                self._cerchio(cx, cy, rientro, lato, rc, lati, razze, parte_cerchio)
-                continue
-            for k in range(lati):
-                j = (k + 1) % lati
-                parte = parte_cerchio if lato == esterno else parte_gomma
-                self.tri((cx, cy, rientro - lato * 0.03), punto(k, rc, rientro),
-                         punto(j, rc, rientro), parte, (cx, cy, z - lato * 0.5))
-        if razze:
-            return
-        # il dado centrale
-        zf = (z1 if esterno > 0 else z0) - esterno * 0.035
-        self.cilindro_z(cx, cy, min(zf, zf + esterno * 0.04), max(zf, zf + esterno * 0.04),
-                        0.05, CARBONIO, 8)
-
-    def _cerchio(self, cx, cy, zr, lato: int, rc, lati: int, razze: int, parte) -> None:
-        """Il cerchio a razze visto da fuori: il bordo a filo della spalla, la
-        parete che scende, la coppa scura in fondo, le razze e il mozzo."""
-        zd = zr - lato * 0.07          # il fondo della coppa
-        zs = zd + lato * 0.03          # la faccia delle razze
-        rb = rc * 0.88                 # dove il bordo piega verso l'interno
-        via = (cx, cy, zr - lato * 0.5)
-
-        def p(a, raggio, z):
-            return (cx + raggio * math.cos(a), cy + raggio * math.sin(a), z)
-        for k in range(lati):
-            a0, a1 = 2 * math.pi * k / lati, 2 * math.pi * (k + 1) / lati
-            am = (a0 + a1) / 2
-            self.quad(p(a0, rc, zr), p(a1, rc, zr), p(a1, rb, zr), p(a0, rb, zr), parte, via)
-            # la parete guarda verso l'asse
-            self.quad(p(a0, rb, zr), p(a1, rb, zr), p(a1, rb, zd), p(a0, rb, zd), parte,
-                      p(am, rc * 3.0, (zr + zd) / 2))
-            self.tri((cx, cy, zd), p(a0, rb, zd), p(a1, rb, zd), CARBONIO,
-                     (cx, cy, zd - lato * 0.5))
-        r0, r1, w0, w1 = 0.06, rb * 0.99, 0.022, 0.012
-        for n in range(razze):
-            a = 2 * math.pi * n / razze + math.pi / razze
-            e = (math.cos(a), math.sin(a))
-            q = (-e[1], e[0])
-
-            def P(raggio, w, z):
-                return (cx + e[0] * raggio + q[0] * w, cy + e[1] * raggio + q[1] * w, z)
-            self.quad(P(r0, -w0, zs), P(r1, -w1, zs), P(r1, w1, zs), P(r0, w0, zs), parte,
-                      (cx, cy, zs - lato * 0.5))
-            asse = (cx + e[0] * (r0 + r1) / 2, cy + e[1] * (r0 + r1) / 2, (zs + zd) / 2)
-            for sgn in (-1, 1):
-                self.quad(P(r0, sgn * w0, zs), P(r1, sgn * w1, zs), P(r1, sgn * w1, zd),
-                          P(r0, sgn * w0, zd), parte, asse)
-        # il mozzo e il dado
-        self.cilindro_z(cx, cy, min(zd, zs), max(zd, zs), 0.075, parte, 16)
-        self.cilindro_z(cx, cy, min(zs, zs + lato * 0.035), max(zs, zs + lato * 0.035), 0.045,
-                        CARBONIO, 12)
 
     def cilindro_z(self, cx, cy, z0, z1, r, parte: int, lati: int = 14) -> None:
         pts = [(cx + r * math.cos(a), cy + r * math.sin(a))
@@ -363,233 +272,10 @@ def _liscia(righe: list, passi: int) -> list:
     return out
 
 
-def _liscia_chiusa(punti: list, passi: int) -> list:
-    """Lo stesso, per un contorno chiuso."""
-    n = len(punti)
-    out = []
-    for i in range(n):
-        a, b, c, d = punti[i - 1], punti[i], punti[(i + 1) % n], punti[(i + 2) % n]
-        for k in range(passi):
-            out.append(_cr(a, b, c, d, k / passi))
-    return out
-
-
-def costruisci(dettaglio: bool = False) -> array:
-    """La monoposto intera: sette float per vertice (posizione, normale, parte).
-    Con `dettaglio` le curve hanno il doppio dei punti, le ali il profilo vero,
-    i cerchi le razze, e ci sono i pezzi piccoli: prese dei freni, telecamere,
-    feritoie sul cofano, visiera."""
-    m = _Mesh()
-    d = dettaglio
-    giro = 32 if d else 18
-    fronte, retro = PASSO / 2, -PASSO / 2
-
-    # la scocca: muso, cellula, presa d'aria, cofano, fino alla struttura dietro
-    scocca = [
-        (2.90, 0.11, 0.09, 0.20, 0.27),
-        (2.62, 0.14, 0.12, 0.18, 0.33),
-        (2.25, 0.17, 0.14, 0.16, 0.41),
-        (1.85, 0.21, 0.17, 0.15, 0.50),
-        (1.40, 0.24, 0.19, 0.13, 0.60),
-        (0.95, 0.30, 0.24, 0.11, 0.66),
-        (0.50, 0.36, 0.29, 0.10, 0.70),
-        (0.05, 0.40, 0.31, 0.10, 0.72),
-        (-0.30, 0.40, 0.18, 0.10, 1.00),
-        (-0.55, 0.38, 0.16, 0.11, 0.99),
-        (-0.95, 0.31, 0.13, 0.12, 0.85),
-        (-1.40, 0.23, 0.10, 0.14, 0.66),
-        (-1.85, 0.16, 0.08, 0.17, 0.51),
-        (-2.25, 0.11, 0.07, 0.22, 0.41),
-        (-2.45, 0.07, 0.05, 0.26, 0.36),
-    ]
-    m.loft([(x, _sezione(wb, wt, y0, y1, punti=giro))
-            for x, wb, wt, y0, y1 in (_liscia(scocca, 3) if d else scocca)],
-           LIVREA, LIVREA, CARBONIO)
-    # l'abitacolo: la vasca scura, con il bordo, davanti al pilota
-    vasca = 24 if d else 12
-    m.loft([(0.52, _sezione(0.22, 0.24, 0.52, 0.735, 3.0, vasca)),
-            (0.10, _sezione(0.25, 0.27, 0.52, 0.745, 3.0, vasca)),
-            (-0.26, _sezione(0.24, 0.24, 0.52, 0.745, 3.0, vasca))], CARBONIO, CARBONIO, CARBONIO)
-    # il pilota: le spalle scure e il casco, con la visiera
-    casco = (0.02, 0.81, 0.0)
-    if d:
-        m.sfera(casco, 0.15, 0.14, 0.13, CASCO, 16, 24)
-        m.sfera(casco, 0.156, 0.146, 0.136, CARBONIO, 4, 12,
-                alto=(math.radians(66), math.radians(92)),
-                giro=(math.radians(-62), math.radians(62)))
-    else:
-        m.sfera(casco, 0.15, 0.14, 0.13, CASCO)
-    # la presa d'aria sopra la testa e la telecamera in cima
-    bocca = 20 if d else 10
-    m.loft([(-0.24, _sezione(0.12, 0.10, 0.86, 0.98, 3.0, bocca)),
-            (-0.30, _sezione(0.12, 0.10, 0.86, 0.98, 3.0, bocca))], CARBONIO, CARBONIO, None)
-    m.scatola(-0.42, -0.30, 1.00, 1.05, -0.10, 0.10, CARBONIO)
-    # l'halo: il montante davanti, l'anello attorno alla testa, le gambe dietro
-    pezzi, tondo = (25, 10) if d else (15, 6)
-    anello = []
-    for k in range(pezzi):
-        t = math.radians(-105 + 210 * k / (pezzi - 1))
-        anello.append((0.03 + 0.34 * math.cos(t), 0.93 - 0.03 * (1 - math.cos(t)),
-                       0.27 * math.sin(t)))
-    for a, b in zip(anello, anello[1:]):
-        m.trave(a, b, 0.028, HALO, tondo)
-    m.trave((0.44, 0.70, 0.0), anello[pezzi // 2], 0.03, HALO, tondo)
-    for estremo in (anello[0], anello[-1]):
-        m.trave(estremo, (estremo[0] - 0.04, 0.70, estremo[2] * 1.02), 0.028, HALO, tondo)
-    # gli specchietti, sui supporti ai lati dell'abitacolo
-    for lato in (-1, 1):
-        if d:
-            # il guscio tondo, con lo specchio scuro dietro
-            def guscio(x, k):
-                return (x, [(y, lato * 0.55 + z)
-                            for y, z in _sezione(0.08 * k, 0.08 * k, 0.787 - 0.045 * k,
-                                                 0.787 + 0.045 * k, 3.2, 16)])
-            m.loft([guscio(0.49, 0.55), guscio(0.46, 0.95), guscio(0.40, 1.0)], SECONDA,
-                   SECONDA, CARBONIO)
-        else:
-            m.scatola(0.40, 0.48, 0.74, 0.83, *sorted((lato * 0.47, lato * 0.63)), SECONDA)
-        m.trave((0.44, 0.70, lato * 0.30), (0.44, 0.78, lato * 0.48), 0.012, CARBONIO)
-    if d:
-        # le telecamere ai lati del muso
-        for lato in (-1, 1):
-            m.scatola(1.90, 2.04, 0.455, 0.505, *sorted((lato * 0.09, lato * 0.14)), CARBONIO)
-
-    # le pance: bocca in alto, scavate sotto, che scendono verso il cambio
-    for lato in (-1, 1):
-        def pancia(x, zi, zo, y0, y1):
-            sez = [(y0 + 0.12, zi), (y0 + 0.02, zi + (zo - zi) * 0.45),
-                   (y0 + 0.06, zo - 0.04), (y0 + 0.18, zo), (y1 - 0.08, zo),
-                   (y1 - 0.01, zo - 0.07), (y1, zi + (zo - zi) * 0.4), (y1, zi)]
-            sez = [(y, lato * z) for y, z in sez]
-            return (x, _liscia_chiusa(sez, 2) if d else sez)
-        sezioni = [pancia(0.74, 0.30, 0.64, 0.30, 0.60), pancia(0.48, 0.30, 0.73, 0.22, 0.61),
-                   pancia(0.00, 0.30, 0.76, 0.19, 0.58), pancia(-0.50, 0.28, 0.71, 0.18, 0.51),
-                   pancia(-1.00, 0.24, 0.56, 0.16, 0.41), pancia(-1.50, 0.18, 0.37, 0.15, 0.31),
-                   pancia(-1.85, 0.14, 0.21, 0.14, 0.23)]
-        m.loft(_liscia(sezioni, 2) if d else sezioni, SECONDA, CARBONIO, None)
-        if d:
-            # le feritoie sopra la pancia, che buttano fuori il caldo dei radiatori
-            for k in range(6):
-                x = -0.08 - 0.075 * k
-                y = 0.58 + (0.51 - 0.58) * (-x / 0.5)
-                m.scatola(x - 0.035, x, y - 0.006, y + 0.012,
-                          *sorted((lato * 0.365, lato * 0.445)), CARBONIO)
-    # la pinna sul cofano
-    m.piastra([(-0.60, 0.97), (-0.62, 1.01), (-1.95, 0.60), (-1.95, 0.50)], 0.016, LIVREA)
-
-    # il fondo: piatto, largo fino alle ruote, con il bordo rialzato e il diffusore
-    fondo = [(1.30, 0.38), (0.95, 0.70), (0.55, 0.78), (-1.25, 0.78), (-1.60, 0.62),
-             (-2.05, 0.52)]
-    for (xa, wa), (xb, wb) in zip(fondo, fondo[1:]):
-        m.quad((xa, 0.035, -wa), (xa, 0.035, wa), (xb, 0.035, wb), (xb, 0.035, -wb),
-               CARBONIO, ((xa + xb) / 2, 1.0, 0.0))
-        m.quad((xa, 0.065, -wa), (xa, 0.065, wa), (xb, 0.065, wb), (xb, 0.065, -wb),
-               CARBONIO, ((xa + xb) / 2, -1.0, 0.0))
-        for lato in (-1, 1):
-            m.quad((xa, 0.035, lato * wa), (xb, 0.035, lato * wb), (xb, 0.10, lato * wb),
-                   (xa, 0.10, lato * wa), CARBONIO, ((xa + xb) / 2, 0.06, 0.0))
-    # il diffusore: una rampa che sale dietro l'asse posteriore
-    m.quad((-1.55, 0.065, -0.50), (-1.55, 0.065, 0.50), (-2.30, 0.30, 0.50),
-           (-2.30, 0.30, -0.50), CARBONIO, (-1.9, 0.0, 0.0))
-    for zc in ((-0.50, -0.25, 0.0, 0.25, 0.50) if d else (-0.50, 0.0, 0.50)):
-        m.piastra([(-1.55, 0.05), (-2.32, 0.05), (-2.32, 0.32), (-1.55, 0.08)], 0.012,
-                  CARBONIO, zc)
-
-    # l'ala anteriore: il piano principale basso, due flap che salgono verso
-    # l'esterno, le paratie sottili
-    if d:
-        m.ala([(z, 2.98, 0.075, 0.36, 3.0 if abs(z) < 0.3 else 6.0)
-               for z in (-0.92, -0.60, -0.25, 0.25, 0.60, 0.92)], LIVREA, 0.09, 0.03)
-        for lato in (-1, 1):
-            m.ala([(lato * 0.22, 2.73, 0.112, 0.25, 12.0), (lato * 0.56, 2.73, 0.118, 0.27, 16.0),
-                   (lato * 0.90, 2.74, 0.128, 0.28, 19.0)], SECONDA, 0.09, 0.05)
-            m.ala([(lato * 0.34, 2.56, 0.170, 0.21, 24.0), (lato * 0.62, 2.56, 0.180, 0.22, 28.0),
-                   (lato * 0.90, 2.57, 0.192, 0.22, 31.0)], SECONDA, 0.09, 0.05)
-    else:
-        m.scatola(2.62, 2.98, 0.055, 0.085, -0.92, 0.92, LIVREA)
-        for lato in (-1, 1):
-            a, b = sorted((lato * 0.22, lato * 0.90))
-            m.scatola(2.46, 2.74, 0.115, 0.14, a, b, SECONDA)
-            a, b = sorted((lato * 0.34, lato * 0.90))
-            m.scatola(2.34, 2.56, 0.175, 0.20, a, b, SECONDA)
-    for lato in (-1, 1):
-        m.piastra([(2.30, 0.04), (2.99, 0.04), (2.99, 0.13), (2.60, 0.30), (2.30, 0.30)],
-                  0.018, LIVREA, lato * 0.915)
-    # i piloni che reggono l'ala sotto al muso
-    for lato in (-1, 1):
-        m.trave((2.70, 0.085, lato * 0.06), (2.70, 0.22, lato * 0.05), 0.012, CARBONIO)
-
-    # l'ala posteriore: piano, flap, trave bassa, paratie e il supporto centrale
-    if d:
-        m.ala([(-0.50, -2.30, 0.805, 0.32, 9.0), (0.0, -2.30, 0.795, 0.32, 9.0),
-               (0.50, -2.30, 0.805, 0.32, 9.0)], LIVREA, 0.12, 0.05)
-        m.ala([(-0.50, -2.52, 0.895, 0.22, 27.0), (0.50, -2.52, 0.895, 0.22, 27.0)], SECONDA,
-              0.10, 0.05)
-        # la trave bassa: due profili piccoli sopra il diffusore
-        m.ala([(-0.42, -2.32, 0.400, 0.13, 6.0), (0.42, -2.32, 0.400, 0.13, 6.0)], CARBONIO,
-              0.12, 0.04)
-        m.ala([(-0.40, -2.44, 0.445, 0.10, 20.0), (0.40, -2.44, 0.445, 0.10, 20.0)], CARBONIO,
-              0.12, 0.04)
-        for lato in (-1, 1):
-            m.piastra([(-2.26, 0.42), (-2.80, 0.42), (-2.82, 0.72), (-2.79, 1.02), (-2.66, 1.05),
-                       (-2.42, 1.00), (-2.28, 0.93)], 0.02, LIVREA, lato * 0.51)
-        # il collo di cigno: due supporti che reggono il piano da sopra
-        for lato in (-1, 1):
-            m.trave((-2.36, 0.34, lato * 0.04), (-2.42, 0.70, lato * 0.04), 0.02, CARBONIO)
-            m.trave((-2.42, 0.70, lato * 0.04), (-2.46, 0.86, lato * 0.04), 0.016, CARBONIO)
-    else:
-        m.scatola(-2.62, -2.30, 0.80, 0.845, -0.50, 0.50, LIVREA)
-        m.scatola(-2.76, -2.52, 0.885, 0.925, -0.50, 0.50, SECONDA)
-        m.scatola(-2.52, -2.32, 0.40, 0.43, -0.42, 0.42, CARBONIO)
-        for lato in (-1, 1):
-            m.piastra([(-2.26, 0.42), (-2.80, 0.42), (-2.80, 0.98), (-2.62, 1.02),
-                       (-2.30, 0.95)], 0.02, LIVREA, lato * 0.51)
-        m.trave((-2.36, 0.34, 0.0), (-2.46, 0.80, 0.0), 0.025, CARBONIO)
-    # la luce rossa di sicurezza sotto la trave, e lo scarico
-    m.scatola(-2.50, -2.46, 0.33, 0.39, -0.05, 0.05, SECONDA)
-    m.cilindro_z(-2.40, 0.40, -0.05, 0.05, 0.05, CARBONIO, 16 if d else 10)
-
-    # le ruote e le sospensioni
-    for x, larga, attacco_y in ((fronte, 0.30, (0.30, 0.46)), (retro, 0.385, (0.26, 0.42))):
-        for lato in (-1, 1):
-            zc = lato * CARREGGIATA / 2
-            z0, z1 = zc - larga / 2, zc + larga / 2
-            m.ruota(x, RAGGIO_RUOTA, z0, z1, lato, GOMMA, CERCHIO,
-                    48 if d else 24, razze=10 if d else 0)
-            interno = zc - lato * larga / 2
-            corpo = 0.22 if x > 0 else 0.20
-            for y in attacco_y:
-                m.trave((x + 0.30, y - 0.06, lato * corpo), (x, y, interno), 0.017, CARBONIO)
-                m.trave((x - 0.28, y - 0.06, lato * corpo), (x, y, interno), 0.017, CARBONIO)
-            # il tirante dello sterzo o del push rod
-            m.trave((x + 0.05, 0.50 if x > 0 else 0.46, lato * corpo), (x, 0.28, interno),
-                    0.014, CARBONIO)
-            if d:
-                # il tamburo dei freni dentro la ruota e la presa d'aria davanti
-                m.cilindro_z(x, RAGGIO_RUOTA, *sorted((interno, interno - lato * 0.07)), 0.17,
-                             CARBONIO, 20)
-                m.scatola(x + 0.04, x + 0.19, 0.21, 0.35,
-                          *sorted((interno - lato * 0.005, interno - lato * 0.09)), CARBONIO)
-    return m.vertici()
-
-
-_MESH: dict = {}
-
-
-def mesh(dettaglio: bool = False) -> array:
-    """La monoposto, costruita una volta sola per ogni livello di dettaglio."""
-    if dettaglio not in _MESH:
-        _MESH[dettaglio] = costruisci(dettaglio)
-    return _MESH[dettaglio]
-
-
 # ------------------------------------------------------------ la Gen3
 # La Formula E del 2026, la Gen3 Evo: piu' corta, piu' stretta e piu' bassa di
 # una Formula 1 - cinque metri, un metro e settanta, passo 2,97 - e fatta a
-# spigoli. Il muso basso e piatto con l'ala larga davanti alle ruote, niente
-# presa d'aria sopra la testa (non c'e' niente da far respirare), le pance
-# strette e squadrate, e dietro le carenature che coprono le ruote posteriori,
-# unite dall'ala bassa. Le ruote sono piu' piccole, con la spalla alta.
+# spigoli.
 PASSO_FE = 2.97
 CARREGGIATA_FE = 1.44
 RAGGIO_RUOTA_FE = 0.33
@@ -597,156 +283,19 @@ RAGGIO_CERCHIO_FE = 0.215
 LUNGHEZZA_FE = 5.02
 
 
-def costruisci_fe(dettaglio: bool = False, m=None) -> array:
-    m = m or _Mesh()
-    d = dettaglio
-    fronte, retro = PASSO_FE / 2, -PASSO_FE / 2
-    # la scocca: il muso piatto e largo che scende quasi a terra, l'abitacolo,
-    # il roll-bar sopra la testa e il cofano che cala fino al fondo
-    scocca = [
-        (2.56, 0.16, 0.12, 0.09, 0.19),
-        (2.30, 0.18, 0.13, 0.10, 0.27),
-        (1.90, 0.20, 0.15, 0.11, 0.37),
-        (1.40, 0.23, 0.18, 0.12, 0.49),
-        (0.95, 0.27, 0.22, 0.10, 0.60),
-        (0.50, 0.31, 0.26, 0.10, 0.65),
-        (0.05, 0.34, 0.27, 0.10, 0.67),
-        (-0.28, 0.33, 0.10, 0.10, 0.96),
-        (-0.50, 0.31, 0.10, 0.10, 0.90),
-        (-0.95, 0.26, 0.10, 0.10, 0.72),
-        (-1.45, 0.20, 0.08, 0.12, 0.54),
-        (-1.95, 0.14, 0.07, 0.15, 0.42),
-        (-2.22, 0.10, 0.05, 0.18, 0.36),
-    ]
-    m.loft([(x, _sezione(wb, wt, y0, y1, 2.2, 32 if d else 18))
-            for x, wb, wt, y0, y1 in (_liscia(scocca, 3) if d else scocca)],
-           LIVREA, LIVREA, CARBONIO)
-    # l'abitacolo, il pilota, l'halo
-    vasca = 24 if d else 12
-    m.loft([(0.50, _sezione(0.21, 0.23, 0.50, 0.672, 3.0, vasca)),
-            (0.10, _sezione(0.24, 0.26, 0.50, 0.682, 3.0, vasca)),
-            (-0.22, _sezione(0.23, 0.23, 0.50, 0.70, 3.0, vasca))], CARBONIO, CARBONIO, CARBONIO)
-    casco = (0.02, 0.76, 0.0)
-    if d:
-        m.sfera(casco, 0.15, 0.14, 0.13, CASCO, 16, 24)
-        m.sfera(casco, 0.156, 0.146, 0.136, CARBONIO, 4, 12,
-                alto=(math.radians(66), math.radians(92)),
-                giro=(math.radians(-62), math.radians(62)))
-    else:
-        m.sfera(casco, 0.15, 0.14, 0.13, CASCO)
-    pezzi, tondo = (25, 10) if d else (15, 6)
-    anello = []
-    for k in range(pezzi):
-        t = math.radians(-105 + 210 * k / (pezzi - 1))
-        anello.append((0.03 + 0.33 * math.cos(t), 0.88 - 0.03 * (1 - math.cos(t)),
-                       0.26 * math.sin(t)))
-    for a, b in zip(anello, anello[1:]):
-        m.trave(a, b, 0.027, HALO, tondo)
-    m.trave((0.42, 0.65, 0.0), anello[pezzi // 2], 0.03, HALO, tondo)
-    for estremo in (anello[0], anello[-1]):
-        m.trave(estremo, (estremo[0] - 0.04, 0.66, estremo[2] * 1.02), 0.027, HALO, tondo)
-    # gli specchietti
-    for lato in (-1, 1):
-        if d:
-            def guscio(x, k):
-                return (x, [(y, lato * 0.51 + z)
-                            for y, z in _sezione(0.07 * k, 0.07 * k, 0.72 - 0.04 * k,
-                                                 0.72 + 0.04 * k, 3.2, 16)])
-            m.loft([guscio(0.47, 0.55), guscio(0.44, 0.95), guscio(0.38, 1.0)], SECONDA,
-                   SECONDA, CARBONIO)
-        else:
-            m.scatola(0.38, 0.46, 0.68, 0.76, *sorted((lato * 0.44, lato * 0.58)), SECONDA)
-        m.trave((0.42, 0.64, lato * 0.28), (0.42, 0.71, lato * 0.45), 0.012, CARBONIO)
-
-    # le pance: strette, squadrate, con lo spigolo in alto che scende dietro
-    for lato in (-1, 1):
-        def pancia(x, zi, zo, y0, y1):
-            sez = [(y0 + 0.06, zi), (y0, zi + (zo - zi) * 0.5), (y0 + 0.04, zo),
-                   (y1 - 0.10, zo), (y1, zo - 0.10), (y1, zi)]
-            return (x, [(y, lato * z) for y, z in sez])
-        sezioni = [pancia(0.80, 0.27, 0.50, 0.26, 0.48), pancia(0.50, 0.28, 0.64, 0.16, 0.52),
-                   pancia(0.00, 0.28, 0.66, 0.15, 0.50), pancia(-0.55, 0.26, 0.58, 0.15, 0.42),
-                   pancia(-1.05, 0.22, 0.42, 0.15, 0.33), pancia(-1.35, 0.18, 0.26, 0.15, 0.25)]
-        # la Gen3 e' fatta a spigoli: si aggiungono sezioni, il contorno resta
-        m.loft(_liscia(sezioni, 2) if d else sezioni, SECONDA, CARBONIO, None)
-
-    # il fondo piatto
-    fondo = [(1.20, 0.34), (0.90, 0.62), (-1.10, 0.66), (-1.40, 0.50), (-2.10, 0.46)]
-    for (xa, wa), (xb, wb) in zip(fondo, fondo[1:]):
-        m.quad((xa, 0.035, -wa), (xa, 0.035, wa), (xb, 0.035, wb), (xb, 0.035, -wb),
-               CARBONIO, ((xa + xb) / 2, 1.0, 0.0))
-        m.quad((xa, 0.06, -wa), (xa, 0.06, wa), (xb, 0.06, wb), (xb, 0.06, -wb),
-               CARBONIO, ((xa + xb) / 2, -1.0, 0.0))
-    m.quad((-1.60, 0.06, -0.44), (-1.60, 0.06, 0.44), (-2.20, 0.22, 0.44),
-           (-2.20, 0.22, -0.44), CARBONIO, (-1.9, 0.0, 0.0))
-
-    # l'ala anteriore: larga quanto la macchina, davanti alle ruote, col bordo
-    # che rientra verso i lati; sopra, un secondo profilo corto
-    if d:
-        m.ala([(-0.30, 2.60, 0.07, 0.36, 3.0), (0.30, 2.60, 0.07, 0.36, 3.0)], LIVREA,
-              0.09, 0.03)
-    else:
-        m.scatola(2.24, 2.60, 0.05, 0.08, -0.30, 0.30, LIVREA)
-    for lato in (-1, 1):
-        if d:
-            m.ala([(lato * 0.30, 2.50, 0.07, 0.36, 4.0), (lato * 0.84, 2.50, 0.072, 0.36, 6.0)],
-                  LIVREA, 0.09, 0.03)
-            m.ala([(lato * 0.34, 2.34, 0.118, 0.18, 14.0), (lato * 0.80, 2.34, 0.13, 0.19, 18.0)],
-                  SECONDA, 0.09, 0.05)
-        else:
-            a, b = sorted((lato * 0.30, lato * 0.84))
-            m.scatola(2.14, 2.50, 0.05, 0.08, a, b, LIVREA)
-            a, b = sorted((lato * 0.34, lato * 0.80))
-            m.scatola(2.16, 2.34, 0.12, 0.145, a, b, SECONDA)
-        m.piastra([(2.06, 0.04), (2.52, 0.04), (2.52, 0.10), (2.30, 0.24), (2.06, 0.24)],
-                  0.02, LIVREA, lato * 0.845)
-    for lato in (-1, 1):
-        m.trave((2.42, 0.08, lato * 0.08), (2.42, 0.16, lato * 0.07), 0.012, CARBONIO)
-
-    # dietro: le carenature che coprono le ruote posteriori da dietro, e l'ala
-    # bassa che le unisce, con il supporto al centro
-    larga_post = 0.30
-    for lato in (-1, 1):
-        zc = lato * CARREGGIATA_FE / 2
-        m.piastra([(-1.84, 0.06), (-2.28, 0.06), (-2.30, 0.44), (-2.12, 0.66), (-1.76, 0.66),
-                   (-1.86, 0.48)], larga_post + 0.04, LIVREA, zc)
-    if d:
-        m.ala([(-0.86, -2.06, 0.665, 0.26, 8.0), (0.86, -2.06, 0.665, 0.26, 8.0)], LIVREA,
-              0.12, 0.05)
-        m.ala([(-0.72, -2.26, 0.735, 0.12, 22.0), (0.72, -2.26, 0.735, 0.12, 22.0)], SECONDA,
-              0.10, 0.05)
-    else:
-        m.scatola(-2.32, -2.06, 0.66, 0.70, -0.86, 0.86, LIVREA)
-        m.scatola(-2.38, -2.26, 0.73, 0.76, -0.72, 0.72, SECONDA)
-    m.trave((-2.10, 0.38, 0.0), (-2.20, 0.68, 0.0), 0.03, CARBONIO)
-    m.scatola(-2.28, -2.24, 0.30, 0.36, -0.05, 0.05, SECONDA)
-
-    # le ruote, piu' piccole e con la spalla alta, e le sospensioni
-    raggi = (RAGGIO_RUOTA_FE, RAGGIO_CERCHIO_FE)
-    for x, larga, attacco_y in ((fronte, 0.26, (0.28, 0.42)), (retro, larga_post, (0.25, 0.40))):
-        for lato in (-1, 1):
-            zc = lato * CARREGGIATA_FE / 2
-            z0, z1 = zc - larga / 2, zc + larga / 2
-            m.ruota(x, RAGGIO_RUOTA_FE, z0, z1, lato, GOMMA, CERCHIO, 48 if d else 24, raggi,
-                    razze=8 if d else 0)
-            interno = zc - lato * larga / 2
-            corpo = 0.21 if x > 0 else 0.19
-            for y in attacco_y:
-                m.trave((x + 0.28, y - 0.05, lato * corpo), (x, y, interno), 0.016, CARBONIO)
-                m.trave((x - 0.26, y - 0.05, lato * corpo), (x, y, interno), 0.016, CARBONIO)
-            m.trave((x + 0.05, 0.46 if x > 0 else 0.42, lato * corpo), (x, 0.26, interno),
-                    0.013, CARBONIO)
-            if d:
-                m.cilindro_z(x, RAGGIO_RUOTA_FE, *sorted((interno, interno - lato * 0.06)),
-                             0.16, CARBONIO, 20)
-    return m.vertici()
+def ruote(tipo: str) -> tuple:
+    """Mezzo passo e raggio delle ruote: lo shader ci trova i mozzi."""
+    return (PASSO_FE / 2, RAGGIO_RUOTA_FE) if tipo == "fe" else (PASSO / 2, RAGGIO_RUOTA)
 
 
-_MESH_FE: dict = {}
+def mesh(dettaglio: bool = False) -> array:
+    """La monoposto per la vista di prima e per chi sta lontano: quella leggera,
+    o con `dettaglio` quella di mezzo. Le forme stanno in `monoposto_viva`."""
+    from . import monoposto_viva
+    return monoposto_viva.mesh("f1", 1 if dettaglio else 0)
 
 
 def mesh_fe(dettaglio: bool = False) -> array:
-    """La Gen3 di Formula E, costruita una volta sola per ogni dettaglio."""
-    if dettaglio not in _MESH_FE:
-        _MESH_FE[dettaglio] = costruisci_fe(dettaglio)
-    return _MESH_FE[dettaglio]
+    """La Gen3 di Formula E, come `mesh`."""
+    from . import monoposto_viva
+    return monoposto_viva.mesh("fe", 1 if dettaglio else 0)

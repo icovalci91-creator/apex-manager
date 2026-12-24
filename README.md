@@ -91,16 +91,20 @@ cittadine corrono fra i muri, con i palazzi fino alle reti e il mare dove c'e'; 
 sta sul piazzale dell'aeroporto, con il terminal e le piste di volo.
 
 Da vicino le macchine smettono di essere pallini: quando la ripresa si avvicina compare la
-monoposto, costruita dal codice sulle quote del regolamento 2026 (`game/ui/monoposto.py`) -
-muso, halo e casco, pance scavate, fondo con il diffusore, ali a piu' elementi, ruote con la
-fascia del colore della mescola montata. Ogni squadra ha la sua livrea
+monoposto, costruita dal codice sulle quote del regolamento 2026 (`game/ui/monoposto_viva.py`) -
+muso, halo e casco, pance scavate, i deviatori davanti alle pance, fondo con il diffusore,
+ala davanti con due flap, ala dietro a tre elementi con le luci nelle paratie e senza piu'
+l'ala bassa, cerchi scoperti, gomme con le scritte del colore della mescola montata. Ogni
+macchina porta il suo numero, sul muso e sul cofano; la telecamera sopra la presa d'aria e'
+nera sulla prima macchina della squadra e gialla sulla seconda, ogni pilota ha il suo casco,
+e le ruote girano davvero: forte, le scritte diventano un anello. Ogni squadra ha la sua livrea
 (`game/ui/livree.py`), ripresa dalla macchina vera - anche in Formula E, dove le undici
 squadre hanno i loro colori e i loro marchi (TAG Heuer sulla Porsche, TCS sulla Jaguar,
 Mahindra, Lola Yamaha ABT, Envision, Andretti...) e i pallini sulla mappa prendono il
 colore della livrea, e con la forma della Gen3 Evo: piu' corta, stretta e bassa (cinque
-metri, un metro e settanta, passo 2,97), il muso piatto con l'ala larga davanti alle ruote,
-niente presa d'aria sopra la testa, le pance squadrate, le carenature dietro le ruote
-posteriori unite dall'ala bassa, le ruote piccole con la spalla alta - con sopra le scritte degli sponsor che
+metri, un metro e settanta, passo 2,97), il muso basso a punta di freccia con l'ala larga
+davanti alle ruote, niente presa d'aria sopra la testa, le pance a spigolo, le derive dietro
+le ruote posteriori unite dall'ala bassa, le ruote piccole con la spalla alta - con sopra le scritte degli sponsor che
 ha sotto contratto in quel momento: il title sul cofano e sull'ala posteriore, i partner
 sulle pance e sul muso, i secondari sull'ala anteriore. Se si firma con un marchio nuovo, dal
 weekend dopo la macchina lo porta. La ripresa si avvicina fino a otto metri.
@@ -292,9 +296,12 @@ Da **Media** in su la vista 3D e la TV disegnano il circuito come lo si vede da 
   Portimao, Kyalami e Jarama il sole e' basso e dorato;
 - **il mosso**: da Alta in su quello che scorre davanti alla ripresa si striscia come in
   televisione, mentre le macchine inquadrate restano nitide;
-- **le monoposto** (`monoposto_viva.py`, da Alta in su): le pance con lo scavo e la bocca dei
-  radiatori aperta, le ali a profili separati, i deviatori e il bordo del fondo, le gomme con
-  la spalla tonda, i bracci a lama, il volante e i guanti. Le livree sono le stesse;
+- **le monoposto** (`monoposto_viva.py`): le pance con lo scavo e la bocca dei radiatori
+  aperta, le ali a profili separati, i deviatori e il bordo del fondo, le gomme con la spalla
+  tonda, le razze e il disco del freno, i bracci a lama, il volante e i guanti. Il modello
+  piu' ricco lo hanno solo le macchine piu' vicine alla ripresa (2 in Media, 8 in Alta, 14 in
+  Ultra); le altre, e le ombre, ne usano uno leggero con la stessa sagoma. I colori e le
+  scritte li mette `vernice3d.py`, uguale per tutte le viste;
 - **i luoghi simbolo** (`luoghi.py`, da Media in su): a Monza la vecchia sopraelevata che
   scavalca la pista, a Monaco la galleria illuminata, il porto pieno di yacht e il Casino',
   a Spa i colori del Belgio al Raidillon, a Imola la torre e la gente sulle colline. Le
@@ -352,13 +359,11 @@ Nel plastico, e dove la vista realistica non c'e':
 | Alta | 100% | 4x | 2048 | foto a 2K | foto a 2K | dettagliate |
 | Ultra | 100% | 8x | 4096 | foto a 2K | foto a 2K | dettagliate |
 
-Le **monoposto dettagliate** hanno quattro volte i triangoli: le ali con il profilo vero
-(i flap dell'ala anteriore che salgono e si svergolano verso l'esterno, l'ala posteriore
-con il flap ripido e la trave bassa a due elementi, il collo di cigno), i cerchi a razze
-con la coppa scura e il mozzo, la spalla delle gomme tonda, i tamburi e le prese dei freni,
-le feritoie sulle pance, le telecamere sul muso, la visiera del casco, gli specchietti
-tondi, e curve lisce su scocca, pance e halo. Stesse misure della macchina semplice: la
-livrea ci si stende sopra uguale.
+Le **monoposto dettagliate** hanno quattro volte i triangoli: le ali con il profilo vero, le
+razze a forcella con il canale del cerchio e il disco del freno, la spalla delle gomme tonda,
+i tamburi e le prese dei freni, le feritoie sulle pance, le telecamere e le antenne sul muso,
+la visiera del casco, gli specchietti tondi, e curve lisce su scocca, pance e halo. Nascono
+dalle stesse tabelle della macchina semplice: la sagoma e la livrea sono le stesse.
 
 Anche **attorno alla pista** i modelli si fanno veri: alberi con il tronco e la chioma tonda
 e mossa (abeti nei circuiti di montagna, palme nel deserto), tribune a gradoni con le scale

@@ -21,6 +21,7 @@ Ogni livello dice quanto lavora la scheda video:
     campioni per il mosso della ripresa, fino a
     quanti metri cresce l'erba e quanti ciuffi al metro, quanti alberi al
     massimo e a che distanze si semplificano, oltre quanti metri si diradano;
+    `vicine` quante macchine, le piu' vicine, hanno il modello da vicino;
     `leggera` usa gli shader ridotti per le schede integrate. Senza, o se la scheda video la
     rifiuta, resta la vista di prima con le altre voci.
 
@@ -43,16 +44,16 @@ PRESET = {
                   dettaglio=False),
     "media": dict(scala3d=0.8, msaa=2, ombre=2048, texture=1024, cielo=1024,
                   dettaglio=False,
-                  viva=dict(scale=(0.8, 0.65, 0.5), uscite=(1.0, 0.8, 0.65),
+                  viva=dict(vicine=2, scale=(0.8, 0.65, 0.5), uscite=(1.0, 0.8, 0.65),
                             massimo=2.1e6, leggera=True, ombre=2048, ao=0, riflessi=0,
                             erba=0, densita=0, piante=16000, lod=(32, 100, 260), rada=420)),
     "alta": dict(scala3d=1.0, msaa=4, ombre=2048, texture=2048, cielo=2048,
                  dettaglio=True,
-                 viva=dict(scale=(1.3,), ombre=3072, ao=1, riflessi=8, mosso=6, erba=45, densita=11,
+                 viva=dict(vicine=8, scale=(1.3,), ombre=3072, ao=1, riflessi=8, mosso=6, erba=45, densita=11,
                            piante=30000, lod=(70, 240, 650))),
     "ultra": dict(scala3d=1.0, msaa=8, ombre=4096, texture=2048, cielo=2048,
                   dettaglio=True,
-                  viva=dict(scale=(2.0,), ombre=4096, ao=2, riflessi=18, mosso=10, erba=60, densita=14,
+                  viva=dict(vicine=14, scale=(2.0,), ombre=4096, ao=2, riflessi=18, mosso=10, erba=60, densita=14,
                             piante=42000, lod=(110, 380, 900))),
 }
 

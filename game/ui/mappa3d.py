@@ -99,6 +99,21 @@ class Mappa3D:
         """Le tele delle livree e, per squadra, l'indice di ognuna."""
         return [], {}
 
+    def _numero_3d(self, driver_id) -> tuple:
+        """Il numero di gara, e se e' la seconda macchina della squadra. Si
+        decide una volta: la classifica cambia, i numeri no."""
+        noti = self.__dict__.setdefault("_numeri_3d", {})
+        if driver_id not in noti:
+            squadre: dict = {}
+            for k, e in enumerate(sorted(self._entranti_3d(), key=lambda x: str(x.driver_id))):
+                pilota = self.gs.drivers.get(e.driver_id)
+                numero = int(getattr(pilota, "number", 0) or k + 1) % 100
+                squadre.setdefault(e.team_id, []).append((numero, str(e.driver_id), e.driver_id))
+            for loro in squadre.values():
+                for posto, (numero, _, chi) in enumerate(sorted(loro)):
+                    noti[chi] = (numero, posto > 0)
+        return noti.get(driver_id, (0, False))
+
     def _gomma_3d(self, driver_id) -> tuple:
         """Il colore della mescola montata, per la fascia sulla spalla."""
         from .. import config as C
@@ -304,6 +319,7 @@ class Mappa3D:
             # le monoposto vere, con la livrea di ognuna
             self.v3d.auto = [(pos[a[0]][0], pos[a[0]][1], a[2]) + self._livrea_3d(a[0], a[2])[:2]
                              + (self._gomma_3d(a[0]), self._livrea_3d(a[0], a[2])[2])
+                             + self._numero_3d(a[0])
                              for a in auto if a[0] in pos]
             # e la safety car, davanti al primo
             sc = self._safety_car() if not (tv and self.regista and self.regista.replay) else None

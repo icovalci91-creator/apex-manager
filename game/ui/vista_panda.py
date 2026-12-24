@@ -221,7 +221,8 @@ class VistaPanda(vista3d.Vista3D):
         forma = monoposto.mesh_fe(fine) if tipo == "fe" else monoposto.mesh(fine)
         fmt_auto = _formato([("in_pos", 3), ("in_nor", 3), ("in_parte", 1)])
         fmt_ist = _formato([("i_pos", 3), ("i_fwd", 3), ("i_col", 3), ("i_col2", 3),
-                            ("i_stile", 1), ("i_gomma", 3), ("i_livrea", 1)], divisore=1)
+                            ("i_stile", 1), ("i_gomma", 3), ("i_livrea", 1), ("i_extra", 3)],
+                           divisore=1)
         fmt_tutto = P.GeomVertexFormat()
         fmt_tutto.add_array(fmt_auto)
         fmt_tutto.add_array(fmt_ist)
@@ -504,7 +505,7 @@ class VistaPanda(vista3d.Vista3D):
             # le macchine si sfumano verso l'orizzonte anche sul plastico
             auto["fog_col"] = _v(luce["orizzonte"])
             self.n_auto.set_shader_inputs(
-                scala=float(self.scala_auto),
+                scala=float(self.scala_auto), ruote=_v(monoposto.ruote(self.tipo)),
                 livree=self.tex_livree if self.tex_livree is not None else self.tex_vuota,
                 **auto)
         else:
