@@ -862,8 +862,8 @@ class Geometria:
                 self.quad(pt(lato, v0, 0), pt(lato, v1, 0), pt(lato, v1, h1), pt(lato, v0, h1),
                           grigio, 0.0, nor)
 
-    def _tribune(self) -> None:
-        colori = [(0.22, 0.34, 0.64), (0.72, 0.18, 0.18), (0.86, 0.74, 0.22), (0.20, 0.54, 0.42)]
+    def _tribune_via(self, colori) -> None:
+        """Quelle del traguardo, di fronte ai box."""
         verso = -1.0
         if self.box_P:
             mid = self.box_P[len(self.box_P) // 2]
@@ -871,6 +871,10 @@ class Geometria:
             verso = -1.0 if (mid[0] - p[0]) * r[0] + (mid[2] - p[2]) * r[2] > 0 else 1.0
         for k, i in enumerate(range(-40, 50, 18)):
             self._tribuna(i % self.n, verso, 80.0, colori[k % len(colori)])
+
+    def _tribune(self) -> None:
+        colori = [(0.22, 0.34, 0.64), (0.72, 0.18, 0.18), (0.86, 0.74, 0.22), (0.20, 0.54, 0.42)]
+        self._tribune_via(colori)
         fatte = []
         for i in range(0, self.n, 3):
             if abs(self.K[i]) > 1.0 / 60.0 and all(abs(i - j) > 120 for j in fatte):

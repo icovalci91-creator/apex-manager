@@ -1,0 +1,9 @@
+# Quello che serve per costruire l'eseguibile: le librerie del gioco piu'
+# PyInstaller. Lo leggono sia la build su GitHub (windows.yml) sia
+# AggiornaECostruisci.bat, cosi' la versione si cambia in un posto solo e una
+# copia vecchia del .bat non resta ferma a un PyInstaller superato.
+#
+# Versione fissa, ma abbastanza nuova da accettare Python 3.14: fino alla
+# 6.14 PyInstaller lo rifiutava.
+-r requirements.txt
+pyinstaller==6.22.3

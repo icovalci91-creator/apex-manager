@@ -24,3 +24,6 @@ cache/
 
 # l'icona del Mac: la fa la build per il Mac da assets/apex.png
 assets/apex.icns
+
+# l ambiente virtuale che crea AggiornaECostruisci.bat
+.venv/

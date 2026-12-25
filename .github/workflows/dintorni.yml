@@ -19,6 +19,7 @@ on:
     paths:
       - '.github/workflows/dintorni.yml'
       - 'tools/fetch_dintorni.py'
+      - 'tools/fetch_luoghi.py'
       - 'data/tracks.json'
   workflow_dispatch:
 
@@ -39,23 +40,45 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Scarica
+      # Il servizio a volte e' occupato e un giro completo dura mezz'ora: si
+      # salva dopo ogni pezzo, e anche se la corsa si ferma, per non buttare
+      # via quello che e' gia' arrivato.
+      - name: Prepara
         run: |
           # numpy serve a mettere i circuiti di Formula E sulle strade vere
           pip install numpy
-          python tools/fetch_dintorni.py
-
-      - name: Salva nel progetto
-        run: |
-          ls -la dintorni || true
-          du -sh dintorni || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cat > "$RUNNER_TEMP/salva.sh" <<'FINE'
+          du -sh dintorni || true
           git add dintorni
           if git diff --cached --quiet; then
             echo "niente di nuovo da salvare"
             exit 0
           fi
-          git commit -m "Dintorni dei circuiti da OpenStreetMap" -m "(c) OpenStreetMap contributors, ODbL. Scaricati da tools/fetch_dintorni.py."
+          git commit -m "Dintorni dei circuiti da OpenStreetMap" -m "(c) OpenStreetMap contributors, ODbL. Scaricati da tools/fetch_dintorni.py e tools/fetch_luoghi.py."
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+          FINE
+
+      - name: Luoghi simbolo da costruire per primi
+        run: |
+          python tools/fetch_luoghi.py --only monza monaco spa imola
+          bash "$RUNNER_TEMP/salva.sh"
+
+      - name: Dintorni
+        run: |
+          python tools/fetch_dintorni.py --only imola
+          bash "$RUNNER_TEMP/salva.sh"
+          python tools/fetch_dintorni.py
+
+      - name: Salva
+        if: always()
+        run: bash "$RUNNER_TEMP/salva.sh"
+
+      - name: Gli altri luoghi simbolo
+        run: python tools/fetch_luoghi.py
+
+      - name: Salva
+        if: always()
+        run: bash "$RUNNER_TEMP/salva.sh"

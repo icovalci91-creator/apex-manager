@@ -51,9 +51,21 @@ errore vero. README.md descrive ogni funzione del gioco.
   funziona dai sorgenti ma puo' mancare nell'exe.
 - Generati dalla CI, da non toccare a mano: `dintorni/*.json.gz`
   (dintorni.yml, OpenStreetMap, ODbL) e `grafica/` (grafica.yml).
+- Monoposto: le quote dei flap e dei fianchi stanno in due posti, la forma
+  (`monoposto_viva.py`) e lo shader che ci stende la livrea (`vernice3d.py`, con
+  le misure della tela di `livree.py`): si cambiano insieme. Quello che
+  distingue una squadra dall'altra sta in `forme_squadre.py`; ruote, ali,
+  abitacolo e fondo sono in comune, e si costruiscono una volta sola.
 - Vista 3D: Panda3D disegna fuori schermo (`vista_panda.py`,
   `motore_panda.py`) e pygame incolla il fotogramma; `vista3d.py` con moderngl
   fa da riserva. Stessi shader GLSL, y in alto.
+- Vista realistica (`vista_viva.py`, da Media in su): l'alfa della scena e' la
+  distanza dall'occhio, quindi niente multicampione, e i trasparenti non la
+  toccano. Uno shader rifiutato non da' eccezioni, disegna nero: si controlla
+  con `get_error_flag`. llvmpipe perdona cose che NVIDIA e AMD no: dopo aver
+  toccato `shader3d.py` si passa ogni shader a `glslangValidator`.
+- Chiudendo una vista 3D serve `motore_panda.ripulisci()`: Panda3D tiene in
+  cache gli stati, e con loro le tele (trecento MB a ogni cambio pista).
 - Equilibrio: le misure delle stagioni pulite (ritiri, safety car,
   giro/riferimento, eta' dei titolari, esordienti, dominio) e le soglie stanno
   in `.claude/skills/collaudo/soglie.json`. Se un collaudo non passa si

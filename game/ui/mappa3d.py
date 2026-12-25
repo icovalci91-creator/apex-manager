@@ -22,6 +22,35 @@ from .widgets import Button
 
 # da quanti pixel di lunghezza in su una macchina si vede da sola
 MACCHINA_PX = 26
+_ANGOLI: dict = {}                      # il fuori dei quattro angoli tondi, per raggio
+
+
+def _incolla_tonda(surf, img, vista) -> None:
+    """La vista 3D nel suo riquadro, con gli angoli tondi.
+
+    L'immagine e' grande quasi quanto lo schermo e cambia a ogni fotogramma:
+    renderla trasparente per arrotondarla costava piu' che disegnarla, sui
+    portatili. Si incolla piena, e sui quattro angoli si rimette lo sfondo."""
+    incolla = pygame.Surface.blit       # a misura vera, anche in alta definizione
+    x, y = surf.punto(vista.topleft) if isinstance(surf, hd.Tela) else vista.topleft
+    w, h = img.get_size()
+    r = max(1, int(round(10 * w / max(1, vista.w))))
+    if r not in _ANGOLI:
+        tondo = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
+        tondo.fill((255, 255, 255, 255))
+        pygame.draw.circle(tondo, (255, 255, 255, 0), (r, r), r)
+        _ANGOLI[r] = tondo
+    angoli = []
+    for k in range(4):
+        dx, dy = k % 2, k // 2
+        posto = (x + dx * (w - r), y + dy * (h - r))
+        pezzo = pygame.Surface((r, r), pygame.SRCALPHA)
+        incolla(pezzo, surf, (0, 0), (*posto, r, r))
+        incolla(pezzo, _ANGOLI[r], (0, 0), (dx * r, dy * r, r, r), pygame.BLEND_RGBA_MIN)
+        angoli.append((pezzo, posto))
+    incolla(surf, img, (x, y))
+    for pezzo, posto in angoli:
+        incolla(surf, pezzo, posto)
 
 
 class Mappa3D:
@@ -69,6 +98,21 @@ class Mappa3D:
     def _livree_3d(self) -> tuple:
         """Le tele delle livree e, per squadra, l'indice di ognuna."""
         return [], {}
+
+    def _numero_3d(self, driver_id) -> tuple:
+        """Il numero di gara, e se e' la seconda macchina della squadra. Si
+        decide una volta: la classifica cambia, i numeri no."""
+        noti = self.__dict__.setdefault("_numeri_3d", {})
+        if driver_id not in noti:
+            squadre: dict = {}
+            for k, e in enumerate(sorted(self._entranti_3d(), key=lambda x: str(x.driver_id))):
+                pilota = self.gs.drivers.get(e.driver_id)
+                numero = int(getattr(pilota, "number", 0) or k + 1) % 100
+                squadre.setdefault(e.team_id, []).append((numero, str(e.driver_id), e.driver_id))
+            for loro in squadre.values():
+                for posto, (numero, _, chi) in enumerate(sorted(loro)):
+                    noti[chi] = (numero, posto > 0)
+        return noti.get(driver_id, (0, False))
 
     def _gomma_3d(self, driver_id) -> tuple:
         """Il colore della mescola montata, per la fascia sulla spalla."""
@@ -243,7 +287,7 @@ class Mappa3D:
                 # le livree si dipingono una volta per weekend, con gli
                 # sponsor che le squadre hanno adesso
                 tele, self._indice_livree = self._livree_3d()
-                self.v3d.carica_livree(tele)
+                self.v3d.carica_livree(tele, sorted(self._indice_livree, key=self._indice_livree.get))
                 self.regista = None
             self.v3d.plastico = self._modo_vista() == "plastico"
             # quello che sta sopra alla mappa a sinistra (il tabellone) sposta
@@ -275,6 +319,7 @@ class Mappa3D:
             # le monoposto vere, con la livrea di ognuna
             self.v3d.auto = [(pos[a[0]][0], pos[a[0]][1], a[2]) + self._livrea_3d(a[0], a[2])[:2]
                              + (self._gomma_3d(a[0]), self._livrea_3d(a[0], a[2])[2])
+                             + self._numero_3d(a[0])
                              for a in auto if a[0] in pos]
             # e la safety car, davanti al primo
             sc = self._safety_car() if not (tv and self.regista and self.regista.replay) else None
@@ -293,18 +338,7 @@ class Mappa3D:
             self.build()
             return False
         self._mappa = pygame.Rect(vista)
-        maschera = getattr(self, "_maschera", None)
-        if maschera is None or maschera.get_size() != img.get_size():
-            maschera = pygame.Surface(img.get_size(), pygame.SRCALPHA)
-            tondo = int(round(10 * img.get_width() / max(1, vista.w)))
-            pygame.draw.rect(maschera, (255, 255, 255, 255), maschera.get_rect(),
-                             border_radius=tondo)
-            self._maschera = maschera
-        img = img.convert_alpha()
-        img.blit(maschera, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
-        if hd.attiva(surf):
-            img = hd.avvolgi(img, surf.S)
-        surf.blit(img, vista.topleft)
+        _incolla_tonda(surf, img, vista)
         pygame.draw.rect(surf, T.LINE, vista, 1, border_radius=10)
         if sc is not None:
             q = self.v3d.proietta(sc, self.track.linea_a(sc) * metri, 1.8)

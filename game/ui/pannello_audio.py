@@ -33,12 +33,15 @@ def aggiungi(widgets: list, x: int, y: int, largo: int, rifai) -> bool:
     return True
 
 
-def aggiungi_video(widgets: list, x: int, y: int, largo: int, app, rifai) -> int:
+def aggiungi_video(widgets: list, x: int, y: int, largo: int, app, rifai,
+                   velocita: bool = False) -> int:
     """Le righe della grafica: la qualita' della vista 3D (un clic passa alla
     prossima: automatica, Bassa, Media, Alta, Ultra) e il motore che la
     disegna (Panda3D o moderngl), poi la scala
     dell'interfaccia e lo schermo intero. Dice quante righe ha messo: una sola
-    nel browser, dove la scala e lo schermo intero li decide il browser."""
+    nel browser, dove la scala e lo schermo intero li decide il browser. Con
+    `velocita` c'e' anche il pulsante del test di velocita', nel menu iniziale:
+    in quello della partita non c'e' posto."""
     from . import hd, qualita, vista3d
     righe = 0
     if vista3d.disponibile():
@@ -58,6 +61,17 @@ def aggiungi_video(widgets: list, x: int, y: int, largo: int, app, rifai) -> int
                               tip="Chi disegna la vista 3D: Panda3D, il motore, o moderngl, "
                                   "quello di prima. Se Panda3D non si accende si passa "
                                   "da soli a moderngl"))
+        righe += 1
+        y += 44
+    if velocita and vista3d.motore() == "panda":
+        def prova():
+            from . import misura3d
+            app.toast("Test avviato in un'altra finestra: dura un minuto o due"
+                      if misura3d.lancia() else "Il test non si avvia", 6.0)
+        widgets.append(Button((x, y, largo, 34), "Test di velocita' della grafica", prova,
+                              "ghost",
+                              tip="Prova i quattro livelli di grafica su questa scheda video e "
+                                  "scrive i fotogrammi al secondo in misura3d.txt"))
         righe += 1
         y += 44
     if getattr(app, "display", None) is None:

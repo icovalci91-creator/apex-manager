@@ -110,6 +110,11 @@ if __name__ == "__main__":
         # in prova3d.txt e si esce, senza aprire il gioco
         from game.ui import motore_panda
         sys.exit(motore_panda.prova_da_riga_di_comando("prova3d.txt"))
+    if "--misura-3d" in sys.argv:
+        # il test di velocita': quanti fotogrammi fa questa scheda, livello
+        # per livello, scritti in misura3d.txt
+        from game.ui import misura3d
+        sys.exit(misura3d.da_riga_di_comando())
     code = 1
     try:
         code = asyncio.run(main())

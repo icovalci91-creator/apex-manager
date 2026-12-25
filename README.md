@@ -91,16 +91,25 @@ cittadine corrono fra i muri, con i palazzi fino alle reti e il mare dove c'e'; 
 sta sul piazzale dell'aeroporto, con il terminal e le piste di volo.
 
 Da vicino le macchine smettono di essere pallini: quando la ripresa si avvicina compare la
-monoposto, costruita dal codice sulle quote del regolamento 2026 (`game/ui/monoposto.py`) -
-muso, halo e casco, pance scavate, fondo con il diffusore, ali a piu' elementi, ruote con la
-fascia del colore della mescola montata. Ogni squadra ha la sua livrea
+monoposto, costruita dal codice sulle quote del regolamento 2026 (`game/ui/monoposto_viva.py`) -
+muso, halo e casco, pance scavate, i deviatori davanti alle pance, fondo con il diffusore,
+ala davanti con due flap, ala dietro a tre elementi con le luci nelle paratie e senza piu'
+l'ala bassa, gomme con le scritte del colore della mescola montata. Le proporzioni sono misurate
+su foto di profilo delle macchine vere, e **ogni squadra ha la sua forma**
+(`game/ui/forme_squadre.py`): il muso stretto della Ferrari e quello largo di Red Bull e Aston
+Martin, la presa d'aria enorme della Racing Bulls, il dorso a gradini, le pance larghe e basse
+dell'Alpine, quelle a tubo dell'Aston, il fianco pieno dell'Audi, le ruote chiuse dove le hanno
+davvero. Una squadra nuova parte dalla forma di base. Ogni
+macchina porta il suo numero, sul muso e sul cofano; la telecamera sopra la presa d'aria e'
+nera sulla prima macchina della squadra e gialla sulla seconda, ogni pilota ha il suo casco,
+e le ruote girano davvero: forte, le scritte diventano un anello. Ogni squadra ha la sua livrea
 (`game/ui/livree.py`), ripresa dalla macchina vera - anche in Formula E, dove le undici
 squadre hanno i loro colori e i loro marchi (TAG Heuer sulla Porsche, TCS sulla Jaguar,
 Mahindra, Lola Yamaha ABT, Envision, Andretti...) e i pallini sulla mappa prendono il
 colore della livrea, e con la forma della Gen3 Evo: piu' corta, stretta e bassa (cinque
-metri, un metro e settanta, passo 2,97), il muso piatto con l'ala larga davanti alle ruote,
-niente presa d'aria sopra la testa, le pance squadrate, le carenature dietro le ruote
-posteriori unite dall'ala bassa, le ruote piccole con la spalla alta - con sopra le scritte degli sponsor che
+metri, un metro e settanta, passo 2,97), il muso basso a punta di freccia con l'ala larga
+davanti alle ruote, niente presa d'aria sopra la testa, le pance a spigolo, le derive dietro
+le ruote posteriori unite dall'ala bassa, le ruote piccole con la spalla alta - con sopra le scritte degli sponsor che
 ha sotto contratto in quel momento: il title sul cofano e sull'ala posteriore, i partner
 sulle pance e sul muso, i secondari sull'ala anteriore. Se si firma con un marchio nuovo, dal
 weekend dopo la macchina lo porta. La ripresa si avvicina fino a otto metri.
@@ -189,8 +198,9 @@ pygame, con tutto il resto del gioco: Panda3D disegna la scena fuori schermo, in
 catena di buffer della scheda video - le ombre viste dal sole, la scena con l'antialiasing,
 due sfocature a mezza risoluzione, la passata finale - e l'ultimo fotogramma si legge come
 un'immagine da incollare nella mappa. La scena e' un grafo di nodi: il cielo o il tavolo del
-plastico, il mondo, le pareti del blocco, le ombre sotto alle macchine e le macchine, una
-monoposto sola disegnata ventidue volte (le istanze) con posizione e colori di ognuna.
+plastico, il mondo, le pareti del blocco, le ombre sotto alle macchine e le macchine: la
+forma di ogni squadra una volta sola, disegnata tante volte quante sono le sue macchine (le
+istanze) con posizione e colori di ognuna.
 
 Gli shader sono gli stessi di prima, scritti per il gioco: cambia chi li chiama. Il motore
 di prima, in `moderngl` (`game/ui/vista3d.py`), resta come riserva: se Panda3D non si
@@ -269,6 +279,63 @@ circuiti cittadini veri (Monaco, Baku, Singapore, Las Vegas girati e spostati a 
 l'angolo giusto e il centro a qualche decina di metri. La posa si salva nel file dei
 dintorni, e il gioco la usa per riportare la mappa sotto il disegno.
 
+### La vista realistica
+
+Da **Media** in su la vista 3D e la TV disegnano il circuito come lo si vede da bordo pista
+(`game/ui/vista_viva.py`, `circuito3d.py`, `piante3d.py`, `cielo3d.py`, `shader3d.py`):
+
+- **la luce**: un cielo fotografico vero girato in modo che il sole stia di fianco al
+  rettilineo, basso, con le ombre lunghe; tre mappe d'ombra una dentro l'altra, fini vicino
+  alla ripresa e larghe quanto il circuito in lontananza; la luce diffusa presa dal cielo in
+  ogni direzione, il buio negli angoli, gli aloni, la foschia e la resa dei colori di una
+  macchina fotografica;
+- **i boschi**: fino a quarantamila alberi con i rami e i ciuffi di foglie fotografate -
+  querce, frassini, abeti, palme dove ci sono - che si muovono al vento e si semplificano in
+  lontananza, e l'erba vera, filo per filo, attorno alla ripresa;
+- **la pista**: asfalto con la gommatura in traiettoria e i rappezzi, cordoli bombati,
+  prato fino al bordo sui rettilinei, asfalto e ghiaia in fondo alle curve, guard rail a tre
+  onde o muri di cemento in citta', pile di gomme, reti con i pali, pannelli con i marchi
+  degli sponsor del gioco, tribune con uno spettatore per posto e palazzi con le finestre;
+- **il tempo che fa**: col bagnato l'asfalto specchia le macchine e le luci, le gomme alzano
+  l'acqua e la pioggia si vede cadere; di notte ci sono le torri faro e le finestre accese.
+  Ad Abu Dhabi si corre al tramonto con i fari gia' accesi, e a Imola, Austin, Interlagos,
+  Portimao, Kyalami e Jarama il sole e' basso e dorato;
+- **il mosso**: da Alta in su quello che scorre davanti alla ripresa si striscia come in
+  televisione, mentre le macchine inquadrate restano nitide;
+- **le monoposto** (`monoposto_viva.py`): le pance con lo scavo e la bocca dei radiatori
+  aperta, le ali a profili separati, i deviatori e il bordo del fondo, le gomme con la spalla
+  tonda, le razze e il disco del freno, i bracci a lama, il volante e i guanti. Il modello
+  piu' ricco lo hanno solo le macchine piu' vicine alla ripresa (2 in Media, 8 in Alta, 14 in
+  Ultra); le altre, e le ombre, ne usano uno leggero con la stessa sagoma. I colori e le
+  scritte li mette `vernice3d.py`, uguale per tutte le viste;
+- **i luoghi simbolo** (`luoghi.py`, da Media in su): a Monza la vecchia sopraelevata che
+  scavalca la pista, a Monaco la galleria illuminata, il porto pieno di yacht e il Casino',
+  a Spa i colori del Belgio al Raidillon, a Imola la torre e la gente sulle colline. Le
+  tribune stanno dove stanno davvero, dove la mappa le conosce (posizioni da OpenStreetMap,
+  prese con `tools/fetch_luoghi.py`).
+
+Il **PLASTICO** e il livello **Bassa** restano quelli descritti qui sotto, e se la scheda
+video rifiuta la vista realistica ci si torna da soli.
+
+**Quanto va veloce?** Nel menu iniziale, *Test di velocita' della grafica* (oppure
+`ApexManager.exe --misura-3d`) prova i quattro livelli a tre risoluzioni e scrive i
+fotogrammi al secondo in `misura3d.txt`, con quanto pesa ogni pezzo della Media e il livello
+consigliato per quella scheda. Con la grafica automatica, se in gara i fotogrammi arrivano
+troppo lenti si scende da soli di un livello; scegliere di nuovo *auto* ricomincia da capo.
+
+**Media e' fatta per le schede integrate** dei portatili. Usa shader ridotti (rumori letti
+da una tela gia' calcolata, ombre a quattro campioni), alberi piu' semplici e piu' radi in
+lontananza, e tiene il passo da sola: se i fotogrammi arrivano lenti la scena si disegna
+all'80, al 65 o al 50% e poi si ingrandisce, se avanza tempo torna su. Le scritte e i
+pannelli restano nitidi. Il terreno e' diviso a riquadri, e si disegnano solo quelli
+inquadrati, dal piu' vicino.
+
+| Livello | Scala della scena | Ombre | Alberi | Erba | Riflessi sul bagnato |
+|---|---|---|---|---|---|
+| Media | dall'80 al 50%, da sola | 2048 | 16.000 | no | no |
+| Alta | 130% | 3072 | 30.000 | 45 m | si' |
+| Ultra | 200% | 4096 | 42.000 | 60 m | si', piu' fini |
+
 ### Materiali e cieli fotografici, e la qualita' grafica
 
 La vista 3D di base dipinge tutto con il calcolo. Con le risorse fotografiche di **Poly
@@ -281,7 +348,7 @@ Haven** (licenza CC0, scaricate da `tools/fetch_grafica.py` e dal workflow
   d'erba - e il pittore della vista 3D la tinta e le variazioni grandi, cosi' ogni circuito
   tiene i suoi colori; due scale mescolate a macchie nascondono la ripetizione. Il rilievo
   prende la luce del sole e si spegne in lontananza, dove tremolerebbe;
-- **i cieli**: foto a 360 gradi ad alta gamma dinamica (sereno, nuvoloso, coperto,
+- **i cieli**: foto a 360 gradi ad alta gamma dinamica (nuvoloso, coperto,
   tramonto), scelte col tempo che fa. Il cielo vero fa da sfondo, da' la direzione e il
   colore del sole (e con quello le ombre) e la luce diffusa, e si riflette sulla vernice
   delle monoposto e sull'acqua. Di notte resta il cielo calcolato.
@@ -289,20 +356,20 @@ Haven** (licenza CC0, scaricate da `tools/fetch_grafica.py` e dal workflow
 La **qualita' grafica** si sceglie dal menu (un clic passa alla successiva): automatica,
 Bassa, Media, Alta, Ultra.
 
+Nel plastico, e dove la vista realistica non c'e':
+
 | Livello | Risoluzione della scena | Antialiasing | Ombre | Materiali | Cielo | Modelli |
 |---|---|---|---|---|---|---|
-| Bassa | 60% | no | 1024 | calcolati | calcolato | semplici |
+| Bassa | 60%, al piu' 0,6 milioni di punti | no | 1024 | calcolati | calcolato | semplici |
 | Media | 80% | 2x | 2048 | foto a 1K | foto a 1K | semplici |
 | Alta | 100% | 4x | 2048 | foto a 2K | foto a 2K | dettagliate |
 | Ultra | 100% | 8x | 4096 | foto a 2K | foto a 2K | dettagliate |
 
-Le **monoposto dettagliate** hanno quattro volte i triangoli: le ali con il profilo vero
-(i flap dell'ala anteriore che salgono e si svergolano verso l'esterno, l'ala posteriore
-con il flap ripido e la trave bassa a due elementi, il collo di cigno), i cerchi a razze
-con la coppa scura e il mozzo, la spalla delle gomme tonda, i tamburi e le prese dei freni,
-le feritoie sulle pance, le telecamere sul muso, la visiera del casco, gli specchietti
-tondi, e curve lisce su scocca, pance e halo. Stesse misure della macchina semplice: la
-livrea ci si stende sopra uguale.
+Le **monoposto dettagliate** hanno quattro volte i triangoli: le ali con il profilo vero, le
+razze a forcella con il canale del cerchio e il disco del freno, la spalla delle gomme tonda,
+i tamburi e le prese dei freni, le feritoie sulle pance, le telecamere e le antenne sul muso,
+la visiera del casco, gli specchietti tondi, e curve lisce su scocca, pance e halo. Nascono
+dalle stesse tabelle della macchina semplice: la sagoma e la livrea sono le stesse.
 
 Anche **attorno alla pista** i modelli si fanno veri: alberi con il tronco e la chioma tonda
 e mossa (abeti nei circuiti di montagna, palme nel deserto), tribune a gradoni con le scale
@@ -313,7 +380,7 @@ rettilinei, le casette dei commissari e i cinque semafori sotto il portale del v
 costruito dal codice, come le monoposto: non pesa niente nell'installatore.
 
 Automatica guarda la scheda video: Bassa senza accelerazione, Media per le integrate
-(Intel, Radeon Graphics), Alta per le altre. Le scritte, il tabellone e la grafica
+(Intel, Radeon Graphics, le Vega dei processori), Alta per le altre. Le scritte, il tabellone e la grafica
 televisiva restano sempre a risoluzione piena.
 
 ## Eseguibile per Windows
@@ -344,6 +411,25 @@ macchina Windows: PyInstaller non compila per un sistema diverso da quello su cu
 quindi da Linux o da Mac un `.exe` non esce. La ricetta sta in `apex.spec` e funziona
 uguale sugli altri sistemi (`pyinstaller apex.spec` da' `dist/ApexManager` su Linux e
 `dist/ApexManager.app` su Mac), solo che il file che ne esce gira li' e non su Windows.
+
+**Costruirlo sul proprio PC.** `AggiornaECostruisci.bat` fa la stessa cosa della build su
+GitHub, ma in locale, con un doppio clic: e' per il PC che scarica le novita' e fa l'exe,
+mentre le modifiche si fanno altrove e arrivano su GitHub. Si lancia da dentro la cartella
+del progetto, oppure da fuori (il desktop va bene): allora lavora sulla cartella
+`racing-manager` accanto a se'. Poi:
+
+1. controlla che ci siano Git e Python, e se mancano propone di installarli con `winget`;
+2. aggiorna la copia del progetto (se non c'e' la scarica) all'ultimo commit del ramo di lavoro; i file del gioco cambiati a mano li mette
+   da parte e li rimette sopra dopo l'aggiornamento (se si scontrano si ferma senza buttare
+   niente), e i salvataggi non li tocca;
+3. installa le librerie di `requirements-build.txt` (le stesse della build su GitHub, va
+   bene anche Python 3.14) in un ambiente virtuale `.venv` dentro quella cartella;
+4. costruisce `dist\ApexManager.exe`;
+5. se sul PC c'e' Inno Setup 6 fa anche `dist\ApexManager-Setup.exe`, se no lo salta.
+
+Alla fine apre la cartella `dist` e chiede se avviare il gioco. Il primo giro dura parecchi
+minuti (scarica Panda3D e il resto), i successivi meno. Ramo, cartella e versione di
+PyInstaller stanno in cima al file.
 
 L'icona non e' un file misterioso trascinato dietro: la disegna
 `python tools/icona.py`, che scrive `assets/apex.ico` con sei misure dentro.
@@ -2659,7 +2745,9 @@ game/sim/            weekend (motore gara), session (prove, qualifica, griglia),
                      muretto (ordini al pilota e ordini di squadra),
                      eprix (la gara di Formula E: energia, Attack Mode, Pit Boost)
 game/ui/             app, theme, widgets, trackdraw, scenes/, pages/,
-                     pista3d e vista3d (il circuito in 3D), mappa3d (la mappa
+                     pista3d e vista3d (il circuito in 3D), vista_viva con
+                     circuito3d, piante3d, cielo3d e shader3d (la vista
+                     realistica), misura3d (il test di velocita'), mappa3d (la mappa
                      3D delle scene di gara), regia (le telecamere della TV e
                      i replay), monoposto e livree (le macchine in 3D: la
                      Formula 1 2026 e la Gen3 della Formula E),
@@ -2676,6 +2764,10 @@ saves/               salvataggi
 
 Le texture e i cieli fotografici della vista 3D vengono da [Poly Haven](https://polyhaven.com),
 licenza CC0: l'elenco con gli autori di ognuno sta in `grafica/elenco.json`.
+
+I rametti fotografati e la corteccia degli alberi vengono da
+[ez-tree](https://github.com/dgreenheck/ez-tree) di Daniel Greenheck, licenza MIT
+(`assets/natura/LICENZA-ez-tree.txt`), composti da `tools/fetch_natura.py`.
 
 I layout scaricati con `tools/fetch_layouts.py` provengono da OpenStreetMap:
 © OpenStreetMap contributors, licenza [ODbL](https://www.openstreetmap.org/copyright).

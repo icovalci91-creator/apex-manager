@@ -180,13 +180,14 @@ def host():
 
 
 def buffer(nome: str, misura, ordine: int, *, campioni: int = 0, virgola: bool = True,
-           profondita: bool = True, ram: bool = False, solo_profondita: bool = False):
+           profondita: bool = True, ram: bool = False, solo_profondita: bool = False,
+           elastico: bool = False):
     """Un buffer fuori schermo (un framebuffer object) con la sua texture.
 
     `virgola`: colori a mezza precisione, che vanno oltre l'1 (servono al
     bagliore); `ram`: la texture si copia in memoria a ogni fotogramma, per
     leggerla; `solo_profondita`: niente colore, solo la profondita' (le
-    ombre). Restituisce (buffer, texture), o (None, None) se la scheda dice di
+    ombre); `elastico`: la misura si puo' cambiare dopo, con `set_size`. Restituisce (buffer, texture), o (None, None) se la scheda dice di
     no - per esempio a troppi campioni di antialiasing."""
     from panda3d.core import (FrameBufferProperties, GraphicsOutput, GraphicsPipe,
                               Texture, WindowProperties)
@@ -204,7 +205,8 @@ def buffer(nome: str, misura, ordine: int, *, campioni: int = 0, virgola: bool =
         fb.set_multisamples(campioni)
     b = _STATO["motore"].make_output(
         _STATO["pipe"], nome, ordine, fb, WindowProperties.size(int(misura[0]), int(misura[1])),
-        GraphicsPipe.BF_refuse_window, h.get_gsg(), h)
+        GraphicsPipe.BF_refuse_window | (GraphicsPipe.BF_resizeable if elastico else 0),
+        h.get_gsg(), h)
     if b is None:
         return None, None
     t = Texture(nome)
@@ -221,6 +223,49 @@ def buffer(nome: str, misura, ordine: int, *, campioni: int = 0, virgola: bool =
 def togli(b) -> None:
     if b is not None:
         _STATO["motore"].remove_window(b)
+
+
+def fotogramma(tex, misura):
+    """L'immagine copiata in memoria da un buffer con `ram`, come Surface
+    grande `misura`; se il buffer e' piu' piccolo la si ingrandisce qui.
+
+    Panda3D la tiene gia' nell'ordine dei colori dello schermo: si copia cosi'
+    com'e', senza rimescolare i canali punto per punto, e pygame la incolla
+    senza convertirla."""
+    import pygame
+    dati = tex.get_ram_image() if tex.has_ram_image() else None
+    w, h = tex.get_x_size(), tex.get_y_size()
+    if dati is None or len(dati) < w * h * 3:
+        raise RuntimeError("Panda3D: il fotogramma non e' arrivato")
+    img = None
+    if tex.get_num_components() == 4 and len(dati) == w * h * 4:
+        img = pygame.Surface((w, h), 0, 32, (0xFF0000, 0xFF00, 0xFF, 0))
+        if img.get_pitch() == w * 4:
+            img.get_buffer().write(bytes(dati))
+        else:
+            img = None
+    if img is None:
+        img = pygame.image.frombuffer(bytes(tex.get_ram_image_as("RGB")), (w, h), "RGB")
+    return img if (w, h) == tuple(misura) else pygame.transform.smoothscale(img, misura)
+
+
+def ripulisci() -> None:
+    """Dopo che una vista si e' chiusa, si libera davvero la memoria: Panda3D
+    tiene da parte gli stati di disegno gia' composti, e con loro le tele e le
+    geometrie della pista di prima - duecento megabyte ogni volta che si
+    cambia circuito o qualita'."""
+    from panda3d.core import RenderState, TransformState
+    m = _STATO["motore"]
+    if m is None or _HOST[0] is None:
+        return
+    RenderState.clear_cache()
+    TransformState.clear_cache()
+    RenderState.garbage_collect()
+    host().get_gsg().get_prepared_objects().release_all()
+    # le tele si restituiscono alla scheda al fotogramma dopo
+    _HOST[0].buffer.set_active(True)
+    m.render_frame()
+    _HOST[0].buffer.set_active(False)
 
 
 def prova_da_riga_di_comando(percorso: str) -> int:

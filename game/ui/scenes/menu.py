@@ -37,7 +37,7 @@ class MenuScene(Scene):
         # righe sono lo si sa solo dopo averle messe
         prima = len(self.widgets)
         righe = pannello_audio.aggiungi_video(self.widgets, w - 420, 0, 396, self.app,
-                                              self.build)
+                                              self.build, velocita=True)
         for wd in self.widgets[prima:]:
             wd.rect.y += h - 58 - 44 * righe
 
