@@ -38,8 +38,17 @@ compila() {        # progetto, bersaglio, framework
   local progetto=$1 bersaglio=$2 nome=$3 sdk pezzi=()
   for sdk in iphoneos iphonesimulator; do
     echo "== $nome per $sdk"
+    # gli aiutanti cercano SDL2 in Xcode/iOS: gli si mette li' quella giusta.
+    # PLATFORM=iOS va detto a mano, da soli lo sanno per l'iPad vero ma non per
+    # il simulatore
+    if [ "$nome" != SDL2 ]; then
+      local posto; posto="$(dirname "$progetto")/iOS"
+      mkdir -p "$posto"
+      rm -rf "${posto:?}/SDL2.framework"
+      ln -s "$DOVE/$sdk/SDL2.framework" "$posto/SDL2.framework"
+    fi
     if ! xcodebuild -project "$progetto" -target "$bersaglio" -configuration Release -sdk "$sdk" \
-        ARCHS=arm64 ONLY_ACTIVE_ARCH=NO IPHONEOS_DEPLOYMENT_TARGET=$MINIMO \
+        PLATFORM=iOS ARCHS=arm64 ONLY_ACTIVE_ARCH=NO IPHONEOS_DEPLOYMENT_TARGET=$MINIMO \
         SYMROOT="$LAVORO/prodotti-$nome" OBJROOT="$LAVORO/oggetti-$nome" \
         CONFIGURATION_BUILD_DIR="$DOVE/$sdk" \
         CODE_SIGNING_ALLOWED=NO build > "$LAVORO/$nome-$sdk.log" 2>&1; then

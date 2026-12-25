@@ -490,7 +490,7 @@ Che cosa cambia rispetto al PC:
 La build compila SDL e pygame-ce per iOS (`ipad/librerie.sh`, `ipad/pygame.sh`: la prima
 volta ci mette un po', poi restano in cache), monta il progetto Xcode (`ipad/prepara.sh`),
 fa giocare l'app da sola su un iPad simulato (`ipad/simulatore.sh`: le foto sono
-nell'artefatto `prova-ipad-ARM64`) e la carica su TestFlight (`ipad/testflight.sh`) se nei
+nell'artefatto `prova-ipad`) e la carica su TestFlight (`ipad/testflight.sh`) se nei
 segreti ci sono `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID` e `APPLE_API_ISSUER_ID`, di una
 chiave con ruolo Admin. Sul PC `APEX_COME_IPAD=1 python main.py` accende le stesse regole
 senza l'iPad.
