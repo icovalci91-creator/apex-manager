@@ -1,0 +1,43 @@
+name: Build iPad
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'ipad/**'
+      - '.github/workflows/ipad.yml'
+      - 'game/**'
+      - 'data/**'
+      - 'assets/**'
+      - 'main.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipad:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Librerie gia' compilate
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ipad/librerie
+          key: ipad-librerie-${{ hashFiles('ipad/librerie.sh', 'ipad/pygame.sh') }}
+      - name: Attrezzi
+        run: |
+          xcodebuild -version
+          brew install --quiet ninja pkgconf xcodegen || true
+          python -m pip install -q cibuildwheel==4.4.0
+      - name: Compila SDL
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ipad/librerie.sh ipad/librerie
+      - name: Compila pygame
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ipad/pygame.sh ipad/librerie

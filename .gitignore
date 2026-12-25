@@ -27,3 +27,8 @@ assets/apex.icns
 
 # l ambiente virtuale che crea AggiornaECostruisci.bat
 .venv/
+
+# la build per iPad: librerie compilate, progetto Xcode generato, prodotti
+ipad/librerie/
+ipad/progetto/
+ipad/prodotti/
