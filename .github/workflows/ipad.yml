@@ -17,7 +17,14 @@ permissions:
 
 jobs:
   ipad:
-    runs-on: macos-26
+    # Due macchine: i Mac con chip Apple provano anche l'app sull'iPad simulato e
+    # la spediscono, ma nei giorni pieni GitHub non ne ha. Quella Intel non puo'
+    # accendere questo simulatore, pero' dice comunque se tutto si compila.
+    strategy:
+      fail-fast: false
+      matrix:
+        macchina: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.macchina }}
     timeout-minutes: 90
     env:
       HA_CHIAVE: ${{ secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER_ID != '' }}
@@ -33,7 +40,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ipad/librerie
-          key: ipad-librerie-${{ hashFiles('ipad/librerie.sh', 'ipad/pygame.sh') }}
+          key: ipad-librerie-${{ runner.arch }}-${{ hashFiles('ipad/librerie.sh', 'ipad/pygame.sh') }}
       - name: Attrezzi
         run: |
           xcodebuild -version
@@ -48,12 +55,13 @@ jobs:
       - name: Mette insieme il progetto Xcode
         run: ipad/prepara.sh
       - name: Gioca da solo su un iPad simulato
+        if: runner.arch == 'ARM64'
         run: ipad/simulatore.sh
       - name: Foto e resoconto della prova
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: prova-ipad
+          name: prova-ipad-${{ runner.arch }}
           path: |
             ipad/prodotti/prova
             ipad/prodotti/*.log
@@ -64,7 +72,7 @@ jobs:
         # solo da main e dal ramo dell'iPad: gli altri thread del progetto
         # costruiscono e provano, ma non mandano niente sull'iPad di chi gioca
         if: >-
-          env.HA_CHIAVE == 'true' && (github.event_name == 'workflow_dispatch' ||
+          env.HA_CHIAVE == 'true' && runner.arch == 'ARM64' && (github.event_name == 'workflow_dispatch' ||
           github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/project-thread-rioj12')
         env:
           APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
