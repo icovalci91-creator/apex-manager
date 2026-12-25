@@ -453,8 +453,8 @@ comunque**: si conferma una volta e da li' in poi parte con un doppio clic.
 *Developer ID Application* dell'account sviluppatore Apple, a mandarla ad Apple per la
 notarizzazione e ad attaccarci il timbro: parte da sola appena nei segreti del
 repository (Settings > Secrets and variables > Actions) ci sono `MAC_CERT_P12`
-(il certificato .p12 in base64), `MAC_CERT_PASSWORD`, `APPLE_API_KEY_P8` (la chiave
-.p8 di App Store Connect in base64), `APPLE_API_KEY_ID` e `APPLE_API_ISSUER_ID`. I
+(il certificato .p12 in base64), `MAC_CERT_PASSWORD`, `APPLE_API_KEY_P8` (il testo
+della chiave .p8 di App Store Connect, cosi' com'e' o in base64), `APPLE_API_KEY_ID` e `APPLE_API_ISSUER_ID`. I
 permessi che l'app firmata chiede al Mac stanno in `installer/mac-permessi.plist`.
 Allora il dmg si apre con un doppio clic come qualunque programma scaricato.
 
@@ -467,9 +467,33 @@ sarebbe nemmeno scrivibile. Vanno dove ogni sistema mette i dati di un'applicazi
 | Windows | `%APPDATA%\ApexManager\saves` |
 | macOS | `~/Library/Application Support/ApexManager/saves` |
 | Linux | `~/.local/share/ApexManager/saves` |
+| iPad | app File > Sul mio iPad > Apex Manager > `saves` |
 
 Lanciando `python main.py` dai sorgenti invece resta tutto com'era, con i salvataggi in
 `saves/` dentro al progetto: chi sviluppa vuole vederseli li' accanto.
+
+## App per iPad
+
+E' una prima prova: lo stesso codice di Windows, dentro un'app vera che si installa con
+**TestFlight**. La costruisce `.github/workflows/ipad.yml` su una macchina Mac di GitHub,
+quindi un Mac in casa non serve. Vuole iPadOS 17 o piu' nuovo, e gira solo in orizzontale.
+
+Che cosa cambia rispetto al PC:
+
+- **niente 3D**: Panda3D per iPad non esiste, e la gara si segue sulla mappa 2D;
+- si gioca con le dita: un tocco e' un clic, un dito che striscia scorre le liste, sui
+  cursori si trascina, e dove c'e' da scrivere si apre la tastiera. Un mouse o un
+  trackpad attaccati all'iPad funzionano come sul PC;
+- quando si esce dall'app la partita si salva da sola in un salvataggio a parte, che
+  finisce in `_automatico`: iPadOS puo' chiudere un'app in secondo piano senza avvisare.
+
+La build compila SDL e pygame-ce per iOS (`ipad/librerie.sh`, `ipad/pygame.sh`: la prima
+volta ci mette un po', poi restano in cache), monta il progetto Xcode (`ipad/prepara.sh`),
+fa giocare l'app da sola su un iPad simulato (`ipad/simulatore.sh`: le foto sono
+nell'artefatto `prova-ipad`) e la carica su TestFlight (`ipad/testflight.sh`) se nei
+segreti ci sono `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID` e `APPLE_API_ISSUER_ID`, di una
+chiave con ruolo Admin. Sul PC `APEX_COME_IPAD=1 python main.py` accende le stesse regole
+senza l'iPad.
 
 ## Versione web (iPad e tablet)
 

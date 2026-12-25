@@ -20,6 +20,8 @@ from __future__ import annotations
 import os
 import sys
 
+from ..piattaforma import COME_IPAD
+
 _STATO = {"provato": False, "ok": False, "pipe": None, "motore": None,
           "scheda": "", "errore": ""}
 
@@ -63,7 +65,7 @@ def disponibile() -> bool:
     if s["provato"]:
         return s["ok"]
     s["provato"] = True
-    if sys.platform == "emscripten" or os.environ.get("APEX_NO_PANDA"):
+    if sys.platform == "emscripten" or COME_IPAD or os.environ.get("APEX_NO_PANDA"):
         return False
     try:
         _configura()

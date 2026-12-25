@@ -80,7 +80,10 @@ async def show_crash(text: str) -> None:
             surf.blit(small.render(f"L'errore e' salvato in: {dove}", True, (245, 196, 80)),
                       (x, y))
             y += int(24 * k)
-        surf.blit(small.render("Premi Esc o chiudi la finestra per uscire.", True,
+        # sull'iPad errore.txt si trova nell'app File, "Sul mio iPad"
+        surf.blit(small.render("Chiudi e riapri l'app. Il file e' nell'app File, dentro "
+                               "Apex Manager." if sys.platform == "ios" else
+                               "Premi Esc o chiudi la finestra per uscire.", True,
                                (150, 160, 178)), (x, y))
         y += int(36 * k)
         righe = max(10, int((h - y - 20) / (22 * k)))
@@ -115,6 +118,11 @@ if __name__ == "__main__":
         # per livello, scritti in misura3d.txt
         from game.ui import misura3d
         sys.exit(misura3d.da_riga_di_comando())
+    if "--prova-ipad" in sys.argv:
+        # per la build di GitHub: il gioco si gioca da solo sull'iPad simulato,
+        # dal menu alla gara, e scrive com'e' andata
+        from game.ui import prova_ipad
+        sys.exit(prova_ipad.da_riga_di_comando())
     code = 1
     try:
         code = asyncio.run(main())

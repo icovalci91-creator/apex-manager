@@ -28,6 +28,8 @@ import weakref
 
 import pygame
 
+from ..piattaforma import COME_IPAD
+
 WEB = sys.platform == "emscripten"
 SCALE = (1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
 IMPOSTAZIONI = {"scala": 0.0, "schermo_intero": False,   # scala 0 = automatica
@@ -288,14 +290,38 @@ def _aalines(surface, color, closed, points, *a, **k):
 
 
 _TELA_ATTUALE: list = [None]
+# Quanti pixel veri fa un'unita' del mouse. Uno dappertutto tranne che
+# sull'iPad, dove i tocchi arrivano in punti e lo schermo ne ha due per punto.
+_DENSITA: list = [1.0]
+# Dove punta il dito, in pixel logici: finche' tocca c'e', quando si alza il
+# puntatore non sta da nessuna parte e niente resta illuminato. False: comanda
+# il mouse, come sempre.
+_DITO: list = [False]
+_NESSUNO = (-10000, -10000)
+
+
+def densita(d: float) -> None:
+    _DENSITA[0] = float(d)
+
+
+def punta(pos) -> None:
+    """Il dito e' qui (None: si e' alzato)."""
+    _DITO[0] = _NESSUNO if pos is None else (int(pos[0]), int(pos[1]))
+
+
+def mouse_vero() -> None:
+    _DITO[0] = False
 
 
 def _mouse_pos():
+    if _DITO[0]:
+        return _DITO[0]
     x, y = _ORIG["get_pos"]()
     t = _TELA_ATTUALE[0]
-    if t is None or t.S == 1.0:
+    s = 1.0 if t is None else t.S / _DENSITA[0]
+    if s == 1.0:
         return (x, y)
-    return (int(x / t.S), int(y / t.S))
+    return (int(x / s), int(y / s))
 
 
 def installa() -> None:
@@ -315,12 +341,15 @@ def installa() -> None:
 
 def evento(ev, tela):
     """Un evento del mouse con le coordinate logiche."""
-    if tela is None or tela.S == 1.0 or not hasattr(ev, "pos"):
+    if tela is None or not hasattr(ev, "pos"):
+        return ev
+    s = tela.S / _DENSITA[0]
+    if s == 1.0:
         return ev
     d = dict(ev.dict)
-    d["pos"] = (int(ev.pos[0] / tela.S), int(ev.pos[1] / tela.S))
+    d["pos"] = (int(ev.pos[0] / s), int(ev.pos[1] / s))
     if "rel" in d:
-        d["rel"] = (ev.rel[0] / tela.S, ev.rel[1] / tela.S)
+        d["rel"] = (ev.rel[0] / s, ev.rel[1] / s)
     return pygame.event.Event(ev.type, d)
 
 
@@ -361,6 +390,10 @@ def scala_per(fisico: tuple) -> float:
     tale che la finestra logica non scenda sotto la misura minima."""
     from .. import config as C
     scelta = float(IMPOSTAZIONI.get("scala") or 0.0)
+    if scelta <= 0 and COME_IPAD:
+        # le dita vogliono tutto il piu' grande possibile: la scala piu' alta
+        # con cui le pagine ci stanno ancora (2 sull'iPad Air da 11 pollici)
+        scelta = 100.0
     if scelta <= 0:
         auto = max(scala_sistema(), fisico[1] / 1080.0)
         scelta = max(1.0, math.floor(auto * 4 + 0.15) / 4.0)

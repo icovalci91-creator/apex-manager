@@ -19,6 +19,10 @@ jobs:
   ipad:
     runs-on: macos-26
     timeout-minutes: 90
+    env:
+      HA_CHIAVE: ${{ secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER_ID != '' }}
+      # il numero della corsa: Apple vuole che ogni caricamento sia piu' alto
+      APEX_BUILD: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,10 +38,36 @@ jobs:
         run: |
           xcodebuild -version
           brew install --quiet ninja pkgconf xcodegen || true
-          python -m pip install -q cibuildwheel==4.4.0
+          python -m pip install -q cibuildwheel==4.4.0 pillow 'pyjwt[crypto]'
       - name: Compila SDL
         if: steps.cache.outputs.cache-hit != 'true'
         run: ipad/librerie.sh ipad/librerie
       - name: Compila pygame
         if: steps.cache.outputs.cache-hit != 'true'
         run: ipad/pygame.sh ipad/librerie
+      - name: Mette insieme il progetto Xcode
+        run: ipad/prepara.sh
+      - name: Gioca da solo su un iPad simulato
+        run: ipad/simulatore.sh
+      - name: Foto e resoconto della prova
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prova-ipad
+          path: |
+            ipad/prodotti/prova
+            ipad/prodotti/*.log
+          if-no-files-found: ignore
+      - name: Costruisce per l'iPad vero
+        run: ipad/archivio.sh
+      - name: Carica su TestFlight
+        # solo da main e dal ramo dell'iPad: gli altri thread del progetto
+        # costruiscono e provano, ma non mandano niente sull'iPad di chi gioca
+        if: >-
+          env.HA_CHIAVE == 'true' && (github.event_name == 'workflow_dispatch' ||
+          github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/project-thread-rioj12')
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: ipad/testflight.sh

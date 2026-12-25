@@ -193,7 +193,12 @@ jobs:
         run: |
           set -e
           CHIAVE="$RUNNER_TEMP/AuthKey.p8"
-          echo "$APPLE_API_KEY_P8" | base64 --decode > "$CHIAVE"
+          # il segreto e' lo stesso dell'iPad: va bene il testo del file .p8
+          # cosi' com'e', o il suo base64
+          case "$APPLE_API_KEY_P8" in
+            *"BEGIN PRIVATE KEY"*) printf '%s\n' "$APPLE_API_KEY_P8" > "$CHIAVE" ;;
+            *) echo "$APPLE_API_KEY_P8" | base64 --decode > "$CHIAVE" ;;
+          esac
           set +e
           xcrun notarytool submit dist/ApexManager.dmg \
             --key "$CHIAVE" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" \

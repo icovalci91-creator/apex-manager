@@ -863,7 +863,7 @@ class WeekendScene(Mappa3D, Scene):
         T.text(surf, f"{liberi} set liberi da assegnare, piu' i {sum(TY.OBBLIGATORI.values())} "
                      f"che decide il regolamento", (left.x + 20, left.y + 44), 13, T.DIM,
                maxw=left.w - 40)
-        T.text(surf, f"assegnati {messi} su {liberi}", (left.right - 20, left.y + 44), 13,
+        T.text(surf, f"assegnati {messi} su {liberi}", (left.right - 20, left.y + 14), 13,
                T.OK if messi == liberi else T.WARN, bold=True, align="right")
 
         y = left.y + 120

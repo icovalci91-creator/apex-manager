@@ -9,7 +9,7 @@ from .. import fx
 from .. import icons as I
 from .. import theme as T
 from ..app import Scene
-from ..widgets import Button, ScrollList
+from ..widgets import Button, ScrollList, rotella
 
 # Le sezioni del gioco: sette voci nella barra, e dentro ognuna le sue
 # schede. Erano diciotto voci in fila, con i nomi tagliati a meta': adesso
@@ -156,7 +156,7 @@ class Page:
         if ev.type == pygame.MOUSEWHEEL:
             mx, my = pygame.mouse.get_pos()
             if self.view.collidepoint(mx, my):
-                self.set_scroll(self.scroll - ev.y * 60)
+                self.set_scroll(self.scroll - rotella(ev, 60))
         elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
             if self.view.collidepoint(ev.pos):
                 self._presa = ev.pos[1]
@@ -357,6 +357,11 @@ class GameShell(Scene):
             self.app.toast(f"Salvataggio non riuscito: {exc}")
             return
         self.app.toast(f"Partita salvata: {where}")
+
+    def salva_di_scorta(self) -> None:
+        """La copia che si fa da sola quando l'iPad mette il gioco da parte."""
+        gs = self.app.gs
+        storage.write_save(f"{gs.player_team}_{gs.season}_automatico", gs.to_dict())
 
     def to_menu(self) -> None:
         """Apre il menu sopra la partita: nuova, salva, carica, editor."""

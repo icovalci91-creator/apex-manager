@@ -7,7 +7,8 @@ import sys
 import pygame
 
 from .. import config as C
-from . import audio, fx, hd
+from ..piattaforma import COME_IPAD, IOS
+from . import audio, fx, hd, widgets
 from . import theme as T
 
 IS_WEB = sys.platform == "emscripten"
@@ -98,6 +99,13 @@ class App:
         # accorgersene e riaprire il canvas alla misura giusta invece di
         # restare fermo a quella con cui si e' avviato
         self.display = None
+        self.schermo = None         # lo schermo dell'iPad, che non e' una finestra
+        self.dita = None
+        self.sospeso = False
+        if COME_IPAD:
+            from .dita import Dita
+            self.dita = Dita()
+            hd.punta(None)
         if IS_WEB:
             self.screen = pygame.display.set_mode(_window_size(), pygame.RESIZABLE)
         else:
@@ -128,6 +136,15 @@ class App:
         Senza una misura chiesta, la finestra prende quasi tutto lo schermo -
         lascia il posto per la barra del titolo e per quella delle
         applicazioni - o tutto, a schermo intero."""
+        if IOS:
+            from .schermo_ipad import Schermo
+            if self.schermo is None:
+                self.schermo = Schermo(C.GAME_TITLE)
+            self.schermo.aggiorna()
+            self.display = self.schermo.superficie
+            hd.densita(self.schermo.densita)
+            self._nuova_tela()
+            return
         dw, dh = self._desktop()
         intero = bool(hd.IMPOSTAZIONI.get("schermo_intero"))
         if intero:
@@ -167,7 +184,10 @@ class App:
         """La tela sullo schermo vero."""
         if getattr(self, "display", None) is not None:
             pygame.Surface.blit(self.display, self.screen, (0, 0))
-        pygame.display.flip()
+        if self.schermo is not None:
+            self.schermo.mostra()
+        else:
+            pygame.display.flip()
 
     def _splash(self) -> None:
         """Dipinge subito qualcosa, appena lo schermo esiste.
@@ -181,7 +201,7 @@ class App:
             T.text(self.screen, f"{C.GAME_TITLE} - caricamento...",
                    (self.screen.get_width() // 2, self.screen.get_height() // 2 - 20),
                    32, T.TEXT, bold=True, align="center")
-            pygame.display.flip()
+            self._presenta()
         except Exception:
             pass
 
@@ -229,6 +249,45 @@ class App:
         audio.suona("avviso", 0.5)
         self._toast_durata = seconds
 
+    # ---------------------------------------------------------------- eventi
+    def _eventi(self, dt: float):
+        """Quello che e' successo da un fotogramma all'altro, in pixel logici;
+        sull'iPad con le dita gia' tradotte in clic e rotellina."""
+        tela = self.screen if self.display is not None else None
+        for ev in pygame.event.get():
+            ev = hd.evento(ev, tela)
+            if self.dita is not None:
+                if ev.type == pygame.APP_WILLENTERBACKGROUND:
+                    self.sospeso = True
+                    continue
+                if ev.type == pygame.APP_DIDENTERBACKGROUND:
+                    self._dietro()
+                    continue
+                if ev.type == pygame.APP_DIDENTERFOREGROUND:
+                    self.sospeso = False
+                    continue
+                if ev.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP,
+                               pygame.MOUSEMOTION):
+                    if getattr(ev, "touch", False):
+                        yield from self.dita.traduci(ev, self.scene)
+                        continue
+                    hd.mouse_vero()
+            yield ev
+        if self.dita is not None:
+            yield from self.dita.passa(dt, self.scene)
+
+    def _dietro(self) -> None:
+        """L'app e' finita dietro a un'altra. iOS la puo' chiudere quando vuole
+        e senza avvisare: se si era nelle pagine si salva una copia di scorta,
+        accanto ai salvataggi di chi gioca e senza toccarli."""
+        scorta = getattr(self.scene, "salva_di_scorta", None)
+        if scorta is None:
+            return
+        try:
+            scorta()
+        except Exception as exc:
+            print("salvataggio di scorta:", type(exc).__name__, exc)
+
     # ------------------------------------------------------------------ loop
     async def run(self) -> None:
         """Loop di gioco.
@@ -239,11 +298,13 @@ class App:
         while self.running:
             dt = self.clock.tick(C.FPS) / 1000.0
             fx.tick(dt)
-            for ev in pygame.event.get():
-                ev = hd.evento(ev, self.screen if getattr(self, "display", None) is not None
-                               else None)
+            for ev in self._eventi(dt):
                 if ev.type == pygame.QUIT:
                     self.running = False
+                elif self.schermo is not None and ev.type == pygame.WINDOWSIZECHANGED:
+                    self.apri_finestra()
+                    if self.scene and hasattr(self.scene, "on_resize"):
+                        self.scene.on_resize()
                 elif ev.type == pygame.VIDEORESIZE:
                     if self.display is not None:
                         # la finestra vera cambia, la tela la segue con la
@@ -275,6 +336,10 @@ class App:
                                if audio.IMPOSTAZIONI["muto"] else "Audio acceso")
                 elif self.scene:
                     self.scene.handle(ev)
+            if self.sospeso:
+                # l'app e' dietro a un'altra: iOS non vuole che si disegni
+                await asyncio.sleep(0.05)
+                continue
             if self.scene:
                 self.scene.update(dt)
                 T.sfondo(self.screen)
@@ -288,6 +353,8 @@ class App:
             if self.toast_t > 0:
                 self.toast_t -= dt
                 self._draw_toast()
+            if COME_IPAD:
+                widgets.tastiera_giro()
             # la musica e' del menu e delle pagine: in pista si sente la pista
             in_pista = getattr(self.scene, "in_pista", None)
             audio.musica(not (callable(in_pista) and in_pista()))

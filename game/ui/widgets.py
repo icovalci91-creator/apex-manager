@@ -5,6 +5,7 @@ import sys
 
 import pygame
 
+from ..piattaforma import COME_IPAD
 from . import audio, fx
 from . import theme as T
 
@@ -22,6 +23,40 @@ IS_WEB = sys.platform == "emscripten"
 # pulsante accanto: un margine piu' ampio richiede prima di distanziare i
 # controlli piu' vicini, pagina per pagina, non solo di allargare la zona.
 TOCCO_PAD = 1
+
+
+def rotella(ev, passo: int) -> float:
+    """Di quanti pixel scorre un evento della rotellina: `passo` a scatto, o
+    esattamente quanto e' strisciato il dito (vedi `dita.py`)."""
+    pixel = getattr(ev, "pixel", None)
+    return ev.y * passo if pixel is None else pixel
+
+
+# --- la tastiera dell'iPad: c'e' solo quando la si chiede
+_TASTIERA = {"aperta": False, "campo": None}
+
+
+def tastiera_giro() -> None:
+    """Una volta per fotogramma, dopo il disegno: la tastiera a schermo resta
+    aperta finche' si vede un campo in cui si sta scrivendo. Una pagina che si
+    ricostruisce o una schermata che si chiude non avvisano nessuno, e senza
+    questo la tastiera resterebbe li' a coprire mezzo schermo."""
+    campo, _TASTIERA["campo"] = _TASTIERA["campo"], None
+    if campo is None and _TASTIERA["aperta"]:
+        pygame.key.stop_text_input()
+        _TASTIERA["aperta"] = False
+
+
+def _apri_tastiera(rect) -> None:
+    from . import hd
+    tela = hd._TELA_ATTUALE[0]
+    k = tela.S / hd._DENSITA[0] if tela is not None else 1.0
+    # iOS alza la schermata quanto basta perche' la tastiera non copra il campo
+    pygame.key.set_text_input_rect(pygame.Rect(int(rect.x * k), int(rect.y * k),
+                                               int(rect.w * k), int(rect.h * k)))
+    pygame.key.start_text_input()
+    _TASTIERA["aperta"] = True
+    _TASTIERA["campo"] = rect
 
 
 def tocco(rect: pygame.Rect) -> pygame.Rect:
@@ -329,6 +364,7 @@ class Slider(Widget):
         elif ev.type == pygame.MOUSEWHEEL:
             # la rotellina sopra la barra fa un passo, che e' il modo piu'
             # rapido di aggiustare una cifra senza mirare a un pulsantino
+            # (un dito che striscia no: sta scorrendo la pagina, e ha y a zero)
             if self.rect.collidepoint(pygame.mouse.get_pos()) and ev.y:
                 self.nudge(1 if ev.y > 0 else -1)
                 return True
@@ -418,7 +454,7 @@ class ScrollList(Widget):
         if ev.type == pygame.MOUSEWHEEL:
             mx, my = pygame.mouse.get_pos()
             if self.rect.collidepoint(mx, my):
-                self.offset = max(0.0, min(self.max_offset, self.offset - ev.y * 48))
+                self.offset = max(0.0, min(self.max_offset, self.offset - rotella(ev, 48)))
                 return True
         elif ev.type == pygame.MOUSEMOTION:
             if self.pressed:
@@ -566,6 +602,8 @@ class TextInput(Widget):
         # e' l'unica cosa che su iPad fa comparire la tastiera per davvero.
         if IS_WEB:
             self._chiedi_al_browser()
+        elif COME_IPAD:
+            _apri_tastiera(self.rect)
 
     def _chiedi_al_browser(self) -> None:
         """Fa scrivere il testo al browser, che sa aprire la tastiera."""
@@ -589,16 +627,24 @@ class TextInput(Widget):
             return False
         if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
             dentro = self.rect.collidepoint(ev.pos)
-            if dentro and not self.focused:
+            # sull'iPad la tastiera si puo' chiudere dal suo tasto, e il campo
+            # non lo viene a sapere: ritoccarlo la riapre
+            if dentro and (COME_IPAD or not self.focused):
                 self.focus()
             elif not dentro and self.focused:
                 self.blur()
             return dentro
+        if self.focused and COME_IPAD and ev.type == pygame.TEXTINPUT:
+            # la tastiera a schermo manda testo, non tasti: accenti compresi
+            self.value += "".join(c for c in ev.text if c.isprintable())
+            return True
         if not self.focused or ev.type != pygame.KEYDOWN:
             return False
         if ev.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             if self.on_commit:
                 self.on_commit(self.value)
+            if COME_IPAD:
+                self.blur()          # Invio chiude anche la tastiera
             return True
         if ev.key == pygame.K_ESCAPE:
             self.blur()
@@ -606,6 +652,8 @@ class TextInput(Widget):
         if ev.key == pygame.K_BACKSPACE:
             self.value = self.value[:-1]
             return True
+        if COME_IPAD:
+            return False             # le lettere sono gia' arrivate da TEXTINPUT
         ch = getattr(ev, "unicode", "")
         if ch and ch.isprintable():
             self.value += ch
@@ -618,6 +666,8 @@ class TextInput(Widget):
     def draw(self, surf) -> None:
         T.panel(surf, self.rect, T.PANEL_3 if self.focused else T.PANEL_2, radius=6,
                 border=T.ACCENT if self.focused else T.LINE)
+        if self.focused:
+            _TASTIERA["campo"] = self.rect
         testo = self.value if self.value else self.placeholder
         col = T.TEXT if self.value else T.DIM_2
         T.text(surf, testo, (self.rect.x + 10, self.rect.centery - 9), 15, col,
@@ -850,7 +900,7 @@ class ScrollPanel(Widget):
         if ev.type == pygame.MOUSEWHEEL:
             mx, my = pygame.mouse.get_pos()
             if self.rect.collidepoint(mx, my) and self.max_offset > 0:
-                self.offset = max(0.0, min(self.max_offset, self.offset - ev.y * 54))
+                self.offset = max(0.0, min(self.max_offset, self.offset - rotella(ev, 54)))
                 return True
             return False
 

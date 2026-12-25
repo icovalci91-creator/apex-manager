@@ -3,6 +3,7 @@ il volume (un clic lo abbassa di un gradino, dopo il silenzio torna al
 massimo), la musica e gli effetti."""
 from __future__ import annotations
 
+from ..piattaforma import COME_IPAD
 from . import audio
 from .widgets import Button, Toggle
 
@@ -93,6 +94,8 @@ def aggiungi_video(widgets: list, x: int, y: int, largo: int, app, rifai,
     widgets.append(Button((x, y, meta, 34), etichetta, prossima, "ghost",
                           tip="Quanto sono grandi scritte e pulsanti: il gioco e' "
                               "disegnato alla risoluzione vera dello schermo"))
+    if COME_IPAD:
+        return righe + 1         # sull'iPad lo schermo e' sempre intero
     widgets.append(Toggle((x + meta + 6, y, meta, 34), "Schermo intero (F11)",
                           bool(imp.get("schermo_intero")),
                           lambda v: (app.cambia_video(schermo_intero=bool(v)), rifai())))

@@ -7,6 +7,7 @@ import pygame
 from ... import config as C
 from ... import storage
 from ...core.state import GameState
+from ...piattaforma import COME_IPAD
 from .. import fx, pannello_audio
 from .. import theme as T
 from ..app import Scene
@@ -29,7 +30,8 @@ class MenuScene(Scene):
         self.widgets.append(Button((cx - 170, y + 72, 340, 50), "Continua",
                                    self.load_game, "normal" if saves else "ghost"))
         self.widgets[-1].enabled = bool(saves)
-        if not storage.IS_WEB:
+        # un'app per iPad non si chiude da sola: si torna alla Home
+        if not (storage.IS_WEB or COME_IPAD):
             self.widgets.append(Button((cx - 170, y + 134, 340, 50), "Esci", self.quit, "ghost"))
         # il suono, in basso a destra
         pannello_audio.aggiungi(self.widgets, w - 420, h - 58, 396, self.build)
@@ -153,7 +155,9 @@ class TeamSelectScene(Scene):
         w, h = self.app.screen.get_size()
         self.widgets = []
         self.cards = []
-        cols, cw, ch, gap = 4, 300, 132, 16
+        cols, ch, gap = 4, 132, 16
+        # a 1180, il minimo (e l'iPad), quattro carte da 300 uscivano dai lati
+        cw = min(300, (w - 56 - (cols - 1) * gap) // cols)
         x0 = (w - (cols * cw + (cols - 1) * gap)) // 2
         y0 = 130
         for i, t in enumerate(self.teams):

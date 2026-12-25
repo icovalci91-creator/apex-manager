@@ -23,6 +23,7 @@ from array import array
 
 import pygame
 
+from ..piattaforma import COME_IPAD
 from . import monoposto, pista3d, qualita, regia, risorse3d
 from .vernice3d import LIVREA, VS_AUTO as _VS_AUTO
 
@@ -111,7 +112,7 @@ def _moderngl_disponibile() -> bool:
     if _STATO is not None:
         return _STATO
     _STATO = False
-    if moderngl is None or sys.platform == "emscripten":
+    if moderngl is None or COME_IPAD or sys.platform == "emscripten":
         return False
     for opzioni in ({}, {"backend": "egl"}):
         try:

@@ -32,3 +32,6 @@ assets/apex.icns
 ipad/librerie/
 ipad/progetto/
 ipad/prodotti/
+
+# le foto della prova dell iPad (python main.py --prova-ipad)
+prova/

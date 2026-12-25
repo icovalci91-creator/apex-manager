@@ -49,6 +49,11 @@ errore vero. README.md descrive ogni funzione del gioco.
 - Eseguibile: `apex.spec` esclude `direct` e i pezzi di Panda3D che non
   servono, e tiene Cg (serve a libpandagl). Un import nuovo di Panda3D
   funziona dai sorgenti ma puo' mancare nell'exe.
+- iPad: `game/piattaforma.py` dice se ci siamo (`COME_IPAD`, anche con
+  `APEX_COME_IPAD=1` sul PC). I tocchi diventano mouse in `game/ui/dita.py`, lo
+  schermo e' in `schermo_ipad.py`. `python main.py --prova-ipad` fa giocare
+  l'app da sola; la CI (`ipad.yml`) la fa girare su un iPad simulato e poi la
+  carica su TestFlight. pygame-ce, SDL e Python per iOS si aggiornano insieme.
 - Generati dalla CI, da non toccare a mano: `dintorni/*.json.gz`
   (dintorni.yml, OpenStreetMap, ODbL) e `grafica/` (grafica.yml).
 - Monoposto: le quote dei flap e dei fianchi stanno in due posti, la forma

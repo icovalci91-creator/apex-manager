@@ -29,6 +29,11 @@ def _radice() -> Path:
 
 def _cartella_utente() -> Path:
     """La cartella in cui il gioco scrive: una per utente, una per sistema."""
+    if sys.platform == "ios":
+        # l'app dell'iPad non e' scrivibile; Documents si', resta fra un
+        # aggiornamento e l'altro, e si apre dall'app File: e' da li' che chi
+        # gioca puo' prendere un salvataggio o errore.txt
+        return Path.home() / "Documents"
     if not getattr(sys, "frozen", False):
         return _radice()          # dai sorgenti si resta nel progetto
     if sys.platform == "win32":
