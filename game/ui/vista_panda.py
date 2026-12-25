@@ -25,9 +25,10 @@ from __future__ import annotations
 
 from array import array
 
+import numpy as np
 import pygame
 
-from . import monoposto, motore_panda as MP, qualita, risorse3d, vista3d
+from . import monoposto, monoposto_viva, motore_panda as MP, qualita, risorse3d, vista3d
 from .vista3d import (CARTA, ISTANZA, ISTANZE_MAX, _FS_AUTO, _FS_CIELO, _FS_FINALE,
                       _FS_MONDO, _FS_OMBRA, _FS_OMBRA_AUTO, _FS_PARETI, _FS_SFOCA,
                       _FS_TAVOLO, _VS_AUTO, _VS_MONDO, _VS_OMBRA, _VS_OMBRA_AUTO,
@@ -51,7 +52,7 @@ def _formato(colonne, divisore: int = 0):
     return a
 
 
-def _nodo(nome: str, formati: list, dati: list, vertici: int):
+def _nodo(nome: str, formati: list, dati: list, vertici: int, indici=None):
     """Un nodo con una geometria di triangoli. `dati`: per ogni array i byte,
     o un GeomVertexArrayData gia' fatto (condiviso fra piu' nodi). Il nodo non
     si scarta mai per inquadratura: le matrici le calcola il gioco."""
@@ -69,7 +70,13 @@ def _nodo(nome: str, formati: list, dati: list, vertici: int):
         arr.unclean_set_num_rows(len(d) // fmt.get_array(i).get_stride())
         arr.modify_handle().copy_data_from(d)
     tri = P.GeomTriangles(P.Geom.UH_static)
-    tri.add_consecutive_vertices(0, vertici)
+    if indici is None:
+        tri.add_consecutive_vertices(0, vertici)
+    else:                       # i triangoli si dividono i vertici
+        tri.set_index_type(P.Geom.NT_uint32)
+        e = tri.modify_vertices()
+        e.unclean_set_num_rows(len(indici))
+        e.modify_handle().copy_data_from(np.asarray(indici, np.uint32).tobytes())
     g = P.Geom(vd)
     g.add_primitive(tri)
     gn = P.GeomNode(nome)
@@ -77,6 +84,104 @@ def _nodo(nome: str, formati: list, dati: list, vertici: int):
     gn.set_bounds(P.OmniBoundingVolume())
     gn.set_final(True)
     return P.NodePath(gn)
+
+
+def _in_comune(vertici):
+    """I vertici senza doppioni, nell'ordine in cui servono, e per ogni punto
+    dei triangoli quale usa: la carrozzeria smussata ne ha quattro volte meno,
+    e la scheda video li calcola una volta sola."""
+    v = np.ascontiguousarray(np.round(vertici, 5)) + 0.0
+    chiavi = v.view(np.dtype((np.void, v.shape[1] * v.itemsize))).ravel()
+    _, primo, quale = np.unique(chiavi, return_index=True, return_inverse=True)
+    ordine = np.argsort(primo)
+    posto = np.empty(len(ordine), np.uint32)
+    posto[ordine] = np.arange(len(ordine), dtype=np.uint32)
+    return vertici[primo[ordine]], posto[quale.ravel()]
+
+
+class Schiere:
+    """Le macchine in pista divise per forma: ogni squadra ha la sua, e si
+    disegna una forma alla volta con tutte le macchine che ce l'hanno.
+
+    Un `gruppo` e' un modo di spartirsi le macchine (tutte, le vicine, le
+    lontane): i nodi dello stesso gruppo - la scena, le ombre - guardano gli
+    stessi elenchi di istanze. Shader e dati stanno sul nodo padre, che le
+    forme ereditano."""
+
+    def __init__(self, tipo: str):
+        self.tipo, self.squadre = tipo, []
+        self.elenchi: dict = {}         # (gruppo, forma) -> istanze
+        self.nodi: list = []            # (padre, gruppo, livello, {forma: figlio})
+        P = _P()
+        self.base = _formato([("in_pos", 3), ("in_nor", 3), ("in_parte", 1)])
+        self.fmt = _formato([("i_pos", 3), ("i_fwd", 3), ("i_col", 3), ("i_col2", 3), ("i_stile", 1),
+                             ("i_gomma", 3), ("i_livrea", 1), ("i_extra", 3)], divisore=1)
+        tutto = P.GeomVertexFormat()
+        tutto.add_array(self.base)
+        tutto.add_array(self.fmt)
+        self.tutto = P.GeomVertexFormat.register_format(tutto)
+
+    def elenco(self):
+        P = _P()
+        e = P.GeomVertexArrayData(self.tutto.get_array(1), P.Geom.UH_dynamic)
+        e.unclean_set_num_rows(ISTANZE_MAX)
+        return e
+
+    def nodo(self, radice, shader, gruppo: str, livello: int):
+        padre = radice.attach_new_node("auto")
+        padre.set_shader(shader)
+        padre.set_two_sided(True)
+        # prima del mondo: l'asfalto e i muri coperti da una macchina non si
+        # calcolano nemmeno, e il pittore del mondo e' quello che costa di piu'
+        padre.set_bin("fixed", 8)
+        padre.set_shader_inputs(scala=1.0, ruote=_v(monoposto.ruote(self.tipo)))
+        padre.hide()
+        self.nodi.append((padre, gruppo, livello, {}))
+        return padre
+
+    def prepara(self) -> None:
+        """Costruisce adesso le forme delle squadre: se no la prima volta che
+        una macchina si avvicina la corsa fa un singhiozzo."""
+        for q in [""] + self.squadre:
+            for _, gruppo, livello, figli in self.nodi:
+                self._figlio(gruppo, livello, figli, q)
+
+    def _figlio(self, gruppo, livello, figli, squadra):
+        squadra = monoposto_viva.quale(self.tipo, squadra)
+        if squadra not in figli:
+            padre = next(n for n, _, _, f in self.nodi if f is figli)
+            chiave = (gruppo, squadra)
+            if chiave not in self.elenchi:
+                self.elenchi[chiave] = self.elenco()
+            forma = monoposto_viva.mesh(self.tipo, livello, squadra)
+            punti, indici = _in_comune(np.frombuffer(forma.tobytes(), np.float32).reshape(-1, 7))
+            n = _nodo("forma", [self.base, self.fmt], [punti.tobytes(), self.elenchi[chiave]],
+                      len(punti), indici)
+            n.reparent_to(padre)
+            n.hide()
+            figli[squadra] = n
+        return figli[squadra]
+
+    def riempi(self, gruppo: str, dati) -> None:
+        """Le macchine di questo gruppo, adesso: `dati` ha una riga per una."""
+        per_forma: dict = {}
+        for riga in dati:
+            k = int(riga[16] + 0.5) - 1         # la livrea dice la squadra
+            q = self.squadre[k] if 0 <= k < len(self.squadre) else ""
+            per_forma.setdefault(monoposto_viva.quale(self.tipo, q), []).append(riga)
+        for nodo in self.nodi:
+            if nodo[1] == gruppo:
+                for n in nodo[3].values():
+                    n.hide()
+        for q, righe in per_forma.items():
+            for _, g, livello, figli in self.nodi:
+                if g == gruppo:
+                    n = self._figlio(g, livello, figli, q)
+                    n.show()
+                    n.set_instance_count(len(righe))
+            pieno = np.zeros((ISTANZE_MAX, ISTANZA), np.float32)
+            pieno[:len(righe)] = righe
+            self.elenchi[gruppo, q].modify_handle().copy_data_from(pieno.tobytes())
 
 
 def _quad(nome: str):
@@ -216,27 +321,14 @@ class VistaPanda(vista3d.Vista3D):
         geom_mondo.reparent_to(self.n_mondo)
         self.n_pareti = None
 
-        # le monoposto: la forma una volta, le istanze a ogni fotogramma
-        fine = bool(self.q.get("dettaglio"))
-        forma = monoposto.mesh_fe(fine) if tipo == "fe" else monoposto.mesh(fine)
-        fmt_auto = _formato([("in_pos", 3), ("in_nor", 3), ("in_parte", 1)])
-        fmt_ist = _formato([("i_pos", 3), ("i_fwd", 3), ("i_col", 3), ("i_col2", 3),
-                            ("i_stile", 1), ("i_gomma", 3), ("i_livrea", 1), ("i_extra", 3)],
-                           divisore=1)
-        fmt_tutto = P.GeomVertexFormat()
-        fmt_tutto.add_array(fmt_auto)
-        fmt_tutto.add_array(fmt_ist)
-        fmt_tutto = P.GeomVertexFormat.register_format(fmt_tutto)
-        self.istanze = P.GeomVertexArrayData(fmt_tutto.get_array(1), P.Geom.UH_dynamic)
-        self.istanze.unclean_set_num_rows(ISTANZE_MAX)
-        self.n_auto = _nodo("auto", [fmt_auto, fmt_ist], [forma.tobytes(), self.istanze],
-                            len(forma) // 7)
-        self.n_auto.reparent_to(self.scena)
-        self.n_auto.set_shader(_shader(_VS_AUTO, _FS_AUTO))
+        # le monoposto: le forme una volta, le istanze a ogni fotogramma
+        self.schiere = Schiere(tipo)
+        self.istanze = self.schiere.elenco()
+        self.n_auto = self.schiere.nodo(self.scena, _shader(_VS_AUTO, _FS_AUTO), "tutte",
+                                        1 if self.q.get("dettaglio") else 0)
         self.n_auto.set_bin("fixed", 30)
-        self.n_auto.set_two_sided(True)
         fmt_q = _formato([("in_q", 2)])
-        self.n_macchie = _nodo("macchie", [fmt_q, fmt_ist],
+        self.n_macchie = _nodo("macchie", [fmt_q, self.schiere.fmt],
                                [array("f", [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]).tobytes(),
                                 self.istanze], 6)
         self.n_macchie.reparent_to(self.scena)
@@ -294,8 +386,10 @@ class VistaPanda(vista3d.Vista3D):
         fuori["tex"] = _tela_virgola(fuori.pop("img"))
         return fuori
 
-    def carica_livree(self, tele: list) -> None:
-        """Le livree delle squadre, una tela per squadra (vedi `livree`)."""
+    def carica_livree(self, tele: list, squadre: list | None = None) -> None:
+        """Le livree delle squadre, una tela per squadra (vedi `livree`), e con
+        `squadre` di chi sono: da li' viene la forma della macchina."""
+        self.schiere.squadre = list(squadre or [])
         self.tex_livree = None
         if not tele:
             return
@@ -493,9 +587,10 @@ class VistaPanda(vista3d.Vista3D):
             h = self.istanze.modify_handle()
             pieno = dati + array("f", [0.0]) * (ISTANZE_MAX * ISTANZA - len(dati))
             h.copy_data_from(pieno.tobytes())
-            for n in (self.n_auto, self.n_macchie):
-                n.show()
-                n.set_instance_count(quante)
+            self.schiere.riempi("tutte", np.array(dati, np.float32).reshape(-1, ISTANZA))
+            self.n_auto.show()
+            self.n_macchie.show()
+            self.n_macchie.set_instance_count(quante)
             sole = luce["sun"]
             k = 0.9 / max(0.25, sole[1])
             self.n_macchie.set_shader_inputs(

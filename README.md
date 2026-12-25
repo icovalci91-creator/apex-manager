@@ -94,7 +94,12 @@ Da vicino le macchine smettono di essere pallini: quando la ripresa si avvicina 
 monoposto, costruita dal codice sulle quote del regolamento 2026 (`game/ui/monoposto_viva.py`) -
 muso, halo e casco, pance scavate, i deviatori davanti alle pance, fondo con il diffusore,
 ala davanti con due flap, ala dietro a tre elementi con le luci nelle paratie e senza piu'
-l'ala bassa, cerchi scoperti, gomme con le scritte del colore della mescola montata. Ogni
+l'ala bassa, gomme con le scritte del colore della mescola montata. Le proporzioni sono misurate
+su foto di profilo delle macchine vere, e **ogni squadra ha la sua forma**
+(`game/ui/forme_squadre.py`): il muso stretto della Ferrari e quello largo di Red Bull e Aston
+Martin, la presa d'aria enorme della Racing Bulls, il dorso a gradini, le pance larghe e basse
+dell'Alpine, quelle a tubo dell'Aston, il fianco pieno dell'Audi, le ruote chiuse dove le hanno
+davvero. Una squadra nuova parte dalla forma di base. Ogni
 macchina porta il suo numero, sul muso e sul cofano; la telecamera sopra la presa d'aria e'
 nera sulla prima macchina della squadra e gialla sulla seconda, ogni pilota ha il suo casco,
 e le ruote girano davvero: forte, le scritte diventano un anello. Ogni squadra ha la sua livrea
@@ -193,8 +198,9 @@ pygame, con tutto il resto del gioco: Panda3D disegna la scena fuori schermo, in
 catena di buffer della scheda video - le ombre viste dal sole, la scena con l'antialiasing,
 due sfocature a mezza risoluzione, la passata finale - e l'ultimo fotogramma si legge come
 un'immagine da incollare nella mappa. La scena e' un grafo di nodi: il cielo o il tavolo del
-plastico, il mondo, le pareti del blocco, le ombre sotto alle macchine e le macchine, una
-monoposto sola disegnata ventidue volte (le istanze) con posizione e colori di ognuna.
+plastico, il mondo, le pareti del blocco, le ombre sotto alle macchine e le macchine: la
+forma di ogni squadra una volta sola, disegnata tante volte quante sono le sue macchine (le
+istanze) con posizione e colori di ognuna.
 
 Gli shader sono gli stessi di prima, scritti per il gioco: cambia chi li chiama. Il motore
 di prima, in `moderngl` (`game/ui/vista3d.py`), resta come riserva: se Panda3D non si

@@ -1375,9 +1375,10 @@ class Vista3D:
                     dati.extend((x, y, z, c[0], c[1], c[2], n[0], n[1], n[2]))
         return dati, (x0, x1, z0, z1, fondo, tavolo)
 
-    def carica_livree(self, tele: list) -> None:
+    def carica_livree(self, tele: list, squadre: list | None = None) -> None:
         """Le livree delle squadre, una tela per squadra (vedi `livree`): la
-        macchina con indice k porta la tela k."""
+        macchina con indice k porta la tela k. La vista di riserva ha una forma
+        sola, e di chi sono (`squadre`) non le serve."""
         if self.tex_livree is not None:
             self.tex_livree.release()
             self.tex_livree = None

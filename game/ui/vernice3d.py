@@ -3,8 +3,8 @@ viste (`vista3d` e `shader3d`) hanno in comune.
 
 La tela della squadra la dipinge `livree`, con queste stesse misure: i due
 fianchi uno sopra l'altro, la vista dall'alto, le due ali, e in fondo una riga
-di servizio con le scritte della gomma, le cifre dei numeri di gara e le tinte
-di halo, casco, tuta e cerchi. Tutto nella stessa immagine, cosi' alla scheda
+di servizio con le scritte della gomma, le cifre dei numeri di gara, le tinte
+di halo, casco, tuta e cerchi e lo scudo dell'ala davanti. Tutto nella stessa immagine, cosi' alla scheda
 non serve nessun'altra tela.
 
 Per ogni macchina arrivano anche tre numeri (`i_extra`): il numero di gara (con
@@ -49,11 +49,14 @@ uniform vec2 ruote;
 flat in vec3 v_extra;
 
 // Quale pezzo della tela tocca a questo punto: 0 e 1 i fianchi, 2 dall'alto,
-// 3 l'ala dietro, 4 quella davanti. Le misure sono quelle di `livree`.
+// 3 l'ala dietro, 4 quella davanti, 5 lo scudo in fondo all'ala davanti (che
+// di profilo sta davanti al muso, e vuole il suo posto). Le misure sono quelle
+// di `livree`.
 int faccia(vec3 p, vec3 n) {
+    if (ruote.x > 1.6 && p.x > 2.05 && abs(p.z) > 0.825) return 5;
     if (ruote.x > 1.6 && abs(n.y) > 0.5) {
-        if (p.x < -2.40 && p.y > 0.72 && abs(p.z) < 0.4875) return 3;
-        if (p.x > 2.28 && p.y < 0.30 && abs(p.z) > 0.139 && abs(p.z) < 0.85) return 4;
+        if (p.x < -2.105 && p.y > 0.675 && abs(p.z) < 0.4875) return 3;
+        if (p.x > 2.05 && p.y < 0.40 && abs(p.z) > (p.x < 2.45 ? 0.200 : 0.139)) return 4;
     }
     if (ruote.x < 1.6 && p.x < -2.12 && p.y > 0.66 && abs(n.y) > 0.5) return 3;
     if (abs(n.y) > 0.72) return 2;
@@ -69,12 +72,17 @@ vec2 tela(int k, vec3 p, float su) {
     // le ali si leggono da dove si guardano: il dorso dal davanti, il ventre
     // di quella dietro da chi insegue
     if (k == 3) {
-        float s = ruote.x > 1.6 ? (p.x + 2.70) / 0.21 : (p.x + 2.43) / 0.28;
+        float s = ruote.x > 1.6 ? (p.x + 2.405) / 0.21 : (p.x + 2.43) / 0.28;
         float t = ruote.x > 1.6 ? p.z / 0.98 : p.z / 1.72;
         return vec2(0.25 - su * 0.5 * t, 0.8125 + clamp(s, 0.02, 0.98) / 12.0);
     }
+    if (k == 5) {
+        float q = clamp((p.x - 2.08) / 0.75, 0.01, 0.99);
+        return vec2((1664.0 + 384.0 * (su > 0.0 ? q : 1.0 - q)) / 2048.0,
+                    (1376.0 + 160.0 * clamp((0.365 - p.y) / 0.325, 0.01, 0.99)) / 1536.0);
+    }
     // davanti la scritta sta sul primo flap, che arretra verso l'esterno
-    float s = ruote.x > 1.6 ? (p.x - 2.549 + 0.115 * pow(abs(p.z) / 0.86, 1.7)) / 0.158 : 0.5;
+    float s = ruote.x > 1.6 ? (p.x - 2.609 + 0.200 * pow(abs(p.z) / 0.86, 1.5)) / 0.160 : 0.5;
     return vec2(0.75 - 0.5 * p.z / 1.72, 0.8125 + clamp(s, 0.11, 0.98) / 12.0);
 }
 // Legge la tela in `uv`, che fra un punto e l'altro dello schermo si sposta di
@@ -86,7 +94,7 @@ vec3 leggi(vec2 uv, vec2 gx, vec2 gy) {
     float a = max(dot(gx * m, gx * m), 1e-8), b = max(dot(gy * m, gy * m), 1e-8);
     return textureLod(livree, vec3(uv, float(v_livrea)), max(0.0, 0.25 * log2(a * b) - 0.25)).rgb;
 }
-// la tinta di servizio numero k: halo, casco, tuta, cerchi
+// la tinta di servizio numero k: halo, casco, tuta, bordo e disco dei cerchi
 vec3 tinta(int k) {
     return textureLod(livree, vec3((float(k) * 80.0 + 40.0) / 2048.0, 1496.0 / 1536.0,
                                    float(v_livrea)), 0.0).rgb;
@@ -138,7 +146,11 @@ vec3 livrea(out float lucido) {
     }
     if (v_parte == 4) {  // cerchio
         lucido = 0.25;
-        return mix(dipinta ? tinta(3) : vec3(0.22), vec3(0.13), v_extra.z * 0.55);
+        if (!dipinta) return mix(vec3(0.22), vec3(0.13), v_extra.z * 0.55);
+        // il bordo porta il colore della squadra, le razze (o la scodella) il loro
+        vec2 d = vec2(p.x - sign(p.x) * ruote.x, p.y - ruote.y);
+        float bordo = smoothstep(0.545, 0.560, length(d) / ruote.y);
+        return mix(tinta(4), tinta(3), bordo);
     }
     if (v_parte == 6) {  // halo
         lucido = 0.5;
@@ -169,10 +181,11 @@ vec3 livrea(out float lucido) {
         vec3 base = dipinta ? tinta(1) : v_col2;
         float n = mod(v_extra.x, 100.0);
         vec3 due = 0.55 + 0.45 * cos(6.2831853 * (n * 0.137 + vec3(0.0, 0.33, 0.67)));
+        float x = p.x - (ruote.x > 1.6 ? 0.170 : 0.020);
         float quale = mod(n, 3.0), y = p.y - (ruote.x > 1.6 ? 0.805 : 0.757);
         float dis = quale < 0.5 ? step(abs(p.z), 0.030)
-                  : quale < 1.5 ? step(abs(y - 0.075 - p.x * 0.18), 0.022)
-                                : step(0.02, y) * step(0.0, sin(p.x * 38.0 + abs(p.z) * 30.0));
+                  : quale < 1.5 ? step(abs(y - 0.075 - x * 0.18), 0.022)
+                                : step(0.02, y) * step(0.0, sin(x * 38.0 + abs(p.z) * 30.0));
         vec3 c = mix(base, due, dis);
         return mix(c, vec3(0.93), step(y, -0.075));
     }
@@ -180,7 +193,8 @@ vec3 livrea(out float lucido) {
     if (dipinta) {
         vec3 n = normalize(v_nloc);
         int k = faccia(p, n);
-        float su = n.y >= 0.0 ? 1.0 : -1.0;
+        // sullo scudo conta da che parte si guarda, sulle ali se da sopra o sotto
+        float su = (k == 5 ? n.z : n.y) >= 0.0 ? 1.0 : -1.0;
         vec2 uv = tela(k, p, su);
         vec3 c = leggi(uv, tela(k, p + px, su) - uv, tela(k, p + py, su) - uv);
         if (v_extra.x > 0.5) {
@@ -190,7 +204,7 @@ vec3 livrea(out float lucido) {
                 m = cifre(vec2(0.5 - p.z / 0.17, (p.x - x0) / 0.17), vec2(-px.z / 0.17, px.x / 0.17),
                           vec2(-py.z / 0.17, py.x / 0.17));
             // e sul fianco, in alto sul cofano dietro alla presa d'aria
-            vec2 o = ruote.x > 1.6 ? vec2(-0.52, 0.805) : vec2(-0.46, 0.725);
+            vec2 o = ruote.x > 1.6 ? vec2(-0.52, 0.835) : vec2(-0.46, 0.725);
             if (k < 2 && abs(p.z) < 0.24 && abs(p.x - o.x) < 0.13 && p.y > o.y) {
                 float v = k == 0 ? 1.0 : -1.0;
                 m = cifre(vec2(0.5 + v * (p.x - o.x) / 0.21, 1.0 - (p.y - o.y) / 0.15),

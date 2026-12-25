@@ -53,7 +53,9 @@ errore vero. README.md descrive ogni funzione del gioco.
   (dintorni.yml, OpenStreetMap, ODbL) e `grafica/` (grafica.yml).
 - Monoposto: le quote dei flap e dei fianchi stanno in due posti, la forma
   (`monoposto_viva.py`) e lo shader che ci stende la livrea (`vernice3d.py`, con
-  le misure della tela di `livree.py`): si cambiano insieme.
+  le misure della tela di `livree.py`): si cambiano insieme. Quello che
+  distingue una squadra dall'altra sta in `forme_squadre.py`; ruote, ali,
+  abitacolo e fondo sono in comune, e si costruiscono una volta sola.
 - Vista 3D: Panda3D disegna fuori schermo (`vista_panda.py`,
   `motore_panda.py`) e pygame incolla il fotogramma; `vista3d.py` con moderngl
   fa da riserva. Stessi shader GLSL, y in alto.

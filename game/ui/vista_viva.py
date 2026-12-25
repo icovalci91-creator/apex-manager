@@ -34,13 +34,13 @@ import numpy as np
 import pygame
 
 from .. import config as C
-from . import (cielo3d, monoposto, monoposto_viva, motore_panda as MP, piante3d, qualita, risorse3d,
+from . import (cielo3d, motore_panda as MP, piante3d, qualita, risorse3d,
                shader3d as S, theme as T, vista3d)
 from .circuito3d import BORDO, CARTELLI, Circuito
 from .pista3d import CITTADINI
 from .vista3d import (ISTANZA, ISTANZE_MAX, _VS_AUTO, _VS_OMBRA_AUTO, _VS_PIENO, _guarda,
                       _inversa, _ortografica, _per)
-from .vista_panda import (VistaPanda, _P, _camera, _formato, _m4, _nodo, _quad, _shader,
+from .vista_panda import (Schiere, VistaPanda, _P, _camera, _formato, _m4, _nodo, _quad, _shader,
                           _tela_array, _tela_semplice, _v)
 
 ALZATA_SOLE = math.radians(30.0)
@@ -360,6 +360,7 @@ class VistaViva(VistaPanda):
         self.nuvole = self.bagnato = self.tempo = 0.0
         self.uscite = {}
         self._modello = None            # la VistaPanda del plastico
+        self.schiere = Schiere(tipo)
         self._tele_livree = []
         self._cieli = {}
         self._cielo_nome = None
@@ -395,6 +396,7 @@ class VistaViva(VistaPanda):
         self.scena = P.NodePath("scena")
         self._nodi_scena()
         self._nodi_ombre()
+        self.schiere.prepara()
         self.pronta = True
 
     # ------------------------------------------------------------ i nodi
@@ -457,13 +459,13 @@ class VistaViva(VistaPanda):
 
         # le macchine: l'elenco intero per le ombre e le macchie, e due per la
         # scena - le piu' vicine col modello bello, le altre con quello leggero
-        self.forma = monoposto_viva.mesh(self.tipo, 0)
         vernice = self._sh(_VS_AUTO, S.FS_AUTO)
-        self.n_auto = self._nodo_auto(self.scena, vernice, suo=0)
-        self.n_vicine = self._nodo_auto(
-            self.scena, vernice, monoposto_viva.mesh(self.tipo, 1 if self.v.get("leggera") else 2), 1)
-        self.e_auto, self.e_vicine = self.elenchi_auto
-        self.n_macchie = _nodo("macchie", [_formato([("in_q", 2)]), self._fmt_auto()],
+        self.n_auto = self.schiere.nodo(self.scena, vernice, "lontane", 0)
+        self.n_vicine = self.schiere.nodo(self.scena, vernice, "vicine",
+                                          1 if self.v.get("leggera") else 2)
+        self.n_vicine.set_bin("fixed", 7)        # coprono le altre: prima loro
+        self.istanze = self.schiere.elenco()
+        self.n_macchie = _nodo("macchie", [_formato([("in_q", 2)]), self.schiere.fmt],
                                [QUADRO, self.istanze], 6)
         self.n_macchie.reparent_to(self.scena)
         self.n_macchie.set_shader(self._sh(_VS_OMBRA_AUTO, S.FS_MACCHIA))
@@ -500,40 +502,6 @@ class VistaViva(VistaPanda):
         self.n_fumo.set_shader(self._sh(S.VS_FUMO, S.FS_FUMO))
         self._trasparente(self.n_fumo, 45)
 
-    def _fmt_auto(self):
-        return _formato([("i_pos", 3), ("i_fwd", 3), ("i_col", 3), ("i_col2", 3), ("i_stile", 1),
-                         ("i_gomma", 3), ("i_livrea", 1), ("i_extra", 3)], divisore=1)
-
-    def _nodo_auto(self, radice, shader, forma=None, suo: int = -1):
-        """Un gruppo di macchine: nella scena ognuno ha il suo elenco (`suo`),
-        nelle ombre - tutte, col modello leggero - ce n'e' uno solo in comune."""
-        P = _P()
-        forma = forma if forma is not None else self.forma
-        base, ist = _formato([("in_pos", 3), ("in_nor", 3), ("in_parte", 1)]), self._fmt_auto()
-        if not hasattr(self, "istanze"):
-            tutto = P.GeomVertexFormat()
-            tutto.add_array(base)
-            tutto.add_array(ist)
-            tutto = P.GeomVertexFormat.register_format(tutto)
-
-            def elenco():
-                e = P.GeomVertexArrayData(tutto.get_array(1), P.Geom.UH_dynamic)
-                e.unclean_set_num_rows(ISTANZE_MAX)
-                return e
-            self.istanze, self.elenchi_auto = elenco(), [elenco(), elenco()]
-            self.nodi_auto = []
-        quale = self.istanze if suo < 0 else self.elenchi_auto[suo]
-        n = _nodo("auto", [base, ist], [forma.tobytes(), quale], len(forma) // 7)
-        n.reparent_to(radice)
-        n.set_shader(shader)
-        n.set_two_sided(True)
-        n.set_bin("fixed", 12)
-        n.set_shader_inputs(scala=1.0, ruote=_v(monoposto.ruote(self.tipo)))
-        n.hide()
-        if suo < 0:
-            self.nodi_auto.append(n)
-        return n
-
     def _dividi_auto(self, dati, occhio, verso) -> None:
         """Le macchine piu' vicine alla ripresa, fra quelle che ha davanti, si
         disegnano col modello bello; le altre con quello leggero."""
@@ -542,16 +510,9 @@ class VistaViva(VistaPanda):
         lontane[via @ np.array(verso, np.float32) < -6.0] = 1e9
         ordine = np.argsort(lontane)
         n = int(self.v.get("vicine", 6))
-        for nodo, elenco, quali in ((self.n_vicine, self.e_vicine, ordine[:n]),
-                                    (self.n_auto, self.e_auto, ordine[n:])):
-            if not len(quali):
-                nodo.hide()
-                continue
-            pieno = np.zeros((ISTANZE_MAX, ISTANZA), np.float32)
-            pieno[:len(quali)] = dati[quali]
-            elenco.modify_handle().copy_data_from(pieno.tobytes())
-            nodo.show()
-            nodo.set_instance_count(len(quali))
+        self.schiere.riempi("vicine", dati[ordine[:n]])
+        self.schiere.riempi("lontane", dati[ordine[n:]])
+        self.schiere.riempi("tutte", dati)      # le ombre
 
     def _materiali(self, n) -> None:
         """Le foto di asfalto, prato, ghiaia sul nodo del mondo."""
@@ -598,7 +559,7 @@ class VistaViva(VistaPanda):
             mondo.set_two_sided(True)
             riquadri = self.mondo.nodi(mondo)
             if k < 2:
-                self._nodo_auto(radice, auto)
+                self.schiere.nodo(radice, auto, "tutte", 0)
             bosco = None if self.geo.notte else Bosco(radice, self.piante, pianta,
                                                              bool(self.v.get("leggera")))
             b, t = MP.buffer(f"ombre{k}", (lato, lato), -10 + k, solo_profondita=True)
@@ -934,11 +895,13 @@ class VistaViva(VistaPanda):
                 c["buffer"].set_active(False)
 
     # ----------------------------------------------------------- plastico
-    def carica_livree(self, tele: list) -> None:
-        super().carica_livree(tele)
+    def carica_livree(self, tele: list, squadre: list | None = None) -> None:
+        super().carica_livree(tele, squadre)
         self._tele_livree = tele
+        self.schiere.prepara()
         if self._modello is not None:
             self._modello.tex_livree = self.tex_livree
+            self._modello.schiere.squadre = self.schiere.squadre
 
     def _disegna_plastico(self, misura) -> pygame.Surface:
         """Il plastico lo disegna la vista di prima, con le nostre macchine."""
@@ -950,6 +913,7 @@ class VistaViva(VistaPanda):
         for b in m._catena():
             b.set_active(True)
         m.tex_livree = self.tex_livree
+        m.schiere.squadre = self.schiere.squadre
         m.plastico, m.camera = True, None
         for k in ("auto", "nuvole", "bagnato", "tempo", "spostamento", "replay"):
             setattr(m, k, getattr(self, k))
@@ -1000,12 +964,10 @@ class VistaViva(VistaPanda):
             pieno[:quante] = dati
             self.istanze.modify_handle().copy_data_from(pieno.tobytes())
             self._dividi_auto(dati, occhio, np.array(self.mira) - np.array(occhio))
-        else:
-            self.n_auto.hide()
-            self.n_vicine.hide()
-        for n in self.nodi_auto + [self.n_macchie]:
+        for n, *_ in self.schiere.nodi:
             n.show() if quante else n.hide()
-            n.set_instance_count(max(1, quante))
+        self.n_macchie.show() if quante else self.n_macchie.hide()
+        self.n_macchie.set_instance_count(max(1, quante))
         for n in (self.n_auto, self.n_vicine):
             n.set_shader_input("livree", self.tex_livree or self.tex_vuota)
         self._spruzzi(dati, occhio, dt)

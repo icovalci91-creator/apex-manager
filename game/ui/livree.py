@@ -16,7 +16,7 @@ lo shader di `vernice3d` proietta sulla macchina:
   * la vista da sopra: muso, cofano, pance
   * i flap delle due ali: a sinistra i posteriori, a destra gli anteriori
   * la riga di servizio: le scritte della gomma, le cifre per i numeri di gara,
-    e le tinte di halo, casco, tuta e cerchi
+    le tinte di halo, casco, tuta e cerchi, e lo scudo in fondo all'ala davanti
 
 Le misure sono quelle della macchina di `monoposto_viva`, in metri.
 """
@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import pygame
 
-from . import qualita, theme as T
+from . import forme_squadre, qualita, theme as T
 from .monoposto import _cr
 
 # la tela, nelle misure con cui la legge lo shader; si dipinge a `DOPPIO` e si
@@ -36,6 +36,7 @@ SOPRA_H = 384           # righe della vista da sopra
 ALI_H = 128             # righe delle ali
 ALI_Y = 2 * FIANCO_H + SOPRA_H
 SERVIZIO_Y = ALI_Y + ALI_H
+PARATIA_X = 1664        # da qui in poi, nella riga di servizio, lo scudo dell'ala davanti
 X0, X1 = -2.9, 3.0      # la macchina in lunghezza
 Y1 = 1.1                # e in altezza
 Z1 = 0.8                # meta' larghezza della vista da sopra
@@ -59,107 +60,141 @@ Z1 = 0.8                # meta' larghezza della vista da sopra
 #   meta       la meta' posteriore della macchina
 _SOTTO = [(3.0, 0.0), (3.0, 0.14), (1.6, 0.20), (0.75, 0.24), (-0.6, 0.20), (-1.6, 0.17), (-2.9, 0.22),
           (-2.9, 0.0)]
+_CODA = [(-1.83, 0.36), (-1.83, 1.1), (-2.95, 1.1), (-2.95, 0.36)]     # le paratie dietro
 SCHEMI = {
-    # rossa, col bianco che dal pilota si allarga sul cofano
-    "ferrari": dict(fondo="#C8081A", accento="#F4F4F2", terzo="#121212", ali="fondo",
-                    halo="#121212", casco="#F4F4F2", tuta="#C8081A", forme=[
-                        ("~fianco", "accento", [(0.62, 0.655), (0.30, 0.625), (-0.40, 0.655), (-0.95, 0.76),
-                                                (-1.45, 0.98), (-0.30, 1.08), (0.10, 0.90)]),
-                        ("~sopra", "accento", [(0.78, -0.10), (0.78, 0.10), (0.45, 0.30), (-0.45, 0.29), (-1.00, 0.10),
-                                               (-1.48, 0.0)]),
-                        ("fianco", "terzo", _SOTTO)]),
-    # papaya sopra e davanti, nera sotto e verso la coda
-    "mclaren": dict(fondo="#FF7A00", accento="#141414", terzo="#5FD0F5", ali="fondo",
-                    halo="#141414", casco="#FF7A00", tuta="#FF7A00", forme=[
-                        ("~fianco", "accento", [(1.95, 0.0), (1.55, 0.26), (0.80, 0.40), (0.20, 0.42),
-                                                (-0.55, 0.40), (-1.15, 0.58), (-1.70, 0.80), (-2.95, 0.72),
+    # rossa, col bianco che dal pilota si allarga sul cofano, e le ali nere
+    "ferrari": dict(fondo="#C8081A", accento="#F4F4F2", terzo="#121212", ali="terzo", paratia="terzo",
+                    halo="#121212", casco="#F6D21A", tuta="#F4F4F2", cerchio="#17181A", forme=[
+                        ("~fianco", "accento", [(0.42, 0.80), (0.28, 0.705), (-0.20, 0.660), (-0.62, 0.655),
+                                                (-0.82, 0.74), (-1.12, 1.06), (-0.20, 1.10), (0.12, 0.95)]),
+                        ("~sopra", "accento", [(0.72, -0.10), (0.72, 0.10), (0.45, 0.30), (-0.45, 0.27),
+                                               (-0.85, 0.10), (-1.12, 0.0)]),
+                        ("fianco", "terzo", _CODA),
+                        ("fianco", "terzo", [(3.0, 0.0), (2.80, 0.15), (2.20, 0.27), (1.60, 0.36), (0.90, 0.40),
+                                             (0.60, 0.20), (-2.9, 0.20), (-2.9, 0.0)])]),
+    # papaya sopra, nera nei fianchi, la presa d'aria verde petrolio e la banda
+    # nera di traverso al cofano; i cerchi col bordo arcobaleno, qui azzurro
+    "mclaren": dict(fondo="#FF7A00", accento="#121316", terzo="#0C5A60", ali="fondo", paratia="fondo",
+                    halo="#121316", casco="#D6E021", tuta="#0C5A60", cerchio="#43B6EE", forme=[
+                        ("~fianco", "accento", [(2.75, 0.0), (2.70, 0.22), (1.90, 0.40), (1.20, 0.57),
+                                                (0.80, 0.665), (0.40, 0.640), (0.00, 0.600), (-0.40, 0.46),
+                                                (-0.80, 0.30), (-1.00, 0.0)]),
+                        ("fianco", "accento", [(-0.36, 0.62), (-0.60, 1.10), (-1.10, 1.10), (-1.00, 0.88),
+                                               (-0.76, 0.62), (-1.12, 0.28), (-0.40, 0.28)]),
+                        ("fianco", "terzo", [(0.05, 1.10), (-0.60, 1.10), (-0.50, 0.905), (0.05, 0.925)]),
+                        ("~sopra", "accento", [(0.80, 0.40), (0.80, 0.80), (-0.30, 0.80), (-0.10, 0.60),
+                                               (0.30, 0.46)]),
+                        ("sopra", "accento", [(3.0, 0.0), (3.0, 0.8), (2.80, 0.8), (2.72, 0.0)])]),
+    # nera, col muso argento orlato di turchese, e sulla pancia l'onda turchese
+    # con dentro l'argento
+    "mercedes": dict(fondo="#0D0E10", accento="#B9BEC3", terzo="#00CDBA", ali="fondo", paratia="fondo",
+                     halo="#0D0E10", casco="#E8ECEF", tuta="#101214", cerchio="#17181A", forme=[
+                         ("fianco", "terzo", [(3.0, 0.17), (2.20, 0.335), (1.60, 0.500), (1.10, 0.590),
+                                              (0.80, 0.640), (0.80, 1.0), (3.0, 1.0)]),
+                         ("fianco", "accento", [(3.0, 0.215), (2.20, 0.385), (1.60, 0.550), (1.10, 0.630),
+                                                (0.90, 0.665), (0.90, 1.0), (3.0, 1.0)]),
+                         ("sopra", "accento", [(3.0, 0.0), (3.0, 0.8), (0.95, 0.8), (0.95, 0.0)]),
+                         ("~fianco", "terzo", [(0.58, 0.68), (0.20, 0.53), (-0.35, 0.345), (-1.05, 0.300),
+                                               (-1.22, 0.390), (-0.75, 0.420), (-0.10, 0.665)]),
+                         ("~fianco", "accento", [(0.28, 0.68), (-0.05, 0.53), (-0.42, 0.405), (-0.98, 0.365),
+                                                 (-0.62, 0.500), (-0.25, 0.670)]),
+                         ("~sopra", "terzo", [(0.62, 0.34), (0.40, 0.74), (-0.20, 0.76), (-0.60, 0.62),
+                                              (-0.10, 0.50), (0.25, 0.32)]),
+                         ("fianco", "terzo", [(0.00, 1.10), (-0.10, 1.10), (-0.10, 0.86), (0.00, 0.86)])]),
+    # blu notte, col giallo sulla punta e sulla presa d'aria e il toro rosso sul
+    # cofano, che dietro e' nero
+    "redbull": dict(fondo="#0D1B4C", accento="#E8301C", terzo="#FFC20E", ali="fondo", paratia="fondo",
+                    halo="#0B0E1E", casco="#FFC20E", tuta="#0D1B4C", cerchio="#17181A", forme=[
+                        ("fianco", "#0A0B12", [(-1.05, 1.10), (-1.45, 0.72), (-1.95, 0.60), (-2.95, 0.60),
+                                               (-2.95, 1.10)]),
+                        ("fianco", "terzo", [(3.0, 0.0), (3.0, 0.5), (2.35, 0.55), (2.28, 0.25), (2.36, 0.0)]),
+                        ("sopra", "terzo", [(3.0, 0.0), (3.0, 0.8), (2.34, 0.8), (2.22, 0.0)]),
+                        ("~fianco", "accento", [(2.44, 0.33), (2.25, 0.450), (1.98, 0.500), (2.14, 0.400),
+                                                (2.20, 0.330)]),
+                        ("fianco", "terzo", [(0.05, 1.10), (-0.40, 1.10), (-0.30, 0.76), (0.05, 0.80)]),
+                        ("~fianco", "accento", [(-0.30, 0.800), (-0.36, 0.960), (-0.60, 1.020), (-0.90, 0.985),
+                                                (-1.30, 0.845), (-1.42, 0.790), (-1.05, 0.840),
+                                                (-0.82, 0.775), (-0.62, 0.850)])]),
+    # verde metallizzato, scura sotto, col filo giallo in mezzo fra le due
+    "astonmartin": dict(fondo="#00655A", accento="#CEDC00", terzo="#0A1615", ali="fondo", paratia="fondo",
+                        halo="#00655A", casco="#1C6FC0", tuta="#00655A", cerchio="#AEB6BA", forme=[
+                            ("fianco", "accento", [(3.0, 0.0), (2.90, 0.215), (2.20, 0.365), (1.50, 0.500),
+                                                   (0.90, 0.485), (0.50, 0.385), (0.50, 0.0)]),
+                            ("fianco", "terzo", [(3.0, 0.0), (2.90, 0.195), (2.20, 0.345), (1.50, 0.480),
+                                                 (0.90, 0.465), (0.50, 0.365), (-0.40, 0.250),
+                                                 (-2.95, 0.200), (-2.95, 0.0)]),
+                            ("fianco", "terzo", [(0.05, 1.10), (-0.42, 1.10), (-0.28, 0.900), (0.05, 0.860)]),
+                            ("~fianco", "terzo", [(0.22, 0.565), (-0.30, 0.535), (-0.95, 0.440), (-1.05, 0.340),
+                                                  (-0.40, 0.370), (0.12, 0.440)])]),
+    # blu di Francia sopra e rosa sulle pance, con la fascia rosa che sale sul
+    # cofano e il nero dietro
+    "alpine": dict(fondo="#1159AA", accento="#F58FC6", terzo="#101218", ali="terzo", paratia="accento",
+                   halo="#F58FC6", casco="#59C3EA", tuta="#1159AA", cerchio="#F58FC6", forme=[
+                       ("fianco", "terzo", [(3.0, 0.0), (2.90, 0.18), (2.20, 0.30), (1.40, 0.440), (0.80, 0.400),
+                                            (0.50, 0.24), (-2.95, 0.24), (-2.95, 0.0)]),
+                       ("fianco", "terzo", [(-0.80, 1.10), (-1.70, 0.50), (-2.95, 0.36), (-2.95, 1.10)]),
+                       ("fianco", "accento", [(-0.82, 0.660), (-1.12, 0.930), (-1.50, 0.860), (-1.28, 0.560)]),
+                       ("~fianco", "accento", [(0.62, 0.720), (0.20, 0.715), (-0.45, 0.640), (-1.05, 0.490),
+                                               (-1.30, 0.370), (-1.05, 0.270), (-0.30, 0.255), (0.12, 0.360),
+                                               (0.45, 0.600)]),
+                       ("sopra", "accento", [(0.66, 0.33), (0.66, 0.8), (-1.35, 0.8), (-1.35, 0.22), (-0.50, 0.33)]),
+                       ("sopra", "accento", [(2.55, 0.0), (2.40, 0.075), (0.75, 0.13), (0.75, 0.0)]),
+                       ("fianco", "accento", [(-1.83, 0.700), (-1.83, 1.1), (-2.95, 1.1), (-2.95, 0.700)])]),
+    # azzurra sopra e nera sotto, con la pancia che sfuma nel bianco e la presa
+    # d'aria color rame
+    "williams": dict(fondo="#1467C6", accento="#0B0D13", terzo="#F2F5F8", ali="accento", paratia="accento",
+                     pancia=(-0.50, 0.30), halo="#0B0D13", casco="#F2F5F8", tuta="#1467C6", cerchio="#F2F5F8", forme=[
+                         ("fianco", "accento", [(3.0, 0.0), (2.90, 0.18), (1.90, 0.400), (1.00, 0.560),
+                                                (0.60, 0.560), (0.20, 0.400), (-0.30, 0.250), (-2.95, 0.200),
                                                 (-2.95, 0.0)]),
-                        ("~fianco", "terzo", [(0.70, 0.395), (0.20, 0.415), (-0.52, 0.395), (-0.90, 0.47),
-                                              (-0.55, 0.420), (0.15, 0.440)]),
-                        ("~sopra", "accento", [(0.72, 0.62), (0.10, 0.60), (-0.70, 0.44), (-1.20, 0.14), (-1.62, 0.0),
-                                               (-2.95, 0.0), (-2.95, 0.80), (0.72, 0.80)])]),
-    # argento davanti, nera dietro, e in mezzo il turchese che cola sulla pancia
-    "mercedes": dict(fondo="#0D0E10", accento="#C3C8CC", terzo="#00D2BE", ali="fondo",
-                     halo="#0D0E10", casco="#00D2BE", tuta="#101214", forme=[
-                         ("~fianco", "terzo", [(3.0, 0.0), (3.0, 0.40), (0.62, 0.80), (0.20, 0.60),
-                                               (-0.30, 0.42), (-0.95, 0.40), (-1.80, 0.62), (-0.95, 0.33),
-                                               (-0.10, 0.31), (0.50, 0.36), (0.90, 0.30), (1.30, 0.0)]),
-                         ("~fianco", "accento", [(3.0, 0.0), (3.0, 0.40), (0.95, 0.74), (0.72, 0.60),
-                                                 (0.98, 0.40), (1.45, 0.0)]),
-                         ("sopra", "accento", [(3.0, 0.0), (3.0, 0.8), (1.0, 0.8), (0.88, 0.0)]),
-                         ("~sopra", "terzo", [(1.00, 0.0), (1.00, 0.30), (0.55, 0.74), (0.20, 0.60),
-                                              (0.55, 0.36), (0.80, 0.0)])]),
-    # blu lucido, il muso giallo, il toro rosso sul fianco
-    "redbull": dict(fondo="#10235E", accento="#DB0A40", terzo="#FFC20E", ali="fondo", halo="#10235E",
-                    casco="#FFC20E", tuta="#10235E", forme=[
-                        ("~fianco", "terzo", [(3.0, 0.0), (3.0, 0.5), (2.42, 0.5), (2.20, 0.22), (2.30, 0.0)]),
-                        ("sopra", "terzo", [(3.0, 0.0), (3.0, 0.8), (2.30, 0.8), (2.10, 0.0)]),
-                        ("~fianco", "accento", [(2.36, 0.33), (1.40, 0.475), (0.62, 0.560), (1.40, 0.525),
-                                                (2.36, 0.395)]),
-                        ("~fianco", "accento", [(-0.62, 0.64), (-0.88, 0.875), (-1.42, 0.79), (-1.90, 0.60),
-                                                (-1.36, 0.66), (-1.05, 0.62)]),
-                        ("fianco", "accento", [(-2.2, 0.60), (-2.2, 0.66), (-2.9, 0.70), (-2.9, 0.60)])]),
-    # verde metallizzato, col filo giallo che dal muso torna sulle pance
-    "astonmartin": dict(fondo="#00594F", accento="#CEDC00", terzo="#07211E", ali="fondo",
-                        halo="#07211E", casco="#00594F", tuta="#00594F", forme=[
-                            ("fianco", "terzo", _SOTTO),
-                            ("~sopra", "accento", [(2.86, 0.0), (2.70, 0.105), (1.90, 0.115), (1.00, 0.185),
-                                                   (1.00, 0.165), (1.90, 0.098), (2.66, 0.085),
-                                                   (2.78, 0.0)]),
-                            ("~sopra", "accento", [(0.60, 0.60), (0.20, 0.700), (-0.55, 0.660),
-                                                   (-1.30, 0.44), (-0.55, 0.630), (0.20, 0.672)]),
-                            ("~fianco", "accento", [(0.62, 0.225), (-0.50, 0.185), (-1.60, 0.150),
-                                                    (-0.50, 0.172), (0.62, 0.205)])]),
-    # blu di Francia, con l'halo e la coda rosa
-    "alpine": dict(fondo="#0B5CC4", accento="#FF87BC", terzo="#0A1230", ali="accento",
-                   halo="#FF87BC", casco="#FF87BC", tuta="#0A1230", forme=[
-                       ("~fianco", "terzo", [(1.60, 0.0), (1.10, 0.24), (0.45, 0.33), (-0.50, 0.26),
-                                             (-1.70, 0.28), (-2.95, 0.42), (-2.95, 0.0)]),
-                       ("fianco", "accento", [(-1.28, 0.34), (-1.62, 1.1), (-2.95, 1.1), (-2.95, 0.42)]),
-                       ("fianco", "terzo", [(-1.20, 0.34), (-1.54, 1.1), (-1.60, 1.1), (-1.26, 0.34)]),
-                       ("sopra", "accento", [(-1.45, 0.0), (-1.45, 0.8), (-2.95, 0.8), (-2.95, 0.0)]),
-                       ("sopra", "accento", [(3.0, 0.0), (3.0, 0.8), (2.70, 0.8), (2.56, 0.0)])]),
-    # blu notte, azzurro a meta' pancia e la lama bianca fra i due
-    "williams": dict(fondo="#0A2A78", accento="#1F8FEA", terzo="#F5F7FA", ali="fondo",
-                     halo="#0A2A78", casco="#F5F7FA", tuta="#0A2A78", forme=[
-                         ("~fianco", "accento", [(0.10, 0.70), (-0.42, 0.42), (-0.75, 0.0), (-2.95, 0.0),
-                                                 (-2.95, 0.62), (-1.60, 0.60), (-0.70, 0.62)]),
-                         ("~fianco", "terzo", [(0.24, 0.70), (-0.28, 0.42), (-0.60, 0.0), (-0.75, 0.0),
-                                               (-0.42, 0.42), (0.10, 0.70)]),
-                         ("sopra", "accento", [(-0.05, 0.27), (-0.30, 0.8), (-2.95, 0.8), (-2.95, 0.12),
-                                               (-1.30, 0.17)]),
-                         ("sopra", "terzo", [(0.09, 0.27), (-0.16, 0.8), (-0.30, 0.8), (-0.05, 0.27)]),
-                         ("sopra", "accento", [(3.0, 0.0), (3.0, 0.8), (2.72, 0.8), (2.60, 0.0)])]),
-    # bianca, col blu che segue il profilo di sotto
-    "racingbulls": dict(fondo="#F3F4F6", accento="#1A3FD0", terzo="#E4002B", ali="fondo",
-                        halo="#F3F4F6", casco="#1A3FD0", tuta="#F3F4F6", forme=[
-                            ("~fianco", "accento", [(3.0, 0.0), (3.0, 0.165), (1.70, 0.235), (0.90, 0.335),
-                                                    (0.30, 0.330), (-0.60, 0.250), (-1.50, 0.300),
-                                                    (-2.95, 0.520), (-2.95, 0.0)]),
-                            ("~fianco", "terzo", [(1.60, 0.255), (0.90, 0.350), (0.30, 0.348),
-                                                  (-0.60, 0.268), (-1.40, 0.305), (-0.60, 0.290),
-                                                  (0.30, 0.372), (0.90, 0.374)]),
-                            ("fianco", "accento", [(-1.70, 0.40), (-1.90, 1.1), (-2.95, 1.1),
-                                                   (-2.95, 0.40)])]),
-    # bianca e rossa, col rosso profilato di nero
-    "haas": dict(fondo="#F2F2F2", accento="#E6002B", terzo="#121212", ali="accento",
-                 halo="#121212", casco="#E6002B", tuta="#F2F2F2", forme=[
-                     ("~fianco", "terzo", [(0.98, 0.0), (0.66, 0.48), (0.10, 0.52), (-0.80, 0.40),
-                                           (-1.55, 0.66), (-2.10, 1.1), (-2.95, 1.1), (-2.95, 0.0)]),
-                     ("~fianco", "accento", [(0.88, 0.0), (0.58, 0.445), (0.10, 0.480), (-0.80, 0.360),
-                                             (-1.65, 0.62), (-2.18, 1.1), (-2.95, 1.1), (-2.95, 0.0)]),
-                     ("sopra", "terzo", [(3.0, 0.0), (3.0, 0.8), (2.42, 0.8), (2.28, 0.0)]),
-                     ("sopra", "accento", [(3.0, 0.0), (3.0, 0.8), (2.46, 0.8), (2.32, 0.0)]),
-                     ("fianco", "accento", [(3.0, 0.0), (3.0, 0.5), (2.46, 0.5), (2.46, 0.0)]),
-                     ("fianco", "terzo", _SOTTO)]),
-    # titanio davanti e rosso lava dietro, tagliati dritti, col nero sotto
-    "audi": dict(fondo="#A9AEB2", accento="#F2320C", terzo="#111214", ali="terzo", halo="#111214",
-                 casco="#F2320C", tuta="#A9AEB2", forme=[
-                     ("fianco", "terzo", [(-0.16, 0.0), (-0.16, 1.1), (-0.90, 1.1), (-0.90, 0.0)]),
-                     ("fianco", "accento", [(-0.66, 0.0), (-0.66, 1.1), (-2.95, 1.1), (-2.95, 0.0)]),
-                     ("sopra", "terzo", [(-0.16, 0.0), (-0.16, 0.8), (-0.90, 0.8), (-0.90, 0.0)]),
-                     ("sopra", "accento", [(-0.66, 0.0), (-0.66, 0.8), (-2.95, 0.8), (-2.95, 0.0)]),
-                     ("fianco", "terzo", _SOTTO)]),
+                         ("fianco", "terzo", [(-0.52, 0.560), (-1.05, 0.460), (-1.30, 0.340), (-1.20, 0.210),
+                                              (-0.75, 0.210)]),
+                         ("fianco", "#17307F", [(-1.83, 0.36), (-1.83, 1.1), (-2.95, 1.1), (-2.95, 0.36)]),
+                         ("fianco", "#7A4A24", [(0.05, 1.10), (-0.36, 1.10), (-0.36, 0.890), (0.05, 0.865)]),
+                         ("sopra", "terzo", [(3.0, 0.0), (3.0, 0.8), (2.80, 0.8), (2.74, 0.0)])]),
+    # bianca e blu, col giallo e il toro sulla punta e sulla presa d'aria, e i
+    # cerchi chiusi da una scodella bianca
+    "racingbulls": dict(fondo="#F3F4F6", accento="#1C1B63", terzo="#FFC20E", ali="accento", paratia="fondo",
+                        halo="#14152E", casco="#7FC7E8", tuta="#F3F4F6", cerchio="#F3F4F6",
+                        disco="#D9DDE2", forme=[
+                            ("fianco", "accento", [(3.0, 0.0), (2.90, 0.17), (1.90, 0.340), (1.10, 0.500),
+                                                   (0.80, 0.690), (0.40, 0.665), (0.00, 0.520),
+                                                   (-0.50, 0.300), (-0.95, 0.270), (-1.18, 0.440),
+                                                   (-0.80, 0.600), (-1.15, 0.760), (-1.35, 1.10),
+                                                   (-2.95, 1.10), (-2.95, 0.0)]),
+                            ("fianco", "terzo", [(3.0, 0.0), (3.0, 0.5), (2.32, 0.55), (2.26, 0.22), (2.34, 0.0)]),
+                            ("sopra", "terzo", [(3.0, 0.0), (3.0, 0.8), (2.32, 0.8), (2.20, 0.0)]),
+                            ("fianco", "terzo", [(0.05, 1.10), (-0.70, 1.10), (-0.48, 0.745), (0.05, 0.800)]),
+                            ("~fianco", "#E8301C", [(-0.46, 0.790), (-0.52, 0.960), (-0.76, 1.000), (-1.05, 0.930),
+                                                    (-1.34, 0.800), (-1.02, 0.820), (-0.86, 0.765),
+                                                    (-0.70, 0.840)]),
+                            ("~fianco", "#E8301C", [(2.40, 0.33), (2.22, 0.445), (1.96, 0.500), (2.12, 0.400),
+                                                    (2.18, 0.330)]),
+                            ("sopra", "accento", [(0.80, 0.36), (0.80, 0.8), (0.30, 0.8), (0.30, 0.36)])]),
+    # bianca, col rosso sulla presa d'aria, sul muso e nel filo sulla spalla, e
+    # il nero sotto
+    "haas": dict(fondo="#F2F2F2", accento="#DE1423", terzo="#121212", ali="accento", paratia="fondo",
+                 halo="#F2F2F2", casco="#DE1423", tuta="#F2F2F2", cerchio="#17181A", forme=[
+                     ("fianco", "accento", [(3.0, 0.0), (2.90, 0.215), (2.20, 0.420), (1.60, 0.590), (0.85, 0.690),
+                                            (0.85, 0.625), (1.60, 0.500), (2.20, 0.300), (2.60, 0.0)]),
+                     ("fianco", "terzo", [(2.88, 0.0), (2.80, 0.165), (2.20, 0.330), (1.60, 0.510), (0.80, 0.560),
+                                          (0.62, 0.400), (0.25, 0.210), (-2.95, 0.200), (-2.95, 0.0)]),
+                     ("fianco", "accento", [(0.02, 0.690), (-0.80, 0.655), (-1.32, 0.715), (-1.36, 0.640),
+                                            (-0.80, 0.605), (0.02, 0.665)]),
+                     ("fianco", "terzo", [(-0.98, 0.600), (-1.36, 0.630), (-1.80, 0.640), (-1.80, 0.200),
+                                          (-1.20, 0.200)]),
+                     ("fianco", "accento", [(0.05, 1.10), (-0.46, 1.10), (-0.36, 0.890), (0.05, 0.865)]),
+                     ("sopra", "accento", [(2.75, 0.07), (2.75, 0.8), (1.30, 0.8), (1.00, 0.07)])]),
+    # titanio davanti; dietro, tagliati dritti, il rosso sulla pancia e il nero
+    # sul cofano
+    "audi": dict(fondo="#74797D", accento="#E02410", terzo="#111214", ali="terzo", paratia="terzo",
+                 pancia=(-0.44, 0.36), halo="#74797D", casco="#F4D92A", tuta="#E9ECEE", cerchio="#17181A", forme=[
+                     ("fianco", "terzo", [(-0.46, 0.0), (-0.46, 1.1), (-2.95, 1.1), (-2.95, 0.0)]),
+                     ("fianco", "accento", [(-0.50, 0.0), (-0.50, 0.690), (-0.85, 0.640), (-1.24, 0.500),
+                                            (-1.24, 0.0)]),
+                     ("sopra", "terzo", [(-0.46, 0.0), (-0.46, 0.8), (-2.95, 0.8), (-2.95, 0.0)]),
+                     ("sopra", "accento", [(-0.50, 0.26), (-0.50, 0.8), (-1.24, 0.8), (-1.24, 0.20)]),
+                     ("fianco", "terzo", [(0.80, 0.0), (0.80, 0.18), (-0.46, 0.17), (-0.46, 0.0)])]),
     # un lato bianco e uno nero, che si passano il testimone in mezzo
     "cadillac": dict(fondo="#F1F1F1", accento="#0C0C0D", terzo="#9A9DA1", ali="accento",
                      halo="#0C0C0D", casco="#F1F1F1", tuta="#0C0C0D", forme=[
@@ -260,10 +295,14 @@ def _tinte(s: dict) -> dict:
     vengono dalle tre tinte."""
     out = {"fondo": T.hex_rgb(s["fondo"]), "accento": T.hex_rgb(s["accento"]),
            "terzo": T.hex_rgb(s["terzo"]), "zone": s.get("zone", {}), "forme": s.get("forme"),
-           "gomma": s.get("gomma", "PIRELLI")}
+           "gomma": s.get("gomma", "PIRELLI"), "squadra": s.get("squadra", ""),
+           # da dove a dove va la scritta sulla pancia: chi ci ha uno stacco di
+           # colore la vuole tutta da una parte
+           "pancia": s.get("pancia", (-0.98, 0.06))}
+    out["paratia"] = s.get("paratia") or s.get("ali") or out["zone"].get("ali", "fondo")
     out["ali"] = s.get("ali") or out["zone"].get("ali", "fondo")
     for k, v in (("halo", "#131315"), ("casco", s["accento"]), ("tuta", s["fondo"]),
-                 ("cerchio", "#3A3B3E")):
+                 ("cerchio", "#3A3B3E"), ("disco", "#1A1B1D")):
         out[k] = T.hex_rgb(s.get(k) or v)
     return out
 
@@ -316,7 +355,7 @@ def _schema(team) -> dict:
         # una squadra nuova: i suoi due colori, e il nero dove va il nero
         s = dict(fondo=team.colour, accento=getattr(team, "accent", "") or "#202020",
                  terzo="#111111", zone={"fascia": "accento", "basso": "terzo", "ali": "fondo"})
-    return _tinte(s)
+    return _tinte(dict(s, squadra=team.id))
 
 
 def livrea_di(team) -> tuple:
@@ -427,7 +466,7 @@ def _metti(tela, s, box: pygame.Rect, fondo, grande: bool = False) -> None:
     testo = s.get("scritta") or s["name"]
     if grande:
         # sulla vernice: il colore del marchio se si legge, se no bianco o nero
-        c = colori[0] if T.contrasto(colori[0], fondo) >= 3.2 else _contrasto(fondo)
+        c = colori[0] if T.contrasto(colori[0], fondo) >= 4.0 else _contrasto(fondo)
         _scritta(tela, testo, box, c)
     else:
         _scritta(tela, testo, box.inflate(-box.w // 8, -box.h // 4), colori[1], badge=colori[0])
@@ -503,7 +542,7 @@ def _servizio(tela, sch: dict) -> None:
         scritta("iON Race", 56, 0.75, 0.46, verde, 1.3)
         pygame.draw.rect(tela, rosso, (0, y + int(0.05 * alta), larga, int(0.08 * alta)))
     # le tinte di servizio, in quadri da 80
-    for k, nome in enumerate(("halo", "casco", "tuta", "cerchio")):
+    for k, nome in enumerate(("halo", "casco", "tuta", "cerchio", "disco")):
         pygame.draw.rect(tela, sch[nome], (k * 80 * d, y + alta, 80 * d, 80 * d))
     # le cifre, 64 per 160 l'una
     for n in range(10):
@@ -522,7 +561,7 @@ def _dipingi(sch: dict, sp: dict) -> pygame.Surface:
     tela.fill(tinta["fondo"])
     if sch["forme"]:
         for dove, quale, punti in sch["forme"]:
-            _forma(tela, dove, punti, tinta[quale])
+            _forma(tela, dove, punti, T.hex_rgb(quale) if quale[0] == "#" else tinta[quale])
     else:
         _zone(tela, tinta, sch["zone"])
     ali = tinta[sch["ali"]]
@@ -552,20 +591,25 @@ def _dipingi(sch: dict, sp: dict) -> pygame.Surface:
         a, b = _sopra(x0, z0), _sopra(x1, z1)
         metti(s, pygame.Rect(int(a[0]), int(a[1]), int(b[0] - a[0]), int(b[1] - a[1])), vernice)
     if principale:
-        fianchi(principale, -1.62, -0.72, 0.575, 0.725)         # il cofano
-        fianchi(principale, -2.70, -2.24, 0.70, 0.86)           # le paratie dietro
+        fianchi(principale, -1.42, -0.68, 0.745, 0.870)         # il cofano
+        fianchi(principale, -2.36, -1.90, 0.76, 0.90)           # le paratie dietro
     altri = primari if principale not in primari else primari[1:]
     lista = altri + secondari
     if lista:
-        fianchi(lista[0], -0.38, 0.42, 0.430, 0.545)            # la pancia
+        # sulla pancia, all'altezza dove quella squadra ha il fianco: piu' su
+        # la scritta finirebbe sul dorso, piu' giu' nello scavo
+        a, b = sch["pancia"]
+        y = forme_squadre.fianco(sch["squadra"], (a + b) / 2)
+        fianchi(lista[0], a, b, y - 0.065, y + 0.065)
     if len(lista) > 1:
-        fianchi(lista[1], 0.95, 1.75, 0.355, 0.475)             # il fianco del muso
+        fianchi(lista[1], 0.80, 1.34, 0.485, 0.590)             # il fianco del muso
+    sigla = principale
     if len(lista) > 2:
-        fianchi(lista[2], 2.34, 2.62, 0.150, 0.235, False)      # la paratia davanti
+        sigla = lista[2]      # la paratia davanti
     if len(lista) > 3:
-        fianchi(lista[3], 0.66, 1.00, 0.555, 0.630, False)
+        fianchi(lista[3], -0.42, -0.06, 0.675, 0.735, False)
     if tecnici:
-        fianchi(tecnici[0], -1.62, -1.12, 0.235, 0.300)
+        fianchi(tecnici[0], -1.12, -0.72, 0.235, 0.295)
     # da sopra: un partner sul muso e i secondari sulle pance
     if principale:
         dall_alto(principale, 1.10, 1.95, -0.085, 0.085, True)
@@ -581,5 +625,10 @@ def _dipingi(sch: dict, sp: dict) -> pygame.Surface:
             metti(lista[-1] if len(lista) > 1 else lista[0],
                   pygame.Rect(int(LARGA * d * x), y, int(LARGA * d * 0.16), int(ALI_H * 0.72) * d), True)
     _servizio(tela, sch)
+    # lo scudo dell'ala davanti, nell'angolo libero della riga di servizio
+    scudo = pygame.Rect(PARATIA_X * d, SERVIZIO_Y * d, (LARGA - PARATIA_X) * d, (ALTA - SERVIZIO_Y) * d)
+    pygame.draw.rect(tela, tinta[sch["paratia"]], scudo)
+    if sigla:
+        metti(sigla, scudo.inflate(-scudo.w // 4, -scudo.h // 2), True)
     misura = (LARGA, ALTA) if qualita.attuale().get("dettaglio") else (LARGA * 3 // 4, ALTA * 3 // 4)
     return pygame.transform.smoothscale(tela, misura)

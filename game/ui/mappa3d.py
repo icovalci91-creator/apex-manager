@@ -287,7 +287,7 @@ class Mappa3D:
                 # le livree si dipingono una volta per weekend, con gli
                 # sponsor che le squadre hanno adesso
                 tele, self._indice_livree = self._livree_3d()
-                self.v3d.carica_livree(tele)
+                self.v3d.carica_livree(tele, sorted(self._indice_livree, key=self._indice_livree.get))
                 self.regista = None
             self.v3d.plastico = self._modo_vista() == "plastico"
             # quello che sta sopra alla mappa a sinistra (il tabellone) sposta
