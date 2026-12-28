@@ -7,6 +7,7 @@ from ... import config as C
 from ...model import people as PEOPLE
 from ...core import (development, driving, economy, engineering, kits, nextcar,
                       penalties, powertrain, rules, season as SEASON)
+from ...core import guida as GUIDA
 from ...core import setup as SETUP
 from ...model.car import SETUP_KEYS
 from ...sim import session as S
@@ -461,6 +462,7 @@ class CarPage(Page):
         ok, msg = SETUP.run_simulator(self.gs, self.team, nt)
         self.app.toast(msg)
         if ok:
+            GUIDA.segna(self.gs, "simulatore")
             self.gs.push(msg, "tecnico")
             self.build()
 

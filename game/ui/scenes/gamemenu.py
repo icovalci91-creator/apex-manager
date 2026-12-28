@@ -10,6 +10,7 @@ from __future__ import annotations
 import pygame
 
 from ... import storage
+from ...core import difficolta as DIFF, guida as GUIDA
 from ...core.state import GameState
 from .. import pannello_audio
 from .. import theme as T
@@ -39,7 +40,11 @@ class GameMenuScene(Scene):
         w, h = self.app.screen.get_size()
         self.widgets = []
         cx = w // 2
-        y = 186
+        # su una finestra bassa le righe si stringono: l'ultimo pulsante e la
+        # sigla della versione finivano uno sull'altra
+        basso = h < 760
+        y = 178 if basso else 186
+        passo, alto = (45, 40) if basso else (52, 44)
         if self.modo == "principale":
             voci = [
                 ("Riprendi la partita", self.chiudi, "primary"),
@@ -48,22 +53,30 @@ class GameMenuScene(Scene):
                 ("Carica partita", lambda: self.vai("carica"), "normal"),
             ]
             for lab, azione, stile in voci:
-                self.widgets.append(Button((cx - 200, y, 400, 44), lab, azione, stile))
-                y += 52
-            y += 10
+                self.widgets.append(Button((cx - 200, y, 400, alto), lab, azione, stile))
+                y += passo
+            y += 6 if basso else 10
             if pannello_audio.aggiungi(self.widgets, cx - 200, y, 400, self.build):
                 y += 44
             y += 44 * pannello_audio.aggiungi_video(self.widgets, cx - 200, y, 400, self.app,
                                                     self.build)
+            self.widgets.append(Button((cx - 200, y, 196, 36),
+                                       f"Difficolta': {DIFF.nome(self.gs.difficolta)}",
+                                       self.cambia_difficolta, "normal"))
+            self.widgets.append(Button((cx + 4, y, 196, 36),
+                                       "Chiudi la guida" if GUIDA.attiva(self.gs)
+                                       else "Riapri la guida", self.cambia_guida, "normal"))
+            y += 44
             self.widgets.append(Toggle((cx - 200, y, 400, 34), "Editor di gioco",
                                        bool(getattr(self.app, "editor", False)),
                                        self.set_editor))
+            self.nota_editor_y = y
             y += 44
-            b = Button((cx - 200, y, 400, 44), "Apri l'editor", self.apri_editor,
+            b = Button((cx - 200, y, 400, alto), "Apri l'editor", self.apri_editor,
                        "normal" if getattr(self.app, "editor", False) else "ghost")
             b.enabled = bool(getattr(self.app, "editor", False))
             self.widgets.append(b)
-            y += 52
+            y += passo
             self.widgets.append(Button((cx - 200, y, 400, 40), "Torna alla schermata iniziale",
                                        self.al_menu_iniziale, "ghost"))
         elif self.modo == "salva":
@@ -112,6 +125,20 @@ class GameMenuScene(Scene):
         if self.modo == "salva":
             # un automatico non si sovrascrive a mano: si salva la carriera sua
             self.nome.value = storage.nome_carriera(str(item))
+        self.build()
+
+    def cambia_difficolta(self) -> None:
+        self.gs.difficolta = DIFF.prossimo(self.gs.difficolta)
+        self.app.toast(f"{DIFF.nome(self.gs.difficolta)}: {DIFF.spiega(self.gs.difficolta)}.")
+        self.build()
+
+    def cambia_guida(self) -> None:
+        if GUIDA.attiva(self.gs):
+            self.gs.guida["chiusa"] = True
+        elif self.gs.guida:
+            self.gs.guida["chiusa"] = False
+        else:
+            GUIDA.comincia(self.gs)
         self.build()
 
     def set_editor(self, valore: bool) -> None:
@@ -196,12 +223,13 @@ class GameMenuScene(Scene):
         # la sigla della copia in esecuzione: se non e' quella che ci si
         # aspetta, si sta guardando una versione vecchia
         from ... import version
-        T.text(surf, version.etichetta(), (w // 2, h - 30), 12, T.DIM_2, align="center")
+        T.text(surf, version.etichetta(), (w // 2, h - 22), 12, T.DIM_2, align="center")
         if self.modo == "principale":
             T.paragraph(surf, "L'editor permette di modificare qualunque valore della "
                               "partita: squadre, piloti, vetture, circuiti, regolamento e "
                               "costanti di taratura. Da usare sapendo che si sta barando.",
-                        (w // 2 - 200, h - 92), 12, T.DIM_2, 400)
+                        (w // 2 + 224, self.nota_editor_y), 12, T.DIM_2,
+                        min(330, w // 2 - 250))
         if self.modo == "carica" and not self.saves:
             T.text(surf, "Nessun salvataggio.", (w // 2, 260), 16, T.DIM, align="center")
         super().draw(surf)

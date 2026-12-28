@@ -6,6 +6,7 @@ import math
 import pygame
 
 from ... import config as C
+from ...core import guida as GUIDA
 from ...sim import analisi as AN
 from .. import grafica_gara as GG
 from .. import theme as T
@@ -18,6 +19,7 @@ LISTA_W = 200
 
 def apri_analisi(app) -> None:
     if app.gs is not None and app.gs.analisi:
+        GUIDA.segna(app.gs, "analisi")
         app.push(AnalisiScene(app, app.gs.analisi))
 
 

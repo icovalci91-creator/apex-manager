@@ -4,7 +4,7 @@ from __future__ import annotations
 import pygame
 
 from ... import storage
-from ...core import economy, season as SEASON
+from ...core import economy, guida as GUIDA, season as SEASON
 from .. import fx
 from .. import icons as I
 from .. import theme as T
@@ -227,7 +227,16 @@ class GameShell(Scene):
         editor_y = save_y - 44
         race_y = (editor_y if editor else save_y) - 14 - 56
         rail_y = TOPBAR_H + 14
-        rail_rect = (10, rail_y, NAV_W - 20, max(NAV_ROW_H, (race_y - 12) - rail_y))
+        # la guida sta fra le sezioni e il pulsante della gara, finche' serve
+        self.guida_btn = None
+        sotto = 12
+        if GUIDA.attiva(self.app.gs):
+            sotto = 44
+            self.guida_btn = Button((14, race_y - 40, NAV_W - 28, 32), "Guida",
+                                    self.apri_guida, "normal")
+            self.widgets.append(self.guida_btn)
+            self._conta_guida()
+        rail_rect = (10, rail_y, NAV_W - 20, max(NAV_ROW_H, (race_y - sotto) - rail_y))
         self.rail = ScrollList(rail_rect, row_h=NAV_ROW_H, draw_row=self._riga_nav,
                                on_select=self._scegli_nav)
         self.rail.items = SEZIONI
@@ -322,6 +331,17 @@ class GameShell(Scene):
         if self.rail is not None:
             self.rail.selected = SEZIONI.index(sezione_di(pid))
         self.pages[pid].refresh()
+        GUIDA.visita(self.app.gs, pid)
+        self._conta_guida()
+
+    def _conta_guida(self) -> None:
+        if self.guida_btn is not None:
+            fatti, tot = GUIDA.conta(self.app.gs)
+            self.guida_btn.label = f"Guida  {fatti}/{tot}"
+
+    def apri_guida(self) -> None:
+        from .guida import GuidaScene
+        self.app.push(GuidaScene(self.app, self))
 
     def goto_weekend(self) -> None:
         gs = self.app.gs
@@ -378,7 +398,10 @@ class GameShell(Scene):
             self.race_btn.label = "FINE STAGIONE"
         else:
             self.race_btn.label = f"{ev['sigla']}: {ev['flag']}"
+        if GUIDA.attiva(self.app.gs) != (self.guida_btn is not None):
+            self.build()                 # l'hanno chiusa o riaperta dal menu
         self.pages[self.page_id].refresh()
+        self._conta_guida()
 
     def handle(self, ev) -> None:
         self.pages[self.page_id].handle(ev)

@@ -19,7 +19,7 @@ import weakref
 from dataclasses import dataclass, field
 
 from .. import config as C
-from . import economy
+from . import difficolta, economy
 
 # Il livello delle monoposto non ha un tetto. Averlo a 100 significava che
 # prima o poi tutti ci arrivavano e la griglia si appiattiva contro un muro:
@@ -100,10 +100,11 @@ def yield_factor(gs, perf: float, team=None) -> float:
 
     Dove sta quel riferimento pero' lo decidono strumenti e persone: e' `muro`.
     """
+    livello = difficolta.resa(gs, team)
     over = (perf - cycle_base(gs) - muro(team)) / CYCLE_SPAN
     if over <= 0.0:
-        return 1.0 + min(0.35, -over * 0.45)
-    return 1.0 / (1.0 + over ** 2.2 * 1.8)
+        return livello * (1.0 + min(0.35, -over * 0.45))
+    return livello / (1.0 + over ** 2.2 * 1.8)
 
 
 # Il riferimento del ciclo non e' un paletto piantato: e' il livello attorno a
