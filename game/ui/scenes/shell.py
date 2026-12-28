@@ -351,6 +351,10 @@ class GameShell(Scene):
             self.app.push(OffseasonScene(self.app))
             return
         serie = evento["serie"]
+        if serie == "test":
+            from .collettive import CollettiveScene
+            self.app.push(CollettiveScene(self.app))
+            return
         if serie == "fe":
             from .eprix import EPrixScene
             self.app.push(EPrixScene(self.app, evento["pista"], evento["formato"]))

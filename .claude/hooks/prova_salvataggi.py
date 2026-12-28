@@ -301,6 +301,9 @@ def avanza(gs, note: list, gran_premi: int = 1, massimo: int = 12) -> list:
             FE.simula_gara(gs, gs.player)
         elif ev["serie"] == "wec":
             WEC.avanza(gs)
+        elif ev["serie"] == "test":
+            from game.sim import collettive
+            collettive.corri_sessione(gs)
         else:
             tr = ev["pista"]
             ws = S.WeekendState(track=tr, weather=Weather.generate(tr, gs.rng))

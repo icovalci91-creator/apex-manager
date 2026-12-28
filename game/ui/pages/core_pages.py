@@ -6,7 +6,7 @@ import pygame
 from ... import config as C
 from ...model import people as PEOPLE
 from ...core import (development, driving, economy, engineering, kits, nextcar,
-                      penalties, powertrain, rules, season as SEASON)
+                      penalties, powertrain, rules, season as SEASON, testing)
 from ...core import guida as GUIDA
 from ...core import setup as SETUP
 from ...model.car import SETUP_KEYS
@@ -79,11 +79,14 @@ class HQPage(Page):
         # prossima gara con tracciato
         left = pygame.Rect(r.x, r.y + 92, r.w * 0.33, r.h - 100)
         T.panel(surf, left, T.PANEL, radius=10, border=T.LINE)
+        prova = bool(ev) and ev["serie"] == "test"
         testa = f"PROSSIMA GARA - {ev['sigla']}" if ev else "PROSSIMA GARA"
+        if prova:
+            testa = "PRIMA DEL CAMPIONATO"
         T.text(surf, testa, (left.x + 16, left.y + 12), 12, T.DIM_2, bold=True)
         if ev and ev["pista"] is not None:
             nt = ev["pista"]
-            T.text(surf, nt.gp, (left.x + 16, left.y + 30), 18, T.TEXT, bold=True, maxw=left.w - 32)
+            T.text(surf, ev["titolo"], (left.x + 16, left.y + 30), 18, T.TEXT, bold=True, maxw=left.w - 32)
             trackdraw.draw_track(surf, nt, (left.x + 10, left.y + 58, left.w - 20, left.h * 0.42),
                                  width=7, colour=(58, 70, 92))
             y = left.y + 58 + left.h * 0.42 + 10
@@ -91,6 +94,12 @@ class HQPage(Page):
                     ("Lunghezza", f"{nt.length_km:.3f} km"), ("Giri", str(nt.laps)),
                     ("Curve", str(nt.corners)), ("Perdita ai box", f"{nt.pit_loss:.1f} s"),
                     ("Sprint", "si" if nt.sprint else "no")]
+            if prova:
+                # alle collettive non si contano i giri di gara
+                info = [("Quando", ev["periodo"].capitalize()), ("Sessione", ev["conta"]),
+                        ("Giornate", str(ev["giorni"])),
+                        ("Lunghezza", f"{nt.length_km:.3f} km"), ("Curve", str(nt.corners)),
+                        ("Chi ci va", "tutte le squadre")]
             # sulla finestra piu' bassa le dieci righe non ci stanno al passo
             # pieno: si stringono, invece di uscire dal riquadro
             stringi = min(1.0, (left.bottom - 5 - y) / (6 * 19 + 6 + 4 * 18))
@@ -876,7 +885,7 @@ class DevPage(Page):
             (f"{aperti} banchi occupati su 3", aperti >= 3),
             (f"{liberi} persone libere su {totali} nel reparto", liberi <= 0),
             (f"{resta:.0f} M$ nel tetto di spesa", resta < 12),
-            (f"{sp.get('testing_days', 3)} giornate di test collettivi, "
+            (f"{testing.giornate_collettive(gs)} giornate di test collettivi, "
              f"{max(0, int(sp.get('private_test_days', 8)) - int(team.test_days_used))} "
              f"private che restano", False),
         ]

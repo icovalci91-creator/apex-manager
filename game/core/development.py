@@ -1580,6 +1580,9 @@ def regulation_reset(gs, strength: float, era: dict | None = None) -> list:
     # non nasce mai al livello di una perfezionata per anni
     nuovo = vecchio + CYCLE_STEP * max(0.3, strength)
     gs.regulations["cycle_base"] = round(nuovo, 2)
+    # si chiama a fine stagione: il ciclo comincia l'anno dopo, ed e' l'anno
+    # in cui le prove collettive tornano lunghe
+    gs.regulations["cycle_from"] = gs.season + 1
 
     preps = [t.reg_prep for t in gs.teams.values()]
     best_prep = max(preps) or 1.0

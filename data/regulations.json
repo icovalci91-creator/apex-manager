@@ -117,16 +117,6 @@
    "budget_penalty_threshold_pct": 5,
    "private_test_days": 8,
    "pu_specs_per_season": 2,
-   "preseason_tests": [
-    {
-     "track": "barcelona",
-     "days": 3
-    },
-    {
-     "track": "bahrain",
-     "days": 3
-    }
-   ],
    "races": 24,
    "atr_baseline_wind_tunnel_runs": 320,
    "atr_baseline_cfd_items": 2000,
@@ -648,11 +638,11 @@
   },
   {
    "id": "more_testing",
-   "title": "Portare i test pre-stagionali a 6 giorni",
+   "title": "Due giornate in piu ai test pre-stagionali",
    "category": "sportivo",
    "desc": "Piu chilometri per correlare i dati e far crescere i giovani, a costo di piu spesa.",
    "effects": {
-    "testing_days": 3
+    "testing_days": 2
    },
    "appeal": {
     "big_budget": 0.8,

@@ -11,8 +11,8 @@ from ..widgets import Button, ScrollList, Slider, card
 
 
 # Le due note in fondo al pannello: servono a scriverle e, prima, a misurarle.
-NOTA_COLLETTIVE = ("Si gira con la macchina di quest'anno, l'unica volta in "
-                   "tutto l'anno: e' li' che si capisce com'e' fatta. Non "
+NOTA_COLLETTIVE = ("Ci vanno tutte le squadre, con la macchina di quest'anno: si fanno "
+                   "dal pulsante del prossimo evento, prima della gara d'apertura. Non "
                    "tolgono giornate di test privati.")
 NOTA_REGOLE = ("Il regolamento vieta di provare con la vettura dell'anno: "
                "si gira con monoposto di due stagioni fa. Serve ai piloti e "
@@ -71,17 +71,25 @@ class TestingPage(Page):
         q["mappa"] = y
         y += 150 + 10
         q["dopo"] = y
-        if self.gs.phase == "preseason":
-            blocco = 20
-            for ses in TT.preseason_sessions(self.gs):
-                blocco += len(T.wrap(f"{ses['track'].name}: {ses['days']} giorni, "
-                                     f"00.00 M$  gia' fatte", 12, larga)) * T.line_h(12)
-            blocco += 6 + 44 + len(T.wrap(NOTA_COLLETTIVE, 12, larga)) * T.line_h(12)
+        # le collettive non si comandano da qui: stanno in calendario, davanti
+        # alla prima gara. Finche' non si sono fatte se ne ricorda il programma
+        if TT.prossima_collettiva(self.gs) is not None:
+            blocco = 20 + T.line_h(12) * sum(
+                len(T.wrap(riga, 12, larga)) for riga in self._collettive())
+            blocco += 6 + len(T.wrap(NOTA_COLLETTIVE, 12, larga)) * T.line_h(12)
         else:
             blocco = len(T.wrap(NOTA_REGOLE, 12, larga)) * T.line_h(12)
         q["blocco"] = blocco
         q["alto"] = y + blocco + 14
         return q
+
+    def _collettive(self) -> list:
+        """Le sessioni di quest'anno, una riga l'una."""
+        gs, team = self.gs, self.team
+        return [f"{s['track'].name}, {s['periodo']}: {s['days']} giorni, "
+                f"{TT.preseason_cost(gs, team, s, i):.2f} M$"
+                + ("  gia' fatte" if TT.preseason_done(team, i) else "")
+                for i, s in enumerate(TT.preseason_sessions(gs))]
 
     def build(self) -> None:
         self.widgets = []
@@ -113,28 +121,7 @@ class TestingPage(Page):
         self.widgets.append(Button((right.x + 16, right.y + q["manda"], 250, 40),
                                    "Manda la squadra in pista", self.run, "primary"))
 
-        # prove collettive: ci sono solo prima che cominci il campionato
-        self.pre_buttons = []
-        if self.gs.phase == "preseason":
-            y = right.bottom - 150
-            for i, ses in enumerate(TT.preseason_sessions(self.gs)):
-                fatta = TT.preseason_done(self.team, i)
-                b = Button((right.x + 16 + i * ((right.w - 44) / 2 + 12), y,
-                            (right.w - 44) / 2, 36),
-                           ("Fatto: " if fatta else "Vai a ") + ses["track"].name,
-                           style="ghost" if fatta else "primary")
-                b.on_click = (lambda k=i: self.run_preseason(k))
-                b.enabled = not fatta
-                self.pre_buttons.append((b, ses, fatta))
-                self.widgets.append(b)
         self._fill()
-
-    def run_preseason(self, idx: int) -> None:
-        ok, msg = TT.run_preseason(self.gs, self.team, idx, self.programme)
-        self.app.toast(msg)
-        if ok:
-            self.gs.push(msg, "tecnico")
-        self.build()
 
     def _mark_prog(self) -> None:
         """L'attivo si stacca dagli altri: sul pannello scuro il tab spento sparisce."""
@@ -299,21 +286,13 @@ class TestingPage(Page):
         # Su una finestra alta scendono in fondo, alte quanto sono davvero
         py = max(right.y + (q["dopo"] if self.track else q["conto"]),
                  right.bottom - 14 - q["blocco"])
-        if gs.phase == "preseason" and getattr(self, "pre_buttons", None):
+        if TT.prossima_collettiva(gs) is not None:
             T.text(surf, "PROVE COLLETTIVE DI INIZIO STAGIONE", (right.x + 16, py),
                    12, T.GOLD, bold=True)
             yy = py + 20
-            for _b, ses, fatta in self.pre_buttons:
-                prezzo = TT.preseason_cost(gs, team, ses)
-                riga = (f"{ses['track'].name}: {ses['days']} giorni, {prezzo:.2f} M$"
-                        + ("  gia' fatte" if fatta else ""))
-                yy += T.paragraph(surf, riga, (right.x + 16, yy), 12, T.DIM,
-                                  right.w - 32)
-            yy += 6
-            for b, _ses, _f in self.pre_buttons:
-                b.rect.y = int(yy)
-            yy += 44
-            T.paragraph(surf, NOTA_COLLETTIVE, (right.x + 16, yy), 12, T.DIM_2,
+            for riga in self._collettive():
+                yy += T.paragraph(surf, riga, (right.x + 16, yy), 12, T.DIM, right.w - 32)
+            T.paragraph(surf, NOTA_COLLETTIVE, (right.x + 16, yy + 6), 12, T.DIM_2,
                         right.w - 32)
         else:
             T.paragraph(surf, NOTA_REGOLE, (right.x + 16, py), 12, T.DIM_2,

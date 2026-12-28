@@ -621,16 +621,36 @@ andare a Silverstone e' di 4,8 M$ l'anno.
 
 ### Le prove collettive
 
-Prima che cominci il campionato la Formula 1 organizza le prove collettive: **due sessioni
-di tre giorni**, tutte le squadre insieme sulla stessa pista, tradizionalmente **Barcellona
-e il Bahrein**. Li' si gira con la macchina dell'anno, che e' la sola occasione di tutta la
-stagione: da marzo in poi il regolamento lo vieta. Non tolgono giornate di test privati -
-sono due conti diversi - e non si saltano per mancanza di fondi, semmai si taglia altrove.
+Prima che cominci il campionato la Formula 1 organizza le prove collettive: tutte le squadre
+insieme sulla stessa pista, con la macchina dell'anno. **Non si saltano**: stanno in
+calendario davanti alla prima gara, il pulsante del prossimo evento porta li', e finche' non
+si sono fatte il campionato non parte. Non tolgono giornate di test privati, e chi e' a corto
+di soldi ci va lo stesso e taglia altrove.
 
-E' li' che si scopre la macchina nuova. Su una stagione intera, una Ferrari che ci va
-arriva al 66% di conoscenza della vettura e al 20% di correlazione, contro il 51% e lo zero
-di una che le salta - e sono 451 punti contro 289. Non e' un vantaggio: e' la base da cui
-partono tutti, e non andarci e' una ferita che ci si fa da soli.
+Quante sono dipende dall'anno, come nella realta':
+
+| Anno | Sessioni |
+|---|---|
+| Il primo di un ciclo tecnico (il 2026) | Barcellona a fine gennaio, Bahrain a meta' e a fine febbraio, tre giorni l'una |
+| Tutti gli altri | Bahrain a fine febbraio, quattro giorni |
+
+La Commissione puo' votare delle giornate in piu', che finiscono sull'ultima sessione.
+
+Sono organizzate come un fine settimana di gara, con la stessa vista in pista e lo stesso
+tabellone. Ogni giorno ha una **mattina** e un **pomeriggio** di quattro ore, ogni squadra ha
+**una macchina sola** e i due piloti se la passano. Per ogni mezza giornata si sceglie chi
+sale e cosa si fa:
+
+| Programma | Cosa lascia |
+|---|---|
+| Sensori | Tanta correlazione fra galleria e pista, pochi giri |
+| Chilometri | Conoscenza della vettura e pezzi rimessi a punto |
+| Assetto | Conoscenza della vettura e del circuito |
+| Giro secco | Fiducia ai piloti e un bel titolo, meno lavoro sulla macchina |
+
+La mezza giornata si guarda dal vivo, si simula, oppure si lascia fare tutto alla squadra. Una
+macchina nuova puo' rompersi e restare in garage per ore: chi gira meno impara meno. E i tempi
+non dicono chi e' il piu' forte, perche' ognuno mette dentro la benzina che vuole.
 
 Tutto questo sta dentro il tetto di spesa, quindi ogni prova e' sviluppo in meno. Si puo' girare anche fuori dal calendario:
 Tsukuba, Mugello, Paul Ricard, Portimao e gli altri candidati sono li' apposta.
@@ -670,7 +690,7 @@ Tornando su una voce si ritrova l'ultima scheda aperta.
 | Staff tecnico | Due viste, l'organigramma e il mercato, ognuna a tutta pagina. Un clic apre la scheda: attributi con il numero accanto alla barra, valore nel ruolo, confronto con chi quel posto ce l'ha adesso, probabilita' che accetti e l'offerta |
 | Organico reparti | Quante persone lavorano in aerodinamica, progettazione, powertrain, simulazione e affidabilita': si assume, si taglia, e si paga |
 | Infrastrutture | Dieci strutture da potenziare o costruire, budget capitale a parte dal cap, obsolescenza, confronto con gli avversari |
-| Test privati | Otto giornate l'anno (dieci con una pista di proprieta') piu' le prove collettive di inizio stagione: dove girare, con chi, per quale programma |
+| Test privati | Otto giornate l'anno (dieci con una pista di proprieta') (le prove collettive stanno in calendario): dove girare, con chi, per quale programma |
 | Finanze e sponsor | Bilancio per mese e per anno, trattative con gli sponsor |
 | Regolamento | Tre schede: **In vigore** (il libro delle regole con i numeri veri: motore, energia, componenti, telaio, aero, gomme, punti, soldi, scala ATR e le norme straordinarie che una Commissione ha votato), **Il ciclo che verrà** (a che punto è il tavolo, la bozza sul motore, la spinta verso l'elettrico, il nostro programma e le architetture a confronto con quanto siamo attrezzati per ognuna), **Commissione** (chi vota, cosa è già passato, cosa si vota adesso) |
 | Classifiche / Calendario / Storico | Mondiali, i tracciati con la scheda di ogni gran premio, cicli tecnici e albo d'oro |

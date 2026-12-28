@@ -516,9 +516,6 @@ def end_season(gs) -> dict:
         t.set_clock(gs.season, 1, 0)
     gs.round = 0
     gs.phase = "preseason"
-    # le prove collettive di inizio anno: ci vanno tutti, e le squadre del
-    # computer non stanno ad aspettare che qualcuno glielo dica
-    testing.ai_preseason(gs)
     gs.results = [r for r in gs.results if r.season >= gs.season - 3]
     return report
 
@@ -530,13 +527,13 @@ def end_season(gs) -> dict:
 # il giocatore ci ha aperto un programma. Se non ce l'ha, quei campionati
 # girano lo stesso in sottofondo (li chiude il conguaglio di fine stagione),
 # ma non sono il suo calendario, e non ha senso fargliene vedere ogni tappa.
-ORDINE_SERIE = {"f1": 0, "fe": 1, "wec": 2}
+ORDINE_SERIE = {"test": -1, "f1": 0, "fe": 1, "wec": 2}
 
 
 def prossimo_evento(gs) -> dict | None:
     """Il prossimo evento del calendario intrecciato, o None a stagione finita.
 
-    Ritorna {"serie": "f1"|"fe"|"wec", "mese": int, "pista": ...}: `pista` e'
+    Ritorna {"serie": "test"|"f1"|"fe"|"wec", "mese": int, "pista": ...}: `pista` e'
     l'oggetto Track per F1 ed E-Prix, il dizionario della tappa per
     l'endurance. A parita' di mese vince la Formula 1, poi la Formula E, poi
     l'Endurance: un ordine fisso, non arbitrario a ogni chiamata, perche' i
@@ -544,7 +541,14 @@ def prossimo_evento(gs) -> dict | None:
     """
     from . import formulae, wec
     candidati = []
-    if gs.phase != "offseason" and gs.round < len(gs.tracks):
+    prova = testing.prossima_collettiva(gs)
+    if prova is not None:
+        # le prove collettive stanno davanti al campionato: finche' ce n'e' una
+        # da fare la prima gara non e' in calendario
+        ses = testing.preseason_sessions(gs)[prova]
+        candidati.append({"serie": "test", "mese": ses["month"], "pista": ses["track"],
+                          "indice": prova, "sessione": ses})
+    elif gs.phase != "offseason" and gs.round < len(gs.tracks):
         pista = gs.tracks[gs.round]
         candidati.append({"serie": "f1", "mese": getattr(pista, "month", 6),
                           "pista": pista})
@@ -587,6 +591,12 @@ def evento_display(gs) -> dict | None:
         return None
     p = ev["pista"]
     mese = MESI[ev["mese"]] if 1 <= ev["mese"] <= 12 else ""
+    if ev["serie"] == "test":
+        return {"serie": "test", "sigla": "TEST", "titolo": "Prove collettive",
+                "sede": p.name, "flag": p.flag, "mese": ev["mese"], "mese_nome": mese,
+                "conta": f"{ev['indice'] + 1}/{len(testing.preseason_sessions(gs))}",
+                "pista": p, "tappa": None, "giorni": ev["sessione"]["days"],
+                "periodo": ev["sessione"]["periodo"]}
     if ev["serie"] == "wec":
         from . import wec
         st = wec.stato(gs)

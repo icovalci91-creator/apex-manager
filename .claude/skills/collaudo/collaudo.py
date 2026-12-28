@@ -423,7 +423,7 @@ class Collaudo:
         """Una stagione intera (o le prime `lampo` gare). False se si e' rotto qualcosa."""
         gs = self.gs
         anno = gs.season
-        gare, eventi = [], {"f1": 0, "fe": 0, "wec": 0}
+        gare, eventi = [], {"test": 0, "f1": 0, "fe": 0, "wec": 0}
         t0 = time.perf_counter()
         try:
             # un calendario che non avanza piu' girerebbe per sempre: ottanta
@@ -443,6 +443,9 @@ class Collaudo:
                              f"{g['pilota']} ({g['vince']}); ritiri {g['dnf']}, SC {g['sc']}, "
                              f"giro/rif {g['giro'] / g['rif'] if g['rif'] else 0.0:.3f}"
                              f"{'' if g['asciutta'] else ' (bagnata)'}")
+                elif ev["serie"] == "test":
+                    from game.sim import collettive
+                    collettive.corri_sessione(gs)
                 elif ev["serie"] == "fe":
                     self.FE.simula_gara(gs, gs.player)
                 else:

@@ -94,6 +94,7 @@ class GameState:
     difficolta: str = "normale"    # facile | normale | difficile (core.difficolta)
     guida: dict = field(default_factory=dict)      # la guida alla prima stagione (core.guida)
     analisi: dict | None = None    # l'ultima gara giro per giro (sim.analisi.da_gara)
+    test_inverno: dict = field(default_factory=dict)   # le prove collettive a meta' (sim.collettive)
     weekend: object = None         # il fine settimana aperto (sim.session.WeekendState)
     track_history: dict = field(default_factory=dict)   # albo d'oro per circuito
 
@@ -532,6 +533,7 @@ class GameState:
             # il fine settimana a meta': senza, ricaricando dopo la sprint la si
             # rigiocava da capo e i punti si sommavano
             "weekend": self.weekend.to_dict() if self.weekend is not None else None,
+            "test_inverno": self.test_inverno,
             "track_history": self.track_history,
             "race_distance": self.race_distance,
             "founding": getattr(self, "founding", None),
@@ -824,6 +826,7 @@ class GameState:
         # la guida non gli compare
         gs.difficolta = str(data.get("difficolta") or "normale")
         gs.guida = dict(data.get("guida") or {})
+        gs.test_inverno = dict(data.get("test_inverno") or {})
         if data.get("weekend"):
             from ..sim.session import WeekendState
             gs.weekend = WeekendState.from_dict(data["weekend"], gs)

@@ -244,6 +244,7 @@ def setup_bonus(team, track) -> float:
 def end_season(gs) -> list:
     """Azzera i giorni e fa scadere la correlazione: la vettura e' un'altra."""
     msgs = []
+    gs.test_inverno = {}
     for team in gs.teams.values():
         team.test_days_used = 0
         team.preseason_done = []
@@ -298,102 +299,86 @@ def ai_plan(gs) -> None:
         giorni = min(days_left(gs, team), gs.rng.randint(1, 2))
         run(gs, team, pista, giovani[0] if giovani else None, prog, giorni)
 
+
 # ================================================ i test collettivi di inizio anno
 # Prima che cominci il campionato la Formula 1 organizza le prove collettive:
-# due sessioni di tre o quattro giorni, tutte le squadre insieme sulla stessa
-# pista. Si va dove fa caldo e dove l'asfalto e' buono - Barcellona e il Bahrein
-# da sempre - e si gira con la macchina dell'anno, che e' la sola occasione di
-# tutta la stagione: da marzo in poi il regolamento lo vieta.
+# tutte le squadre insieme sulla stessa pista, qualche settimana prima della
+# prima gara, con la macchina dell'anno. Non sono una scelta: ci vanno tutti, e
+# il campionato non comincia finche' non si sono fatte.
 #
-# Non si portano via giornate di test privati: sono due conti diversi. E sono
-# l'unico momento in cui si scopre davvero la macchina nuova.
+# Quanti giorni lo decide l'anno. Nel 2026, con le regole nuove da capo, sono
+# state tre sessioni: Barcellona a porte chiuse a fine gennaio e due volte il
+# Bahrain a febbraio. Dall'anno dopo si torna a una sola, quattro giorni in
+# Bahrain alla fine di febbraio. Qui vale lo stesso: il programma lungo e'
+# quello del primo anno di un ciclo tecnico, il corto e' quello di tutti gli
+# altri.
+#
+# Le giornate le gioca sim.collettive, mezza alla volta. Qui stanno il
+# calendario e i conti, che servono anche a chi non le guarda.
 PRESEASON_COST = 0.55        # M$ al giorno: la squadra intera, per giorni interi
-COMPRENSIONE_GIORNO = 0.055  # quanto si capisce della macchina, per giornata
-CORRELAZIONE_PRE = 0.035     # e quanta correlazione si porta a casa
+TEST_LUNGO = ({"track": "barcelona", "days": 3, "month": 1, "periodo": "fine gennaio"},
+              {"track": "bahrain", "days": 3, "month": 2, "periodo": "meta' febbraio"},
+              {"track": "bahrain", "days": 3, "month": 2, "periodo": "fine febbraio"})
+TEST_CORTO = ({"track": "bahrain", "days": 4, "month": 2, "periodo": "fine febbraio"},)
+GIORNI_VOTATI = 3            # il valore di partenza di testing_days: sopra, si e' votato
+
+
+def anno_nuovo_ciclo(gs) -> bool:
+    """Se questa e' la prima stagione di un regolamento tecnico."""
+    return gs.season == int(gs.regulations.get("cycle_from") or 2026)
 
 
 def preseason_sessions(gs) -> list:
-    """Le sessioni collettive di quest'anno, con la pista e i giorni."""
+    """Le sessioni collettive di quest'anno: pista, giorni, mese e quando."""
+    sp = gs.regulations["sporting"]
+    lungo = anno_nuovo_ciclo(gs)
+    voci = [dict(v) for v in (TEST_LUNGO if lungo else TEST_CORTO)]
+    # le giornate che la Commissione ha votato in piu' (o in meno) finiscono
+    # sull'ultima sessione, che e' quella che si fa sempre
+    voci[-1]["days"] = max(1, voci[-1]["days"] + int(sp.get("testing_days", GIORNI_VOTATI))
+                           - GIORNI_VOTATI)
+    piste = list(gs.tracks) + list(gs.candidates)
     out = []
-    for voce in gs.regulations["sporting"].get("preseason_tests", []):
-        pista = next((t for t in list(gs.tracks) + list(gs.candidates)
-                      if t.id == voce.get("track")), None)
-        if pista is not None:
-            out.append({"track": pista, "days": int(voce.get("days", 3))})
+    for voce in voci:
+        # una pista uscita dai dati non cancella i test: si va altrove
+        pista = next((t for t in piste if t.id == voce["track"]), None) or piste[0]
+        out.append({"track": pista, "days": voce["days"], "month": voce["month"],
+                    "periodo": voce["periodo"]})
     return out
+
+
+def giornate_collettive(gs) -> int:
+    return sum(s["days"] for s in preseason_sessions(gs))
 
 
 def preseason_done(team, idx: int) -> bool:
     return idx in (team.preseason_done or [])
 
 
-def preseason_cost(gs, team, sessione) -> float:
+def prossima_collettiva(gs) -> int | None:
+    """L'indice della sessione da fare, o None quando il campionato puo' partire.
+
+    La fase della partita resta "preseason" anche a campionato cominciato,
+    quindi non basta guardare quella: conta che non si sia ancora corso niente.
+    """
+    if gs.phase != "preseason" or gs.round > 0 or gs.weekend is not None:
+        return None
+    if any(r.season == gs.season for r in gs.results):
+        return None
+    for i in range(len(preseason_sessions(gs))):
+        if not preseason_done(gs.player, i):
+            return i
+    return None
+
+
+def preseason_cost(gs, team, sessione, idx: int = 0) -> float:
     """Costa la trasferta e il materiale, come una prova qualunque.
 
-    Il noleggio no: la pista la paga il campionato, che le organizza.
+    Il noleggio no: la pista la paga il campionato, che le organizza. E chi e'
+    gia' sul posto dalla sessione prima il viaggio lungo non lo ripaga.
     """
     giorni = sessione["days"]
-    lontano = 0.0 if _vicino(team, sessione["track"]) else TRASFERTA_LONTANO
+    prima = preseason_sessions(gs)[idx - 1] if idx > 0 else None
+    sul_posto = prima is not None and prima["track"] is sessione["track"]
+    lontano = 0.0 if sul_posto or _vicino(team, sessione["track"]) else TRASFERTA_LONTANO
     return round((PRESEASON_COST + TRASFERTA + lontano) * giorni, 2)
-
-
-def run_preseason(gs, team, idx: int, programme: str = "correlazione",
-                  forzato: bool = False) -> tuple:
-    """Manda la squadra alle prove collettive. Ritorna (riuscito, messaggio).
-
-    `forzato` salta il controllo di cassa: alle collettive non si rinuncia
-    perche' mancano tre milioni, si taglia da un'altra parte. E' il motivo per
-    cui in Formula 1 ci sono sempre tutti.
-    """
-    sessioni = preseason_sessions(gs)
-    if idx >= len(sessioni):
-        return False, "Questa sessione non esiste."
-    if preseason_done(team, idx):
-        return False, "Ci siamo gia' stati."
-    if gs.phase != "preseason":
-        return False, "Le prove collettive si fanno prima che cominci il campionato."
-    ses = sessioni[idx]
-    prezzo = preseason_cost(gs, team, ses)
-    if not forzato:
-        ok, why = economy.can_afford(team, prezzo, gs)
-        if not ok:
-            return False, why
-    team.add_expense(f"Prove collettive a {ses['track'].name}", prezzo, in_cap=True,
-                     category="sviluppo")
-    if team.preseason_done is None:
-        team.preseason_done = []
-    team.preseason_done.append(idx)
-
-    giorni = ses["days"]
-    qualita = 0.55 + 0.45 * (team.setup_strength / 100.0)
-    # e' la macchina di quest'anno: qui si capisce com'e' fatta
-    team.car_understanding = min(1.0, team.car_understanding
-                                 + COMPRENSIONE_GIORNO * giorni * qualita)
-    team.correlation = min(CORRELAZIONE_MAX,
-                           team.correlation + CORRELAZIONE_PRE * giorni * qualita)
-    if team.setup_knowledge is None:
-        team.setup_knowledge = {}
-    prima = team.setup_knowledge.get(ses["track"].id, 0.0)
-    team.setup_knowledge[ses["track"].id] = min(1.0, prima + 0.18 * giorni)
-    if programme == "affidabilita":
-        for p in team.car.parts.values():
-            p.condition = min(100.0, p.condition + USURA_RECUPERO * giorni * 0.6)
-    elif programme == "giovani":
-        giovani = [gs.drivers[d] for d in team.drivers
-                   if d in gs.drivers and gs.drivers[d].age <= 23]
-        for d in giovani:
-            _cresci(gs, d, giorni)
-    return True, (f"{giorni} giorni di prove collettive a {ses['track'].name} per "
-                  f"{prezzo:.2f} M$: conoscenza della vettura al "
-                  f"{team.car_understanding*100:.0f}%, correlazione al "
-                  f"{team.correlation*100:.0f}%.")
-
-
-def ai_preseason(gs) -> None:
-    """Alle prove collettive ci vanno tutti: e' l'unica occasione dell'anno."""
-    for team in gs.teams.values():
-        if team.is_player:
-            continue
-        for i, _ses in enumerate(preseason_sessions(gs)):
-            if not preseason_done(team, i):
-                run_preseason(gs, team, i, "correlazione", forzato=True)

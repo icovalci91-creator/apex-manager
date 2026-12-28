@@ -203,6 +203,9 @@ class Gioco:
                 self.fe.simula_gara(gs, gs.player)
             elif serie == "wec":
                 self.wec.avanza(gs)
+            elif serie == "test":
+                from game.sim import collettive
+                collettive.corri_sessione(gs)
             else:
                 raise Impossibile(f"la sonda non sa correre un evento della serie "
                                   f"'{serie}': va aggiornata (Gioco.gioca)")

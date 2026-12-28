@@ -5,7 +5,7 @@ import pygame
 
 from ... import config as C
 from ...core import (architetture, calendar as CAL, economy, engineering,
-                     facilities, powertrain, rules)
+                     facilities, powertrain, rules, testing)
 from .. import theme as T
 from .. import bandiere, trackdraw
 from ..scenes.shell import Page
@@ -350,7 +350,7 @@ class RulesPage(Page):
             ("Sprint in calendario", str(sp.get("sprint_events", 0))),
             ("Mescole obbligatorie", str(sp.get("mandatory_compounds", 2))),
             ("Soste obbligatorie", str(sp.get("mandatory_stops", 0) or "nessuna")),
-            ("Giornate di test", str(sp.get("testing_days", 3))),
+            ("Test collettivi", f"{testing.giornate_collettive(gs)} giornate"),
             ("FP1 ai debuttanti", f"{sp.get('rookie_fp1_sessions', 0)} a squadra"),
             ("Budget cap", f"{reg.get('cost_cap_musd', 215):.0f} M$"
                            + (f" (+{reg['cost_cap_extra_race_musd']:.1f} a gara oltre 24)"

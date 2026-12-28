@@ -221,8 +221,9 @@ class LapSession:
             ws.weather = ws.weather.drift(self.track, gs.rng)
         self.weather = ws.weather
         self.cond = pace.of_weekend(ws, "prove" if kind == "prove" else "quali")
-        self.ents = build_entrants(gs, self.track, self.cond, quali=(kind != "prove"))
-        self.fasi = SEGMENTI[kind if kind in SEGMENTI else "gp"]
+        self.ents = self._schiera(build_entrants(gs, self.track, self.cond,
+                                                 quali=(kind != "prove")))
+        self.fasi = self._turni(kind)
         self.piste = {e.driver_id: InPista(e=e) for e in self.ents}
         self.vivi = list(self.ents)
         self.phase = 0
@@ -249,6 +250,14 @@ class LapSession:
         self.lanci_max = LANCI_MAX[chiave]
         self._pista_ora: list = []
         self._apri_fase()
+
+    # chi scende in pista e per quanto: le prove collettive (sim.collettive)
+    # sono lo stesso turno con una macchina sola a squadra e quattro ore davanti
+    def _schiera(self, entranti: list) -> list:
+        return entranti
+
+    def _turni(self, kind: str) -> tuple:
+        return SEGMENTI[kind if kind in SEGMENTI else "gp"]
 
     # ------------------------------------------------------------- anagrafica
     @property

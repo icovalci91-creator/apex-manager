@@ -1915,9 +1915,7 @@ class WeekendScene(Mappa3D, Scene):
     def _turno_header(self, surf, w: int) -> None:
         t = self.turno
         pygame.draw.rect(surf, T.PANEL_2, (0, 0, w, 58))
-        titolo = t.nome_fase
-        if t.kind == "prove":
-            titolo = f"PROVE LIBERE {self.ws.practice_done + 1}/{S.practice_sessions(self.track)}"
+        titolo = self._titolo_turno()
         larga = bandiere.disegna(surf, self.track.flag, (24, 14), 13)
         x0 = 24 + (larga + 10 if larga else 0)
         T.text(surf, f"{self.track.name.upper()}  -  {titolo}", (x0, 10), 20, T.TEXT,
@@ -1939,6 +1937,11 @@ class WeekendScene(Mappa3D, Scene):
                     / (PACE.PISTA_GOMMATA - PACE.PISTA_VERDE))
         T.text(surf, f"PISTA GOMMATA AL {gomma * 100:.0f}%", (w - 24, 20), 11,
                T.stat_colour(gomma * 100, 25, 70), bold=True, align="right")
+
+    def _titolo_turno(self) -> str:
+        if self.turno.kind == "prove":
+            return f"PROVE LIBERE {self.ws.practice_done + 1}/{S.practice_sessions(self.track)}"
+        return self.turno.nome_fase
 
     def _turno_rect(self, w: int, h: int):
         tower_w = max(336, min(460, int(w * 0.30)))
