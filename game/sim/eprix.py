@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 
 from .. import diario
 from ..core import formulae as FE
+from . import analisi as AN
 from . import manovre as MV
 from . import muretto as MU
 from .weekend import Weather, follow_gap
@@ -244,6 +245,7 @@ class EPrix:
         self.events: list = []
         self.radio: list = []
         self.classification: list = []
+        self.registro = AN.Registro()
         self.finished = False
         self.ultimo_giro = False       # chi e' in testa sta facendo l'ultimo
         # a tempo scaduto si sa a che giro cade la bandiera: quello in corso del
@@ -613,6 +615,7 @@ class EPrix:
         e.boost_fatto = True
         e.boost_chiesto = False
         e.stops += 1
+        self.registro.sosta(e)
         self.log(f"{e.name}: Pit Boost, +{self.boost_kwh:.1f} kWh", "pit")
         self.radio_say(e, f"Boost fatto: {e.carica() * 100:.0f} per cento in cassa.",
                        "muretto")
@@ -722,6 +725,7 @@ class EPrix:
         e.scarto_giro = None
         if e.position == 1:
             e.laps_led += 1
+        self.registro.giro(e, taglio, e.position == 1 and self.safety_car > 0)
         if self.giri_totali is not None:
             if e.lap >= self.giri_totali or (self.bandiera_t is not None
                                              and taglio >= self.bandiera_t):

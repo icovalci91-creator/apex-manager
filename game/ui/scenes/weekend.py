@@ -13,12 +13,14 @@ from ...sim import hotlap as HOT
 from ...sim.weekend import Weather
 from ...sim import pace as PACE
 from ...sim import benzina
+from ...sim import analisi as AN
 from ...sim import muretto as MU
 from .. import grafica_gara as GG
 from .. import theme as T
 from .. import bandiere, fx, trackdraw
 from ..app import Scene
 from ..mappa3d import Mappa3D
+from .analisi import apri_analisi
 from ..widgets import Button
 
 SPEEDS = [0, 1, 4, 12, 40]
@@ -125,6 +127,7 @@ class WeekendScene(Mappa3D, Scene):
                                        self.to_quali, "primary"))
             self.widgets.append(Button((x - bw - 16, y, bw, bh), "Assetto e vettura",
                                        self.open_setup, "ghost"))
+            self._bottone_analisi((x - 2 * (bw + 16), y, bw, bh), "Analisi della sprint")
         elif self.stage == "qualifica":
             self.widgets.append(Button((x, y, bw, bh), "Disputa la qualifica",
                                        self.do_quali, "primary"))
@@ -134,6 +137,7 @@ class WeekendScene(Mappa3D, Scene):
         elif self.stage == "fine":
             self.widgets.append(Button((x, y, bw, bh), "Torna al quartier generale",
                                        self.finish, "primary"))
+            self._bottone_analisi((x - bw - 16, y, bw, bh), "Analisi della gara")
         self.widgets.append(Button((40, h - 96, 180, 40), "Abbandona", self.app.pop, "ghost"))
 
     # ------------------------------------------------------------- gomme
@@ -163,6 +167,10 @@ class WeekendScene(Mappa3D, Scene):
                                        "Vai alle prove libere", self.to_practice,
                                        "primary"))
         self.widgets.append(Button((40, h - 96, 180, 40), "Abbandona", self.app.pop, "ghost"))
+
+    def _bottone_analisi(self, rect, scritta: str) -> None:
+        if self.gs.analisi:
+            self.widgets.append(Button(rect, scritta, lambda: apri_analisi(self.app), "normal"))
 
     def _bump(self, mescola: str, verso: int) -> None:
         n = self.tyre_pick.get(mescola, 0) + verso
@@ -814,6 +822,7 @@ class WeekendScene(Mappa3D, Scene):
             seme=self.gs.round)
         self.gs.push(f"{dove}: vince {win.name} ({self.gs.teams[win.team_id].short}).", "gara")
         self.result_rows = self.sim.result_order()
+        self.gs.analisi = AN.da_gara(self.gs, self.sim, dove)
         if kind == "sprint":
             self.sprint_pending = False
             self.ws.sprint_done = True

@@ -474,15 +474,19 @@ CONTRASTO_MIN = 3.2
 def set_squadra(colour) -> None:
     """Registra il colore della scuderia del giocatore."""
     c = tuple(colour[:3])
-    _SQUADRA[0] = c
+    _SQUADRA[0], _SQUADRA[1] = c, leggibile(c)
+
+
+def leggibile(c) -> tuple:
+    """Un colore di squadra che si vede su fondo scuro."""
     # lo si alza solo se serve davvero, e quel tanto che basta: schiarire un
     # colore che si legge gia' vuol dire buttare via l'identita' della squadra
-    vivo = c
+    vivo = tuple(c[:3])
     for _ in range(12):
         if contrasto(vivo, BG) >= CONTRASTO_MIN:
             break
         vivo = _schiarisci(vivo, 0.12)
-    _SQUADRA[1] = vivo
+    return vivo
 
 
 def squadra() -> tuple:

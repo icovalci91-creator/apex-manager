@@ -1059,6 +1059,12 @@ def _mmss(sec: float) -> str:
 class HistoryPage(Page):
     def build(self) -> None:
         self.widgets = []
+        r = self.rect
+        if self.gs.analisi:
+            from ..scenes.analisi import apri_analisi
+            self.widgets.append(Button((r.x + r.w * 0.57 + 16, r.bottom - 50,
+                                        r.w * 0.43 - 36, 36), "Analisi dell'ultima gara",
+                                       lambda: apri_analisi(self.app), "normal"))
 
     def refresh(self) -> None:
         self.build()

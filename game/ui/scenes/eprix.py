@@ -21,6 +21,7 @@ import pygame
 
 from ...core import formulae as FE
 from ...sim import eprix as EP
+from ...sim import analisi as AN
 from ...sim import muretto as MU
 from ...sim.weekend import Weather
 from .. import grafica_gara as GG
@@ -28,6 +29,7 @@ from .. import theme as T
 from .. import bandiere, fx, trackdraw
 from ..app import Scene
 from ..mappa3d import Mappa3D
+from .analisi import apri_analisi
 from ..widgets import Button
 
 SPEEDS = [0, 1, 4, 12, 40]
@@ -97,8 +99,10 @@ class EPrixScene(Mappa3D, Scene):
                                        "ghost"))
 
     def _build_fine(self, w: int, h: int) -> None:
-        self.widgets.append(Button((w // 2 - 90, h - 74, 180, 40), "Chiudi",
+        self.widgets.append(Button((w // 2 + 8, h - 74, 200, 40), "Chiudi",
                                    self.esci, "primary"))
+        self.widgets.append(Button((w // 2 - 208, h - 74, 200, 40), "Analisi della gara",
+                                   lambda: apri_analisi(self.app), "normal"))
 
     def _build_gara(self, w: int, h: int) -> None:
         sim = self.sim
@@ -515,6 +519,7 @@ class EPrixScene(Mappa3D, Scene):
         veloce = next((e.driver_id for e in ordine if e.code == sim.best_lap_by), "")
         FE.registra(self.gs, [e.driver_id for e in ordine], pole=pole,
                     veloce=veloce, team=self.gs.player)
+        self.gs.analisi = AN.da_gara(self.gs, sim, self.track.gp)
         st = FE.stato(self.gs, self.gs.player)
         if st["storia"]:
             st["storia"][-1]["corsa"] = True

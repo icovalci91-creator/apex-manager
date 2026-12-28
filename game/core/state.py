@@ -91,6 +91,7 @@ class GameState:
     race_distance: float = 1.0     # durata delle gare rispetto alla realta'
     editor_used: bool = False      # la partita e' stata toccata con l'editor
     nome_partita: str = ""         # il nome con cui si salva questa carriera
+    analisi: dict | None = None    # l'ultima gara giro per giro (sim.analisi.da_gara)
     weekend: object = None         # il fine settimana aperto (sim.session.WeekendState)
     track_history: dict = field(default_factory=dict)   # albo d'oro per circuito
 
@@ -524,6 +525,7 @@ class GameState:
             "rng": _rng_salvato(self.rng),
             "editor_used": bool(getattr(self, "editor_used", False)),
             "nome_partita": self.nome_partita,
+            "analisi": self.analisi,
             # il fine settimana a meta': senza, ricaricando dopo la sprint la si
             # rigiocava da capo e i punti si sommavano
             "weekend": self.weekend.to_dict() if self.weekend is not None else None,
@@ -814,6 +816,7 @@ class GameState:
 
         gs.sync_engines()
         gs._sync_to_regulations(base_sprints)
+        gs.analisi = data.get("analisi") or None
         if data.get("weekend"):
             from ..sim.session import WeekendState
             gs.weekend = WeekendState.from_dict(data["weekend"], gs)

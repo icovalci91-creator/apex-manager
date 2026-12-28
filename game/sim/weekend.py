@@ -13,6 +13,7 @@ from .. import config as C
 
 from ..core.penalties import INFRAZIONI as PENALTY_RULES
 from . import energia as EN
+from . import analisi as AN
 from . import freni as FR
 from . import benzina as BZ
 from . import gomme as GO
@@ -633,6 +634,7 @@ class RaceSim:
         self.events: list = []
         self.finished = False
         self.classification: list = []
+        self.registro = AN.Registro()      # per l'analisi del dopo gara
         # quando il primo ha tagliato il traguardo: da li' chi passa ha finito
         self.bandiera_t: float | None = None
         from . import pace
@@ -1140,6 +1142,8 @@ class RaceSim:
         self._parla(e, giro, record)
         if e.position == 1:
             e.laps_led += 1
+        self.registro.giro(e, e.total_time - oltre,
+                           e.position == 1 and self.safety_car > 0)
         self.leader_lap = max(self.leader_lap, min(e.lap, self.laps))
 
         # rottura meccanica
@@ -1840,6 +1844,7 @@ class RaceSim:
         e.tyre_life = self._tyre_life(e, target)
         e.gomma_t = GO.dai_box(self, target)
         e.stops += 1
+        self.registro.sosta(e)
         # e se il regolamento permette di rifornire, alla sosta si rimette
         # dentro anche la benzina per il pezzo di gara che viene: il tempo lo
         # decide quanta ne entra, ed e' per questo che con il rifornimento le
