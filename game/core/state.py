@@ -636,7 +636,7 @@ class GameState:
                                   for k, p in t.car.parts.items()},
                     "setup": t.car.setup, "setups": t.setups or {},
                     "auto_dev": t.auto_dev, "auto_setup": t.auto_setup,
-                    "vivaio_auto": t.vivaio_auto,
+                    "vivaio_auto": t.vivaio_auto, "contratti_auto": t.contratti_auto,
                     "part_delta": t.part_delta or {},
                     "last_spec": t.last_spec or {},
                     "kits": [asdict(k) for k in (t.kits or [])],
@@ -786,6 +786,7 @@ class GameState:
             t.auto_dev = bool(td.get("auto_dev", False))
             t.auto_setup = bool(td.get("auto_setup", True))
             t.vivaio_auto = bool(td.get("vivaio_auto", True))
+            t.contratti_auto = bool(td.get("contratti_auto", True))
             # il programma di Formula E: e' un campionato a parte e si porta
             # dietro il suo stato, dagli ingegneri ai titoli vinti
             t.fe_nome = td.get("fe_nome", "")

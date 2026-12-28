@@ -469,7 +469,13 @@ class EPrixScene(Mappa3D, Scene):
         if self.sim.finished:
             self._fine()
         else:
-            self.build()
+            # i pulsanti dicono cose che cambiano mentre si corre (l'energia, i
+            # giri d'Attack), ma non sessanta volte al secondo: rifarli a ogni
+            # fotogramma costava, e un clic lungo perdeva il suo pulsante
+            self._rifai = getattr(self, "_rifai", 0.0) + dt
+            if self._rifai >= 0.25:
+                self._rifai = 0.0
+                self.build()
 
     def _fine(self) -> None:
         """La gara e' finita: il risultato entra nel campionato.

@@ -21,6 +21,7 @@ import threading
 
 import pygame
 
+from .. import diario
 from .. import config as C
 
 WEB = sys.platform == "emscripten"
@@ -95,8 +96,10 @@ def _carica() -> None:
         for k in IMPOSTAZIONI:
             if k in dati:
                 IMPOSTAZIONI[k] = type(IMPOSTAZIONI[k])(dati[k])
+    except FileNotFoundError:
+        pass                     # la prima volta non c'e' ancora
     except Exception:
-        pass
+        diario.guaio("audio: impostazioni")
 
 
 def salva() -> None:
@@ -105,7 +108,7 @@ def salva() -> None:
         with open(_file(), "w", encoding="utf-8") as f:
             json.dump(IMPOSTAZIONI, f)
     except Exception:
-        pass
+        diario.guaio("audio: impostazioni non salvate")
 
 
 def imposta(**valori) -> None:

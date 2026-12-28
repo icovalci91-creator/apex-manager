@@ -80,6 +80,11 @@ ORDINE_ATTESA = 240.0     # e dopo uno scambio non ci si ripensa per un pezzo
 # pero' e' anche peggio, perche' si girano due giri con le intermedie
 # sull'asciutto: per questo la finestra e' stretta e serve un muretto che ci
 # creda davvero.
+# Chi non usa le mescole diverse che il regolamento impone. In pista e' la
+# squalifica; qui sono trenta secondi per ognuna che manca, che costano piu' di
+# una sosta: restare fuori non deve mai convenire, ma dimenticarsene non deve
+# nemmeno cancellare una domenica intera.
+PENALITA_MESCOLA = 30.0
 METEO_FINESTRA = 2        # entro quanti giri dall'acqua ci si muove
 METEO_SOGLIA = 0.22       # e quanto forte deve essere data, per rischiare
 COPERTURA_S = 2.0         # entro quanti secondi la sosta di chi insegue e' una minaccia
@@ -203,6 +208,7 @@ DRY_TANK_PENALTY = 8.0    # secondi al giro quando il serbatoio e' vuoto
 # macchine, come succede davvero. Le monoposto moderne si rompono poco: quello
 # che ferma le gare sono i contatti.
 RISCHIO_ROTTURA = 0.0088
+KM_GIRO_MEDIO = 5.09       # il giro medio del calendario, su cui e' tarato
 
 # A che distanza si riesce a stare dietro. Piu' vicino di cosi' non si sta:
 # l'aria della macchina davanti toglie carico all'anteriore e la macchina non
@@ -569,6 +575,8 @@ class Entrant:
     penalties_given: list = field(default_factory=list)   # infrazioni contestate
     under_review: float = 0.0        # secondi di attesa prima della decisione
     review_kind: str = ""
+    scarto_giro: float | None = None  # quanto questo giro viene diverso dal solito
+    avviso_mescole: int = 0          # quante ne mancavano all'ultimo avviso
     track_warnings: int = 0
 
     def lap_fraction(self, track_len: float) -> float:
@@ -685,6 +693,11 @@ class RaceSim:
         # una macchina senza motore termico non ha benzina da gestire: il
         # serbatoio, il consumo e tutto quello che ci gira attorno spariscono
         self.senza_benzina = self.serbatoio <= 0.1
+        # quante mescole diverse vuole il regolamento in gara. Nella sprint non
+        # c'e' obbligo, e in una gara accorciata a meno di meta' nemmeno: li'
+        # una sosta peserebbe il triplo
+        self.mescole_obbligo = (int(reg.get("sporting", {}).get("mandatory_compounds", 2) or 0)
+                                if kind == "gp" and self.distance >= 0.5 else 0)
         # in griglia le gomme sono quelle che escono dalle coperte, e senza
         # coperte sono quelle dell'asfalto: il primo giro non e' un giro
         for e in entrants:
@@ -824,10 +837,15 @@ class RaceSim:
                     100.0 - e.wet_skill) / 40.0)
         if self.safety_car > 0:
             t *= 1.42 if not self.vsc else 1.30
-        var = self.rng.gauss(0.0, 0.09 + (100.0 - e.consistency) * 0.006
-                             + self.wind_noise)
+        # quanto il giro di adesso viene meglio o peggio del solito. Si tira una
+        # volta a giro e non a ogni passo di calcolo: sommandone centinaia si
+        # annullavano, e fra un pilota regolare e uno che non lo e' restavano
+        # pochi millesimi - meno ancora guardando la gara a velocita' normale
+        if e.scarto_giro is None:
+            e.scarto_giro = self.rng.gauss(
+                0.0, 0.09 + (100.0 - e.consistency) * 0.006 + self.wind_noise)
         e.clean_lap = clean
-        return max(20.0, t + var)
+        return max(20.0, t + e.scarto_giro)
 
     # ----------------------------------------------------------------- passo
     def update(self, dt: float) -> None:
@@ -1099,6 +1117,7 @@ class RaceSim:
         # secondo gia' corso nel giro nuovo si scala da questo
         oltre = (e.dist - e.lap * self.track_len) * lt / self.track_len
         giro = e.total_time - e.lap_t0 - oltre
+        e.scarto_giro = None          # e il giro nuovo e' un altro giro
         e.tentativi_giro = 0          # il conto dei tentativi riparte a ogni giro
         if e.sector_done >= 2 and giro > 1.0:
             e.live_sectors[2] = max(0.1, giro - e.live_sectors[0] - e.live_sectors[1])
@@ -1124,7 +1143,10 @@ class RaceSim:
         self.leader_lap = max(self.leader_lap, min(e.lap, self.laps))
 
         # rottura meccanica
-        risk = (1.0 - e.reliability) * RISCHIO_ROTTURA * (1.0 + e.damage / 70.0)
+        # a rompersi sono i chilometri, non i giri: contando i giri Monaco, che
+        # ne ha settantotto corti, fermava quasi il doppio di macchine di Spa
+        risk = ((1.0 - e.reliability) * RISCHIO_ROTTURA * (1.0 + e.damage / 70.0)
+                * self.track.length_km / KM_GIRO_MEDIO)
         # e quanto il regolamento in vigore mette sotto sforzo la meccanica:
         # una stagione di componenti contati non e' una con i ricambi liberi
         risk *= 1.0 + float(self.gs.regulations.get("reliability_risk", 0.0) or 0.0)
@@ -1177,6 +1199,7 @@ class RaceSim:
             e.finished_time = taglio
             if self.bandiera_t is None:
                 self.bandiera_t = taglio
+            self._controlla_mescole(e)
             if e.penalty_pending > 0:
                 # non c'e' stata piu' una sosta: i secondi si aggiungono all'arrivo
                 e.finished_time += e.penalty_pending
@@ -1769,6 +1792,8 @@ class RaceSim:
                 target = "inter"
             elif self.bagnato < 0.08 and e.tyre == "inter" and e.lap < self.laps - 3:
                 target = self._pick_compound(e)
+        if target is None and not bagnato:
+            target = self._sosta_obbligo(e)
         if target is None or (target == e.tyre and not stessa_vale):
             return
         self._fai_sosta(e, target)
@@ -1832,6 +1857,50 @@ class RaceSim:
                        "muretto")
         self._radio_cd[e.driver_id] = e.lap + 2
 
+    def mescole_mancanti(self, e: Entrant) -> int:
+        """Quante mescole diverse deve ancora montare per essere in regola.
+
+        Chi ha montato una gomma da bagnato e' a posto: e' cosi' che il
+        regolamento scioglie l'obbligo quando piove.
+        """
+        if self.mescole_obbligo <= 1 or e.used_compounds & {"inter", "wet"}:
+            return 0
+        return max(0, self.mescole_obbligo - len(e.used_compounds))
+
+    def _sosta_obbligo(self, e: Entrant) -> str | None:
+        """La sosta che manca per essere in regola, quando non si puo' piu' aspettare.
+
+        Il muretto non se ne dimentica: ci arriva con qualche giro d'anticipo,
+        uno per ogni sosta ancora dovuta. Se il piano l'ha bloccato il
+        giocatore glielo si dice alla radio, ma la scelta resta sua.
+        """
+        manca = self.mescole_mancanti(e)
+        # le mescole che il piano montera' comunque
+        previste = {c for _g, c in e.plan} - e.used_compounds
+        if manca <= 0 or len(previste) >= manca:
+            return None
+        resta = self.laps - e.lap
+        if resta > 4 + 7 * (manca - 1):
+            return None
+        if e.piano_bloccato and not e.delegato:
+            if e.avviso_mescole != manca:
+                e.avviso_mescole = manca
+                self.radio_say(e, "Ci manca una mescola: se non ci fermiamo sono "
+                                  f"{PENALITA_MESCOLA:.0f} secondi.", "muretto")
+            return None
+        return self._pick_compound(e)
+
+    def _controlla_mescole(self, e: Entrant) -> None:
+        """Al traguardo: chi non ha usato le mescole che doveva paga."""
+        manca = self.mescole_mancanti(e)
+        if manca <= 0:
+            return
+        secondi = PENALITA_MESCOLA * manca
+        e.penalty_pending += secondi
+        e.penalty_total += secondi
+        self.log(f"PENALITA': {secondi:.0f} secondi a {e.name} - "
+                 f"non ha usato {self.mescole_obbligo} mescole diverse", "pen")
+
     def _pick_compound(self, e: Entrant) -> str:
         remaining = self.laps - e.lap
         if self.weather.wet > 0.45:
@@ -1844,6 +1913,9 @@ class RaceSim:
             voluta = ("medium", "hard", "soft")
         else:
             voluta = ("hard", "medium", "soft")
+        if self.mescole_mancanti(e) > len({c for _g, c in e.plan} - e.used_compounds):
+            # manca ancora una mescola e il piano non la prevede: si monta quella
+            voluta = tuple(sorted(voluta, key=lambda m: m in e.used_compounds))
         if not e.stock:
             return voluta[0]
         for m in voluta:

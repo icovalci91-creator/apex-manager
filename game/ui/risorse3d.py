@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pygame
 
+from .. import diario
 from .. import config as C
 
 # L'ordine degli strati nelle tele dei materiali: lo stesso che usa il pittore
@@ -97,7 +98,7 @@ def dati_materiali(lato: int) -> dict | None:
             if m in metri and misura:
                 metri[m] = max(0.5, float(misura[0]) / 1000.0)
     except Exception:
-        pass
+        diario.guaio("risorse3d: elenco dei materiali")
     return {"colore": b"".join(colore), "normale": b"".join(normale),
             "ruvidita": b"".join(ruvido), "lato": lato, "strati": len(MATERIALI),
             "medie": medie, "presenti": presenti, "metri": [metri[m] for m in MATERIALI]}

@@ -286,6 +286,13 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
         gs.push(m, "tecnico")
     gs.round += 1
     gs.weekend = None
+    # a tre quarti di stagione si comincia a parlare dell'anno dopo
+    if gs.round in (len(gs.tracks) * 3 // 4, len(gs.tracks) - 2):
+        for d in market.in_scadenza(gs, player):
+            gs.push(f"{d.name} e' in scadenza a fine stagione: "
+                    + ("se ne occupa il direttore sportivo."
+                       if player.contratti_auto else
+                       "se non lo rinnovi dalla pagina Piloti, se ne va."), "mercato")
     if gs.round >= len(gs.tracks):
         gs.phase = "offseason"
     elif rules.meeting_due(gs):

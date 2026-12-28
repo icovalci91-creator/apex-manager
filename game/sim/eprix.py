@@ -34,6 +34,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
+from .. import diario
 from ..core import formulae as FE
 from . import manovre as MV
 from . import muretto as MU
@@ -151,6 +152,7 @@ class Corridore:
     best_lap: float = 999.0
     lap_t0: float = 0.0
     clean_lap: float = 80.0
+    scarto_giro: float | None = None   # quanto questo giro viene diverso dal solito
     dirty_air: float = 0.0
     aria: float = 0.0              # scia (+) o aria sporca (-) in questo istante
     manovra: float = 0.0           # di quanto si e' spostato per attaccare o difendere
@@ -404,7 +406,10 @@ class EPrix:
             t += bagnato * 12.0 * (1.0 + (80.0 - e.wet_skill) / 120.0)
         if self.safety_car > 0:
             t *= 1.45 if not self.vsc else 1.28
-        t *= 1.0 + self.rng.gauss(0.0, (100.0 - e.consistency) * 0.00012)
+        # una volta a giro, non a ogni passo: vedi la gara di Formula 1
+        if e.scarto_giro is None:
+            e.scarto_giro = self.rng.gauss(0.0, (100.0 - e.consistency) * 0.00012)
+        t *= 1.0 + e.scarto_giro
         return max(20.0, t)
 
     def consumo_di(self, e: Corridore) -> float:
@@ -714,6 +719,7 @@ class EPrix:
                 self.best_lap, self.best_lap_by = giro, e.code
         self.leader_lap = max(self.leader_lap, e.lap)
         e.tentativi_giro = 0
+        e.scarto_giro = None
         if e.position == 1:
             e.laps_led += 1
         if self.giri_totali is not None:
@@ -1104,7 +1110,7 @@ def _colore(gs, team_id: str, squadra: str):
         try:
             return _T.hex_rgb(t.colour)
         except Exception:
-            pass
+            diario.guaio("eprix: colore della squadra")
     # le squadre di Formula E che non sono nostre hanno il colore della livrea
     try:
         from ..ui.livree import colore_fe
@@ -1112,7 +1118,7 @@ def _colore(gs, team_id: str, squadra: str):
         if c is not None:
             return c
     except Exception:
-        pass
+        diario.guaio("eprix: livrea")
     h = abs(hash(squadra)) % 360
     import colorsys
     r, g, b = colorsys.hsv_to_rgb(h / 360.0, 0.55, 0.92)

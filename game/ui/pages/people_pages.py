@@ -9,7 +9,7 @@ from ...model.people import STAFF_ATTRS
 from .. import bandiere
 from .. import theme as T
 from ..scenes.shell import Page
-from ..widgets import Button, ScrollList, Slider
+from ..widgets import Button, ScrollList, Slider, Toggle
 
 
 def _dove(gs, d) -> str:
@@ -60,6 +60,7 @@ class DriversPage(Page):
         self.filter = "liberi"
         self.seat = "titolare"                # per quale posto si tratta
         self.neg = None                       # trattativa aperta
+        self.rinnovo = False                  # si tratta con uno dei nostri
         self.offer = market.Offer()
         self.sliders: dict = {}
         self.seat_buttons: list = []
@@ -142,7 +143,7 @@ class DriversPage(Page):
         self.pan_sx, self.pan_dx = _pannelli_scheda(r)
         c = self.pan_dx
         x0, w0 = c.x + 24, c.w - 48
-        nostro = self.sel.team == self.team.id
+        nostro = self._gestione()
         if nostro:
             # il posto in squadra: uno per ogni cambio possibile
             for i in range(3):
@@ -150,13 +151,19 @@ class DriversPage(Page):
                 b.visible = False
                 self.posto_buttons.append(b)
                 self.widgets.append(b)
-            self.free_btn = Button((x0, c.bottom - 68, w0, 46), "Libera il pilota",
-                                   self.release, "danger")
+            mezzo = (w0 - 12) / 2
+            self.widgets.append(Toggle((x0, c.bottom - 112, w0, 34),
+                                       "Rinnovi al direttore sportivo",
+                                       bool(self.team.contratti_auto), self._set_contratti))
+            self.widgets.append(Button((x0, c.bottom - 68, mezzo, 46), "Rinnova il contratto",
+                                       self.apri_rinnovo, "primary"))
+            self.free_btn = Button((x0 + mezzo + 12, c.bottom - 68, mezzo, 46),
+                                   "Libera il pilota", self.release, "danger")
             self.widgets.append(self.free_btn)
         else:
             sw = (w0 - 12) / 2
-            for i, (key, lab) in enumerate((("titolare", "Da titolare"),
-                                            ("riserva", "Da terzo pilota"))):
+            posti = (("titolare", "Da titolare"), ("riserva", "Da terzo pilota"))
+            for i, (key, lab) in enumerate(() if self.rinnovo else posti):
                 b = Button((x0 + i * (sw + 12), c.y + 150, sw, 38), lab)
                 b.on_click = (lambda k=key: self._pick_seat(k))
                 self.seat_buttons.append(b)
@@ -187,7 +194,26 @@ class DriversPage(Page):
         self._sync_buttons()
 
     # ------------------------------------------------------------ navigazione
+    def _gestione(self) -> bool:
+        """La scheda di un nostro, quando non gli si sta trattando il rinnovo."""
+        return self.sel.team == self.team.id and not self.rinnovo
+
+    def _set_contratti(self, v) -> None:
+        self.team.contratti_auto = bool(v)
+        self.app.toast("I rinnovi li firma il direttore sportivo, al prezzo di mercato." if v
+                       else "I rinnovi li fai tu: chi arriva a scadenza se ne va.")
+
+    def apri_rinnovo(self) -> None:
+        d = self.sel
+        self.rinnovo = True
+        self.neg = None
+        self.seat = "titolare" if d.id in self.team.drivers else "riserva"
+        self.neg = market.open_negotiation(self.gs, self.team, d, self.seat)
+        self.offer = self.neg.demand.copy()
+        self.build()
+
     def apri(self, d) -> None:
+        self.rinnovo = False
         if self.sel is not d:
             self.neg = None
             quota = 1.0 if self.seat == "titolare" else market.RESERVE_SHARE
@@ -222,7 +248,7 @@ class DriversPage(Page):
     def _sync_buttons(self) -> None:
         if self.vista != "scheda" or self.sel is None:
             return
-        nostro = self.sel.team == self.team.id
+        nostro = self._gestione()
         if not nostro:
             aperta = bool(self.neg and self.neg.driver_id == self.sel.id and self.neg.open)
             self.neg_btn.label = "Proponi" if aperta else "Apri la trattativa"
@@ -305,6 +331,8 @@ class DriversPage(Page):
                 return
         self.neg = market.propose(gs, team, d, self.neg, self.offer)
         self.app.toast(self.neg.last)
+        if self.neg.state != "aperta":
+            self.rinnovo = False
         if self.neg.state == "accordo":
             self.gs.push(self.neg.last, "mercato")
             self.shell.build()
@@ -312,6 +340,7 @@ class DriversPage(Page):
 
     def drop(self) -> None:
         self.neg = None
+        self.rinnovo = False
         self.build()
 
     def release(self) -> None:
@@ -468,7 +497,8 @@ class DriversPage(Page):
         margine = max(0.0, d.potential - d.overall)
         if nostro:
             quarto = ("Ingaggio", f"{d.salary:.1f} M$", T.GOLD)
-            quinto = ("Contratto", f"fino al {d.contract_until}", T.TEXT)
+            quinto = ("Contratto", f"fino al {d.contract_until}",
+                      T.WARN if d.contract_until <= gs.season else T.TEXT)
         else:
             quarto = ("Quanto vale", f"{d.market_value:.1f} M$", T.GOLD)
             if squadra:
@@ -542,7 +572,7 @@ class DriversPage(Page):
 
         # --- cosa ci si fa
         T.panel(surf, R, T.PANEL, radius=14, border=T.LINE)
-        if nostro:
+        if self._gestione():
             self._draw_posto(surf, d)
         else:
             self._draw_trattativa(surf, d)
@@ -578,7 +608,7 @@ class DriversPage(Page):
             y += 4
         if d.release_clause > 0:
             T.text(surf, f"Clausola nel contratto: {d.release_clause:.0f} M$",
-                   (x0, self.free_btn.rect.y - 30), 14, T.WARN)
+                   (c.right - 24, c.y + 20), 13, T.WARN, align="right")
 
     def _draw_trattativa(self, surf, d) -> None:
         c, gs, team = self.pan_dx, self.gs, self.team

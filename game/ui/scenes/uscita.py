@@ -12,6 +12,9 @@ from ..widgets import Button
 class UscitaScene(Scene):
     """Salvare, uscire lo stesso, o tornare a giocare."""
 
+    def riposa(self) -> bool:
+        return True
+
     def __init__(self, app):
         super().__init__(app)
         self.build()

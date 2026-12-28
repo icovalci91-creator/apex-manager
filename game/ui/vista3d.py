@@ -23,6 +23,7 @@ from array import array
 
 import pygame
 
+from .. import diario
 from . import monoposto, pista3d, qualita, regia, risorse3d
 from .vernice3d import LIVREA, VS_AUTO as _VS_AUTO
 
@@ -123,7 +124,7 @@ def _moderngl_disponibile() -> bool:
             from . import qualita
             qualita.scheda(_CTX.info.get("GL_RENDERER", ""))
         except Exception:
-            pass
+            diario.guaio("vista3d: scheda grafica")
         break
     return _STATO
 

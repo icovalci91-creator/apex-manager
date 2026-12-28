@@ -151,12 +151,24 @@ def projection(gs, team) -> dict:
 
 def expected_gain(gs, team) -> float:
     """Quanto salira' in media la vettura, in punti."""
-    proj = projection(gs, team)
-    somma = 0.0
-    for area, punti in proj.items():
+    return round(sum(_punti_per_pezzo(gs, team).values()) / max(1, len(C.CAR_PARTS)), 2)
+
+
+def _punti_per_pezzo(gs, team) -> dict:
+    """I punti che il progetto porta a ogni componente, coi rendimenti calanti.
+
+    Lo stesso conto dello sviluppo di stagione: chi e' gia' molto avanti dal
+    lavoro sulla macchina nuova tira fuori meno di chi insegue. Tiene il posto
+    di un muro a 99,5 a cui le squadre di testa finivano tutte appoggiate.
+    """
+    from . import development
+    delta = {k: 0.0 for k in team.car.parts}
+    for area, punti in projection(gs, team).items():
         for parte, peso in AREE[area]["parts"].items():
-            somma += punti * peso
-    return round(somma / max(1, len(C.CAR_PARTS)), 2)
+            if parte in delta:
+                delta[parte] += punti * peso
+    return {k: d * development.yield_factor(gs, team.car.parts[k].perf, team)
+            for k, d in delta.items()}
 
 
 def build(gs, team) -> list:
@@ -170,15 +182,10 @@ def build(gs, team) -> list:
     if sum(proj.values()) <= 0.01:
         work_of(team).clear()
         return []
-    delta = {k: 0.0 for k in team.car.parts}
-    for area, punti in proj.items():
-        for parte, peso in AREE[area]["parts"].items():
-            if parte in delta:
-                delta[parte] += punti * peso
-    for parte, d in delta.items():
-        if d > 0:
-            team.car.parts[parte].perf = min(99.5, team.car.parts[parte].perf + d)
     media = expected_gain(gs, team)
+    for parte, d in _punti_per_pezzo(gs, team).items():
+        if d > 0:
+            team.car.parts[parte].perf += d
     team.next_car_work = {k: 0.0 for k in AREE}
     if not team.is_player:
         return []

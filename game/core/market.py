@@ -178,7 +178,7 @@ def can_offer_seat(gs, team, driver, seat: str) -> tuple:
         return False, "Posto sconosciuto."
     posti = seats_of(team, seat)
     if driver.id in posti:
-        return False, f"{driver.short} occupa gia' questo posto."
+        return True, ""                   # e' gia' suo: si tratta il rinnovo
     if len(posti) >= 2:
         return False, ("Hai gia' due piloti titolari: liberane uno prima."
                        if seat == "titolare" else
@@ -202,7 +202,11 @@ def _sign(gs, team, driver: Driver, salary: float, years: int,
           seat: str = "titolare") -> None:
     old = gs.teams.get(driver.team)
     pagato = False
-    if old is not None:
+    posti = seats_of(team, seat)
+    # un rinnovo non cambia di macchina nessuno, e non si paga l'indennizzo a
+    # se stessi: il posto resta dov'era
+    rinnovo = old is team and driver.id in posti
+    if old is not None and not rinnovo:
         for lista in (old.drivers, old.reserves, old.academy):
             if driver.id in lista:
                 lista.remove(driver.id)
@@ -244,7 +248,6 @@ def _sign(gs, team, driver: Driver, salary: float, years: int,
     driver.contract_until = gs.season + years
     driver.seat = seat
     driver.contratto_titolare = False
-    posti = seats_of(team, seat)
     if driver.id not in posti:
         posti.append(driver.id)
 
@@ -467,6 +470,38 @@ def valore_mercato(d) -> float:
             + 1.1 * max(0, 25 - d.age) - 1.5 * max(0, d.age - 31))
 
 
+def in_scadenza(gs, team) -> list:
+    """I piloti di quella squadra che a fine anno sono liberi."""
+    return [gs.drivers[x] for x in list(team.drivers) + list(team.reserves)
+            if x in gs.drivers and gs.drivers[x].contract_until <= gs.season]
+
+
+def _scadenza_nostra(gs, team, d, lista) -> str:
+    """Un contratto nostro arrivato in fondo.
+
+    Prima non succedeva niente: il pilota restava allo stesso stipendio per
+    sempre, e dopo nove stagioni c'era chi correva a cinquant'anni con un
+    contratto finito da otto. Se i rinnovi li fa il direttore sportivo, firma
+    lui al prezzo di mercato; se li fa il giocatore e non li ha fatti, il
+    pilota se ne va.
+    """
+    if team.contratti_auto:
+        quota = RESERVE_SHARE if lista is team.reserves else 1.0
+        anni = 1 if d.age >= 33 else gs.rng.randint(1, 3)
+        paga = round(max(0.4, d.market_value * quota * gs.rng.uniform(0.95, 1.15)), 1)
+        if lista is team.drivers:
+            paga = round(min(paga, spazio_ingaggi(gs, team, escluso=d.id)), 1)
+        d.salary, d.contract_until = paga, gs.season + anni
+        d.contratto_titolare = False
+        return (f"Il direttore sportivo rinnova {d.name}: {paga:.1f} M$ l'anno "
+                f"fino al {d.contract_until}.")
+    lista.remove(d.id)
+    d.team = None
+    d.seat = "titolare"
+    gs.free_agents.append(d)
+    return f"{d.name} lascia {team.short}: il contratto e' scaduto e non e' stato rinnovato."
+
+
 def run_transfer_window(gs) -> list:
     """Movimenti delle scuderie IA fra una stagione e l'altra."""
     news = []
@@ -475,7 +510,15 @@ def run_transfer_window(gs) -> list:
         for lista in (team.drivers, team.reserves):
             for did in list(lista):
                 d = gs.drivers.get(did)
-                if not d or d.contract_until > gs.season or team.is_player:
+                if not d or d.contract_until > gs.season:
+                    continue
+                if _smette(gs, d):
+                    # a contratto finito c'e' chi non ne firma un altro
+                    lista.remove(did)
+                    news.append(_appende_il_casco(gs, d))
+                    continue
+                if team.is_player:
+                    news.append(_scadenza_nostra(gs, team, d, lista))
                     continue
                 keep = 0.55 + 0.4 * ((d.overall - 78) / 16.0) - 0.25 * max(0, d.age - 35) * 0.1
                 # e passati i trentuno si rinnova con meno entusiasmo: c'e'
@@ -531,7 +574,7 @@ def run_transfer_window(gs) -> list:
     # le scuderie con sedili liberi pescano dal mercato
     order = sorted(gs.teams.values(), key=lambda t: -seat_quality(gs, t))
     for team in order:
-        if team.is_player:
+        if team.is_player and not team.contratti_auto:
             continue
         while len(team.drivers) < 2 and gs.free_agents:
             pool = sorted(gs.free_agents, key=lambda d: -valore_mercato(d))
@@ -656,13 +699,18 @@ def ritiri(gs) -> list:
         if not _smette(gs, d):
             continue
         gs.free_agents.remove(d)
-        d.ritirato = True
-        d.team = None
-        d.seat = "ritirato"
-        gs.drivers[d.id] = d
+        detto = _appende_il_casco(gs, d)
         if d.age >= RITIRO_DA or d.career_points > 0:
-            news.append(f"{d.name} smette di correre a {d.age} anni.")
+            news.append(detto)
     return news
+
+
+def _appende_il_casco(gs, d) -> str:
+    d.ritirato = True
+    d.team = None
+    d.seat = "ritirato"
+    gs.drivers[d.id] = d
+    return f"{d.name} smette di correre a {d.age} anni."
 
 
 # ------------------------------------------------------- il mercato degli uomini

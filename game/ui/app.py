@@ -38,6 +38,17 @@ class Scene:
         for w in self.widgets:
             w.draw(surf)
 
+    def riposa(self) -> bool:
+        """La schermata sta ferma finche' non la si tocca? Le pagine si', una
+        gara no. Chi risponde si' si ridisegna piu' di rado quando nessuno
+        muove il mouse: e' quello che scalda un portatile per niente."""
+        return False
+
+
+# Dopo quanto tempo senza mouse ne' tastiera una pagina rallenta, e a che ritmo
+RIPOSO_DOPO = 1.5
+RIPOSO_ATTESA = 50               # millisecondi fra un fotogramma e l'altro
+
 
 def _web_viewport_size() -> tuple | None:
     """Quanto spazio c'e' davvero nella pagina che ospita il canvas.
@@ -112,6 +123,7 @@ class App:
         self.editor = False         # editor di gioco: si accende dal menu
         self.toast_text = ""
         self.toast_t = 0.0
+        self.passaggio = None
         # il suono si prepara mentre si guarda il menu
         audio.avvia()
 
@@ -258,10 +270,24 @@ class App:
         E' asincrono perche' la build web gira dentro il browser: senza cedere
         il controllo a ogni frame la pagina resterebbe congelata.
         """
+        ferma = 0.0
         while self.running:
-            dt = self.clock.tick(C.FPS) / 1000.0
+            eventi = []
+            if (ferma > RIPOSO_DOPO and not IS_WEB and self.scene is not None
+                    and self.scene.riposa() and self.passaggio is None
+                    and self.toast_t <= 0):
+                # si aspetta un evento invece dell'orologio: al primo movimento
+                # del mouse si riparte subito, senza ritardo
+                primo = pygame.event.wait(RIPOSO_ATTESA)
+                if primo.type != pygame.NOEVENT:
+                    eventi.append(primo)
+                dt = self.clock.tick() / 1000.0
+            else:
+                dt = self.clock.tick(C.FPS) / 1000.0
             fx.tick(dt)
-            for ev in pygame.event.get():
+            eventi += pygame.event.get()
+            ferma = 0.0 if eventi else ferma + dt
+            for ev in eventi:
                 ev = hd.evento(ev, self.screen if getattr(self, "display", None) is not None
                                else None)
                 if ev.type == pygame.QUIT:

@@ -16,6 +16,9 @@ from ..widgets import Button
 
 
 class CommissionScene(Scene):
+    def riposa(self) -> bool:
+        return True
+
     def __init__(self, app, on_close=None):
         super().__init__(app)
         self.gs = app.gs

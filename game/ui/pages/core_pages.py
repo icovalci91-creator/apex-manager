@@ -90,16 +90,19 @@ class HQPage(Page):
                     ("Lunghezza", f"{nt.length_km:.3f} km"), ("Giri", str(nt.laps)),
                     ("Curve", str(nt.corners)), ("Perdita ai box", f"{nt.pit_loss:.1f} s"),
                     ("Sprint", "si" if nt.sprint else "no")]
+            # sulla finestra piu' bassa le dieci righe non ci stanno al passo
+            # pieno: si stringono, invece di uscire dal riquadro
+            stringi = min(1.0, (left.bottom - 5 - y) / (6 * 19 + 6 + 4 * 18))
             for k, v in info:
                 T.text(surf, k, (left.x + 16, y), 13, T.DIM)
                 T.text(surf, v, (left.right - 16, y), 13, T.TEXT, bold=True, align="right")
-                y += 19
-            y += 6
+                y += 19 * stringi
+            y += 6 * stringi
             for k, lab in (("downforce", "Carico"), ("power", "Potenza"),
                            ("tyre_wear", "Degrado"), ("overtaking", "Sorpassi")):
                 T.text(surf, lab, (left.x + 16, y), 12, T.DIM)
                 T.bar(surf, (left.x + 100, y + 3, left.w - 130, 7), nt.traits[k] * 100)
-                y += 18
+                y += 18 * stringi
         elif ev:
             # l'endurance non ha un tracciato da disegnare: si mostra la tappa
             tp = ev["tappa"]
@@ -158,7 +161,10 @@ class HQPage(Page):
                                  ("Duello", "racecraft", d.racecraft),
                                  ("Costanza", "consistency", d.consistency),
                                  ("Gomme", "tyre_mgmt", d.tyre_mgmt)):
-                T.text(surf, lab, (bx, cr.y + 58), 10, T.DIM_2)
+                # accorciata se non ci sta: due scritte attaccate non si leggono
+                if T.width(lab, 10) > passo - 8:
+                    lab = lab[:4] + "."
+                T.text(surf, lab, (bx, cr.y + 55), 10, T.DIM_2, maxw=int(passo) - 6)
                 # la barra porta la tacca della media della griglia: un
                 # ottantacinque non vuol dire niente finche' non si sa se gli
                 # altri stanno a settanta o a novantadue
@@ -182,6 +188,7 @@ class HQPage(Page):
         y += 6
         T.text(surf, "REPARTI", (mid.x + 16, y), 12, T.DIM_2, bold=True)
         y += 20
+        passo_rep = min(24.0, (mid.bottom - 8 - y) / 6)
         squadre = list(gs.teams.values())
         for lab, campo, v in (
                 ("Aerodinamica", "aero_strength", team.aero_strength),
@@ -194,7 +201,7 @@ class HQPage(Page):
                      / max(1, len(squadre)))
             stat_row(surf, pygame.Rect(mid.x + 16, y, mid.w - 32, 22), lab, v,
                      riferimento=media)
-            y += 24
+            y += passo_rep
 
         right = pygame.Rect(r.x + r.w * 0.68, r.y + 92, r.w * 0.32 - 4, r.h - 100)
         T.panel(surf, right, T.PANEL, radius=10, border=T.LINE)
@@ -488,6 +495,10 @@ class CarPage(Page):
         r, team, gs = self.rect, self.team, self.gs
         car = team.car
         left = pygame.Rect(r.x, r.y, r.w * 0.42, r.h)
+        # su una finestra bassa il blocco delle parti contingentate va oltre il
+        # fondo e la pagina si scorre: il riquadro lo segue
+        cont_y = self._contingente_y(left)
+        left.h = max(left.h, cont_y + 22 + 60 * len(self._piloti()) - r.y)
         T.panel(surf, left, T.PANEL, radius=10, border=T.LINE)
         T.text(surf, "LA MACCHINA", (left.x + 16, left.y + 12), 12, T.DIM_2, bold=True)
         T.text(surf, "clicca un pezzo", (left.right - 16, left.y + 12), 11, T.DIM_2,
@@ -592,7 +603,7 @@ class CarPage(Page):
         reg = gs.regulations
         max_pu = int(reg["power_unit"].get("units_per_season", 4))
         max_cb = int(reg["sporting"].get("gearbox_units", 5))
-        cy = self._contingente_y(left)
+        cy = cont_y
         T.text(surf, "PARTI CONTINGENTATE", (left.x + 16, cy), 12, T.DIM_2, bold=True)
         T.text(surf, f"oltre il limite: {penalties.GRIGLIA_PU} posizioni",
                (left.right - 16, cy), 11, T.DIM_2, align="right")

@@ -33,10 +33,11 @@ from array import array
 import numpy as np
 import pygame
 
+from .. import diario
 from .. import config as C
 from . import (cielo3d, motore_panda as MP, piante3d, qualita, risorse3d,
                shader3d as S, theme as T, vista3d)
-from .circuito3d import BORDO, CARTELLI, Circuito
+from .circuito3d import CARTELLI, Circuito
 from .pista3d import CITTADINI
 from .vista3d import (ISTANZA, ISTANZE_MAX, _VS_AUTO, _VS_OMBRA_AUTO, _VS_PIENO, _guarda,
                       _inversa, _ortografica, _per)
@@ -427,7 +428,7 @@ class VistaViva(VistaPanda):
         n.set_attrib(P.ColorWriteAttrib.make(7))
 
     def _nodi_scena(self) -> None:
-        P, g = _P(), self.geo
+        g = self.geo
         self.n_cielo = n = _quad("cielo")
         n.reparent_to(self.scena)
         n.set_shader(self._sh(_VS_PIENO, S.FS_CIELO))
@@ -521,7 +522,7 @@ class VistaViva(VistaPanda):
         try:
             d = risorse3d.dati_materiali(int(self.q["texture"]))
         except Exception:
-            pass
+            diario.guaio("vista_viva: foto dei materiali")
         medie, metri, ci_sono = P.PTA_LVecBase3f(), P.PTA_float(), P.PTA_float()
         for i in range(6):
             medie.push_back(P.LVecBase3f(*d["medie"][i]) if d else P.LVecBase3f(0.5, 0.5, 0.5))

@@ -27,3 +27,6 @@ assets/apex.icns
 
 # l ambiente virtuale che crea AggiornaECostruisci.bat
 .venv/
+
+# gli errori saltati, scritti da game/diario.py
+/diario.txt

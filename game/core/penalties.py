@@ -66,7 +66,7 @@ def apply_race_penalties(gs, sim) -> list:
 
 
 def decay_points(gs) -> None:
-    """I punti scadono dopo un anno: si scala uno a fine stagione."""
+    """I punti scadono dopo un anno: se ne scalano due a fine stagione."""
     for d in gs.drivers.values():
         if d.penalty_points > 0:
             d.penalty_points = max(0, d.penalty_points - 2)

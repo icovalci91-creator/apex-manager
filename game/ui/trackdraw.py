@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 import pygame
 
+from . import hd
 from . import theme as T
 
 # I colori del contorno. Restano scuri e poco contrastati di proposito: la
@@ -142,10 +143,9 @@ def _fascia(img, pts, colore, largo: int) -> None:
     il bordo torna liscio, come una via di fuga vera.
     """
     pygame.draw.lines(img, colore, True, pts, largo)
-    r = max(1, largo // 2)
     passo = max(1, len(pts) // 260)
     for i in range(0, len(pts), passo):
-        pygame.draw.circle(img, colore, (int(pts[i][0]), int(pts[i][1])), r)
+        pygame.draw.circle(img, colore, pts[i], largo / 2)
 
 
 def _cordoli(img, pts, curve, width: int) -> None:
@@ -318,63 +318,70 @@ def _box(img, pit, pista, width: int) -> None:
         pygame.draw.lines(img, BOX_MURO, False, muro, 2)
 
 
+def _disegna_pista(img, track, width: int, colour, kerb: bool, start_line: bool) -> None:
+    """Il circuito visto dall'alto, dal prato al traguardo."""
+    base = pygame.Rect((0, 0), img.get_size())
+    local = fit_points(track, base)
+    pit = fit_pit(track, base)
+    if len(local) < 3:
+        return
+    # quanto e' grande il disegno: da qui escono sia i pixel per metro
+    # sia la soglia con cui si riconosce una curva
+    lato, _ox, _oy = inquadra(track, base)
+    # quanti pixel vale un metro, con l'ingrossamento: da qui escono
+    # tutte le larghezze, che cosi' stanno fra loro come in pista
+    ppm = ESAGERA * lato / max(1.0, getattr(track, "scala_m", 0.0) or 1e9)
+    vero = getattr(track, "larghezza_m", 13.0) * ppm
+    nastro = max(NASTRO_MINIMO, min(width, int(round(vero))))
+    # se il nastro si e' dovuto ingrossare per restare visibile, le
+    # fasce attorno si comprimono della stessa quantita': cosi' su una
+    # mappa piccola non si finisce con un filo dentro un prato enorme
+    gonfia = nastro / max(0.5, vero)
+
+    def fascia(m):
+        return nastro + max(2, int(round(2 * m * ppm / gonfia)))
+    # il prato dentro l'anello, che e' quello che si vede in mezzo
+    pygame.draw.polygon(img, PRATO_INT, local)
+    # e attorno al nastro: prima l'erba, poi la via di fuga, poi il
+    # bordo, poi l'asfalto. Sono quattro passate una dentro l'altra
+    _fascia(img, local, PRATO, fascia(PRATO_M))
+    _fascia(img, local, FUGA, fascia(FUGA_M))
+    curve = _curve(local, K_CURVA / lato)
+    if kerb and nastro >= 6:
+        _ghiaia(img, local, curve, nastro, fascia(FUGA_M))
+    _fascia(img, local, BORDO, fascia(BORDO_M))
+    _fascia(img, local, colour, nastro)
+    width = nastro
+    if width >= 7:
+        _zone_ala(img, track, local, width)
+    if width >= 5:
+        _bordo_pista(img, local, width)
+    if kerb and width >= 6:
+        _cordoli(img, local, curve, width)
+    if pit and width >= 6:
+        _box(img, pit, local, width)
+    if start_line:
+        if width >= 6:
+            _griglia(img, local, width)
+        a, b = local[0], local[3 % len(local)]
+        ang = math.atan2(b[1] - a[1], b[0] - a[0]) + math.pi / 2
+        dx, dy = math.cos(ang) * (width / 2 + 2), math.sin(ang) * (width / 2 + 2)
+        pygame.draw.line(img, T.WHITE, (a[0] - dx, a[1] - dy),
+                         (a[0] + dx, a[1] + dy), 3)
+    if width >= 7 and lato >= 420:
+        _numeri_curve(img, track, local, width)
+
+
 def draw_track(surf, track, rect, width: int = 12, colour=ASFALTO,
                kerb: bool = True, start_line: bool = True, pts=None):
     rect = pygame.Rect(rect)
-    key = (track.id, rect.w, rect.h, width, tuple(colour), kerb, start_line)
+    key = (track.id, rect.w, rect.h, width, tuple(colour), kerb, start_line,
+           surf.S if hd.attiva(surf) else 1.0)
     img = _ASPHALT.get(key)
     if img is None:
-        img = pygame.Surface(rect.size, pygame.SRCALPHA)
-        base = pygame.Rect(0, 0, rect.w, rect.h)
-        local = fit_points(track, base)
-        pit = fit_pit(track, base)
-        if len(local) >= 3:
-            # quanto e' grande il disegno: da qui escono sia i pixel per metro
-            # sia la soglia con cui si riconosce una curva
-            lato, _ox, _oy = inquadra(track, base)
-            # quanti pixel vale un metro, con l'ingrossamento: da qui escono
-            # tutte le larghezze, che cosi' stanno fra loro come in pista
-            ppm = ESAGERA * lato / max(1.0, getattr(track, "scala_m", 0.0) or 1e9)
-            vero = getattr(track, "larghezza_m", 13.0) * ppm
-            nastro = max(NASTRO_MINIMO, min(width, int(round(vero))))
-            # se il nastro si e' dovuto ingrossare per restare visibile, le
-            # fasce attorno si comprimono della stessa quantita': cosi' su una
-            # mappa piccola non si finisce con un filo dentro un prato enorme
-            gonfia = nastro / max(0.5, vero)
-
-            def fascia(m):
-                return nastro + max(2, int(round(2 * m * ppm / gonfia)))
-            # il prato dentro l'anello, che e' quello che si vede in mezzo
-            pygame.draw.polygon(img, PRATO_INT, local)
-            # e attorno al nastro: prima l'erba, poi la via di fuga, poi il
-            # bordo, poi l'asfalto. Sono quattro passate una dentro l'altra
-            _fascia(img, local, PRATO, fascia(PRATO_M))
-            _fascia(img, local, FUGA, fascia(FUGA_M))
-            curve = _curve(local, K_CURVA / lato)
-            if kerb and nastro >= 6:
-                _ghiaia(img, local, curve, nastro, fascia(FUGA_M))
-            _fascia(img, local, BORDO, fascia(BORDO_M))
-            _fascia(img, local, colour, nastro)
-            width = nastro
-            if width >= 7:
-                _zone_ala(img, track, local, width)
-            if width >= 5:
-                _bordo_pista(img, local, width)
-            if kerb and width >= 6:
-                _cordoli(img, local, curve, width)
-            if pit and width >= 6:
-                _box(img, pit, local, width)
-            if start_line:
-                if width >= 6:
-                    _griglia(img, local, width)
-                a, b = local[0], local[3 % len(local)]
-                ang = math.atan2(b[1] - a[1], b[0] - a[0]) + math.pi / 2
-                dx, dy = math.cos(ang) * (width / 2 + 2), math.sin(ang) * (width / 2 + 2)
-                pygame.draw.line(img, T.WHITE, (a[0] - dx, a[1] - dy),
-                                 (a[0] + dx, a[1] + dy), 3)
-            if width >= 7 and lato >= 420:
-                _numeri_curve(img, track, local, width)
-        _ASPHALT[key] = img
+        img = _ASPHALT[key] = hd.nitida(
+            surf, rect.size, lambda tela: _disegna_pista(tela, track, width, colour,
+                                                         kerb, start_line))
     surf.blit(img, rect.topleft)
     return pts or fit_points(track, rect)
 
@@ -487,28 +494,33 @@ MINI_BORDO = (86, 98, 118)
 MINI_TRAGUARDO = (226, 232, 240)
 
 
+def _disegna_mini(img, track, colour, width: int, pieno: bool) -> None:
+    local = fit_points(track, pygame.Rect((0, 0), img.get_size()), pad=8)
+    if len(local) < 3:
+        return
+    if pieno:
+        pygame.draw.polygon(img, MINI_INTERNO, local)
+        _fascia(img, local, MINI_BORDO, width + 3)
+    _fascia(img, local, colour, width)
+    if pieno and width >= 3:
+        # il traguardo: una tacca di traverso al punto di partenza, che nei
+        # punti normalizzati e' sempre il primo
+        a, b = local[0], local[min(3, len(local) - 1)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        d = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / d * (width + 2), dx / d * (width + 2)
+        pygame.draw.line(img, MINI_TRAGUARDO, (a[0] - nx, a[1] - ny),
+                         (a[0] + nx, a[1] + ny), 2)
+
+
 def draw_minimap(surf, track, rect, colour=(60, 72, 94), width: int = 4,
                  pieno: bool = True):
     """La miniatura: qui il contorno non ci sta, serve la forma e poco altro."""
     rect = pygame.Rect(rect)
-    key = (track.id, rect.w, rect.h, tuple(colour), width, pieno)
+    key = (track.id, rect.w, rect.h, tuple(colour), width, pieno,
+           surf.S if hd.attiva(surf) else 1.0)
     img = _MINIMAPS.get(key)
     if img is None:
-        img = pygame.Surface(rect.size, pygame.SRCALPHA)
-        local = fit_points(track, pygame.Rect(0, 0, rect.w, rect.h), pad=8)
-        if len(local) >= 3:
-            if pieno:
-                pygame.draw.polygon(img, MINI_INTERNO, local)
-                pygame.draw.lines(img, MINI_BORDO, True, local, width + 3)
-            pygame.draw.lines(img, colour, True, local, width)
-            if pieno and width >= 3:
-                # il traguardo: una tacca di traverso al punto di partenza, che
-                # nei punti normalizzati e' sempre il primo
-                a, b = local[0], local[min(3, len(local) - 1)]
-                dx, dy = b[0] - a[0], b[1] - a[1]
-                d = math.hypot(dx, dy) or 1.0
-                nx, ny = -dy / d * (width + 2), dx / d * (width + 2)
-                pygame.draw.line(img, MINI_TRAGUARDO, (a[0] - nx, a[1] - ny),
-                                 (a[0] + nx, a[1] + ny), 2)
-        _MINIMAPS[key] = img
+        img = _MINIMAPS[key] = hd.nitida(
+            surf, rect.size, lambda tela: _disegna_mini(tela, track, colour, width, pieno))
     surf.blit(img, rect.topleft)

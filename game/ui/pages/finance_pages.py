@@ -226,7 +226,7 @@ class FinancePage(Page):
             yy += 20
 
         # ---- chi c'e' dietro alla squadra, sotto ai conti
-        fondo_sx = self._proprieta(surf, pygame.Rect(left.x, left.bottom + 12, left.w, 0))
+        self._proprieta(surf, pygame.Rect(left.x, left.bottom + 12, left.w, 0))
 
         # ---- il conto del direttore finanziario
         right = pygame.Rect(r.x + r.w * 0.48, y0 + 100, r.w * 0.52 - 4, r.h - 146)

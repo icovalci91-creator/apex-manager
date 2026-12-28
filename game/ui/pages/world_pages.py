@@ -360,11 +360,12 @@ class RulesPage(Page):
             ("Tetto motoristi", f"{reg.get('pu_manufacturer_cap_musd', 190):.0f} M$"),
         ]
         y = right.y + 40
+        passo = min(21.0, (right.bottom - 10 - y) / len(righe2))
         for k, v in righe2:
             T.text(surf, k, (right.x + 16, y), 13, T.DIM)
             T.text(surf, v, (right.right - 16, y), 13, T.TEXT, bold=True, align="right",
                    maxw=right.w * 0.62)
-            y += 21
+            y += passo
         y += 8
         # le norme fuori dall'ordinario, quelle che una Commissione ha votato
         extra = [(k, e) for k, e in (
@@ -777,10 +778,21 @@ class CalendarPage(Page):
             else:
                 T.text(surf, t.flag, (rect.right - 12, rect.y + 8), 13, T.ACCENT,
                        bold=True, align="right")
-            if t.sprint:
-                T.text(surf, "SPRINT", (rect.right - 12, rect.y + 24), 10, T.GOLD, bold=True,
-                       align="right")
-            trackdraw.draw_minimap(surf, t, (rect.x + 8, rect.y + 24, rect.w - 16, 78),
+            # STORICO e SPRINT stanno sulla riga del numero: piu' sotto c'e' il
+            # disegno della pista, e ci finivano sopra
+            segni = [s for s, vale in (("STORICO", getattr(t, "tradition", 0) >= 0.85),
+                                       ("SPRINT", t.sprint)) if vale]
+            if segni:
+                # nelle caselle strette due parole non ci stanno: resta la
+                # sprint, che cambia il fine settimana, e se no l'altra
+                posto = rect.w - 36 - (56 if larga else 34)
+                scritta = "  ".join(segni)
+                corpo = 10
+                if T.width(scritta, corpo, True) > posto:
+                    scritta, corpo = segni[-1], 9
+                T.text(surf, scritta, (rect.x + 33, rect.y + 11), corpo, T.GOLD,
+                       bold=True, maxw=posto)
+            trackdraw.draw_minimap(surf, t, (rect.x + 8, rect.y + 28, rect.w - 16, 74),
                                    colour=trackdraw.ASFALTO if not done else (38, 46, 60),
                                    width=4)
             # il nome si prende tutta la riga: con la scadenza del contratto
@@ -799,12 +811,6 @@ class CalendarPage(Page):
             T.text(surf, f"{t.length_km:.3f} km - {t.laps} giri",
                    (rect.x + 12, rect.bottom - 26), 11, T.DIM_2,
                    maxw=rect.w - 24 - (86 if done else (62 if in_scadenza else 0)))
-            if getattr(t, "tradition", 0) >= 0.85:
-                # sotto il numero della gara, una riga intera piu' giu': a 14
-                # pixel fissi finiva dentro il numero, che si disegna a 14 di
-                # corpo e non a 13. Cosi' sta anche alla pari con SPRINT
-                T.text(surf, "STORICO", (rect.x + 12, rect.y + 8 + T.line_h(13, True)),
-                       10, T.GOLD, bold=True)
             if in_scadenza:
                 T.text(surf, f"fino {scade}", (rect.right - 12, rect.bottom - 26), 11, col,
                        align="right")

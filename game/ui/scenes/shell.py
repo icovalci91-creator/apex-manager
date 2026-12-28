@@ -180,6 +180,9 @@ class Page:
 
 
 class GameShell(Scene):
+    def riposa(self) -> bool:
+        return True
+
     def __init__(self, app):
         super().__init__(app)
         self.page_id = "hq"

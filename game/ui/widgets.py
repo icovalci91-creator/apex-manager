@@ -656,7 +656,15 @@ def card(surf, rect, title, value, sub="", colour=None, accent=T.ACCENT):
     T.text(surf, value, (rect.x + 14, rect.y + 26), 24, colour or T.TEXT, bold=True,
            maxw=rect.w - 28)
     if sub:
-        T.text(surf, sub, (rect.x + 14, rect.y + 58), 12, T.DIM, maxw=rect.w - 28)
+        if rect.h >= 76:
+            T.text(surf, sub, (rect.x + 14, rect.y + 58), 12, T.DIM, maxw=rect.w - 28)
+        else:
+            # in una scheda bassa sotto al numero non c'e' posto: la nota usciva
+            # dal riquadro. Sta alla sua destra, sulla stessa riga
+            resta = rect.w - 36 - T.width(str(value), 24, True)
+            if resta > 24:
+                T.text(surf, sub, (rect.right - 12, rect.y + 36), 12, T.DIM, maxw=resta,
+                       align="right")
 
 
 # ============================================================ scorrimento

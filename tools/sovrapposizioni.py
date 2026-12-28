@@ -51,6 +51,8 @@ MIN_W, MIN_H = 10, 4
 MIN_BARRA_W, MIN_BARRA_H = 8, 4
 
 scritte: list = []
+riquadri: list = []
+piste: list = []
 barre: list = []
 dentro = [0]
 
@@ -70,7 +72,27 @@ def bar(surf, rect, *a, **k):
     return _bar(surf, rect, *a, **k)
 
 
-T.text, T.bar = text, bar
+_panel = T.panel
+
+
+def panel(surf, rect, *a, **k):
+    if not dentro[0]:
+        riquadri.append(pygame.Rect(rect))
+    return _panel(surf, rect, *a, **k)
+
+
+T.text, T.bar, T.panel = text, bar, panel
+
+from game.ui import trackdraw                        # noqa: E402
+_mini = trackdraw.draw_minimap
+
+
+def draw_minimap(surf, track, rect, *a, **k):
+    piste.append(pygame.Rect(rect))
+    return _mini(surf, track, rect, *a, **k)
+
+
+trackdraw.draw_minimap = draw_minimap
 
 for _cls in (WD.Button, WD.Slider, WD.Toggle, WD.TextInput, WD.ScrollList):
     _orig = _cls.draw
@@ -121,9 +143,22 @@ def guarda(surf, shell, pid: str, nome_stato: str, W: int, H: int) -> list:
         p.set_scroll(p.scroll_max * quota)
         scritte.clear()
         barre.clear()
+        riquadri.clear()
+        piste.clear()
         surf.fill(T.BG)
         shell.draw(surf)
         vive = [(r, t) for r, t in scritte if r.y >= p.view.y - 2]
+        for ra, sa in vive:
+            # una scritta che comincia dentro a un riquadro ci deve anche finire
+            suoi = [r for r in riquadri if r.collidepoint(ra.x + 1, ra.y + 1)]
+            if suoi:
+                r = min(suoi, key=lambda x: x.w * x.h)
+                if ra.bottom > r.bottom + MIN_H or ra.right > r.right + MIN_W:
+                    trovati.append(f"testo fuori dal riquadro: \"{sa[:30]}\"")
+            for r in piste:
+                c = ra.clip(r)
+                if c.w > MIN_W and c.h > MIN_H + 2:
+                    trovati.append(f"testo sul disegno della pista: \"{sa[:30]}\"")
         for i, (ra, sa) in enumerate(vive):
             for rb, sb in vive[i + 1:]:
                 c = ra.clip(rb)

@@ -143,6 +143,9 @@ class MenuScene(Scene):
 
 
 class TeamSelectScene(Scene):
+    def riposa(self) -> bool:
+        return True
+
     def __init__(self, app):
         super().__init__(app)
         self.gs_preview = GameState.new_game("ferrari", True, seed=1)

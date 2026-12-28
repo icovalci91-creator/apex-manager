@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from dataclasses import asdict, dataclass, field, fields
 
+from .. import diario
 from .. import config as C
 from . import benzina as BZ
 from . import pace
@@ -334,7 +335,7 @@ def run_practice(gs, ws: WeekendState, delegate_player: bool = True, turno=None)
     try:
         notes += engineering.practice_report(gs, pt, track, cond)
     except Exception:
-        pass
+        diario.guaio("sessione: rapporto degli ingegneri")
     # e quello che la giornata sta facendo alla macchina: se il tempo non e'
     # quello che il reparto si aspettava, il riferimento del simulatore vale poco
     atteso = pace.nominal(track)
@@ -593,6 +594,10 @@ def plan_strategy(gs, e: Entrant, track, laps: int, weather: Weather) -> list:
     # e se il regolamento ne impone un numero minimo, quello viene prima di
     # qualunque conto sul degrado
     stops = max(stops, int(gs.regulations["sporting"].get("mandatory_stops") or 0))
+    # e lo stesso per le mescole: per usarne tre ci si deve fermare due volte
+    obbligo = int(gs.regulations["sporting"].get("mandatory_compounds", 2) or 0)
+    if quota >= 0.5:
+        stops = max(stops, obbligo - 1)
     noise = (100.0 - e.strategy_skill) / 100.0
     plan = []
     # i set si prenotano mano a mano: quello montato alla partenza non e' piu'
@@ -600,20 +605,20 @@ def plan_strategy(gs, e: Entrant, track, laps: int, weather: Weather) -> list:
     # la domenica
     resto = dict(e.stock) if e.stock else None
 
-    def prendi(prefer, diverso_da=None):
+    def prendi(prefer, usate=()):
         """Prenota la prima mescola che si ha davvero, fra quelle che si vorrebbero."""
         if resto is None:
             return prefer[0]
         ordine = list(prefer) + [m for m in ("medium", "hard", "soft") if m not in prefer]
-        # il regolamento vuole due mescole diverse in gara: se si puo', si cambia
-        preferite = [m for m in ordine if m != diverso_da] + ([diverso_da] if diverso_da else [])
+        # il regolamento vuole mescole diverse in gara: se si puo', si cambia
+        preferite = [m for m in ordine if m not in usate] + [m for m in ordine if m in usate]
         for m in preferite:
             if m and resto.get(m, 0) > 0:
                 resto[m] -= 1
                 return m
         return prefer[0]
 
-    def per(giri: int, diverso_da=None) -> str:
+    def per(giri: int, usate=()) -> str:
         """La mescola piu' morbida che arriva in fondo a un tratto cosi' lungo.
 
         E' il conto che manca a tutti i piani sbagliati: partire con la gomma
@@ -622,11 +627,12 @@ def plan_strategy(gs, e: Entrant, track, laps: int, weather: Weather) -> list:
         resta e si stringe i denti.
         """
         buone = [m for m in ("soft", "medium", "hard") if regge(m) >= giri * 0.92]
-        return prendi(tuple(buone) or ("hard", "medium", "soft"), diverso_da=diverso_da)
+        return prendi(tuple(buone) or ("hard", "medium", "soft"), usate)
 
     passo = laps / (stops + 1.0)
     start = per(int(passo))
     corrente, ultimo = start, 0
+    montate = {start}
     for i in range(stops):
         # il tratto finisce quando finisce la gomma, non quando lo dice la
         # divisione in parti uguali
@@ -634,7 +640,8 @@ def plan_strategy(gs, e: Entrant, track, laps: int, weather: Weather) -> list:
         lap = int(ultimo + durata + gs.rng.gauss(0, 2.5 * noise) + gs.rng.uniform(-1.5, 1.5))
         lap = max(ultimo + 5, min(laps - 5, lap))
         nuova = per(laps - lap if i == stops - 1 else int(passo),
-                    diverso_da=start if i == 0 else None)
+                    montate if len(montate) < max(2, obbligo) else ())
+        montate.add(nuova)
         plan.append((lap, nuova))
         corrente, ultimo = nuova, lap
     e.tyre = start

@@ -18,6 +18,9 @@ from ..widgets import Button, ScrollList, TextInput, Toggle
 
 
 class GameMenuScene(Scene):
+    def riposa(self) -> bool:
+        return True
+
     def __init__(self, app):
         super().__init__(app)
         self.gs = app.gs

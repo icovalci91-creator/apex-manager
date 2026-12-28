@@ -72,16 +72,33 @@ def avvolgi(img: pygame.Surface, scala: float) -> Immagine:
     return out
 
 
+def nitida(surf, misura: tuple, disegna) -> pygame.Surface:
+    """Un disegno trasparente da tenere in cache, coi bordi morbidi.
+
+    Le linee spesse di pygame non hanno sfumatura, e un disegno fatto a misura
+    logica veniva poi stirato sullo schermo: le piste avevano i gradini. Qui si
+    disegna al doppio della misura vera e si rimpicciolisce. `disegna` riceve
+    una tela che ragiona in misure logiche, come tutte le altre.
+    """
+    installa()
+    scala = surf.S if attiva(surf) else 1.0
+    tela = Tela(misura, scala * 2.0, pygame.SRCALPHA)
+    disegna(tela)
+    vera = (max(1, round(tela.logica[0] * scala)), max(1, round(tela.logica[1] * scala)))
+    img = pygame.transform.smoothscale(tela, vera)
+    return img if scala == 1.0 else avvolgi(img, scala)
+
+
 # ------------------------------------------------------------------ la tela
 class Tela(pygame.Surface):
     """La superficie su cui si disegna tutto: grande quanto lo schermo vero,
     si presenta con la misura logica."""
 
-    def __init__(self, logica: tuple, scala: float):
+    def __init__(self, logica: tuple, scala: float, flags: int = 0):
         self.S = float(scala)
         self.logica = (int(logica[0]), int(logica[1]))
         super().__init__((max(1, round(self.logica[0] * self.S)),
-                          max(1, round(self.logica[1] * self.S))))
+                          max(1, round(self.logica[1] * self.S))), flags)
 
     # --- la misura che vedono le pagine
     def get_size(self):

@@ -392,13 +392,29 @@ SOGLIA_PROBLEMA = 0.08     # sotto questo non e' un problema, e' normale
 FIDUCIA_MINIMA = {"ritocco": 0.0, "revisione": 0.35, "concetto": 0.55}
 
 
+def _migliora(gs, team, p, punti: float) -> float:
+    """Mette i punti dell'inverno su un componente. Ritorna quelli arrivati.
+
+    Con gli stessi rendimenti calanti dello sviluppo di stagione. Prima qui i
+    punti erano pieni per tutti e c'era un muro a 99,5: in sei anni le squadre
+    di testa ci si appoggiavano con quasi tutta la macchina, diventavano uguali
+    fra loro, e chi stava dietro non le vedeva piu'.
+    """
+    from . import development
+    prima = p.perf
+    if punti > 0.0:
+        punti *= development.yield_factor(gs, p.perf, team)
+    p.perf = max(40.0, p.perf + punti)
+    return p.perf - prima
+
+
 def _apri(gs, team, scelti: list) -> list:
     """Paga e chiude i cantieri scelti, e ci mette sopra la rifinitura."""
     # prima quello che l'inverno da' comunque: quattro mesi senza gare in cui
     # tutta la fabbrica sta sulla stessa macchina
     quota = rifinitura(gs, team)
     for p in team.car.parts.values():
-        p.perf = max(40.0, min(99.5, p.perf + quota))
+        _migliora(gs, team, p, quota)
     speso = {}
     for c in scelti:
         team.add_expense(f"Inverno: {c.label}", round(c.costo, 3), in_cap=True,
@@ -473,10 +489,10 @@ def esegui(gs, team, cantieri: list, speso: dict | None = None) -> list:
         pezzi = engineering.AREA_PARTS.get(c.area, [])
         if pezzi:
             quota = c.reso / len(pezzi)
-            for parte in pezzi:
-                if parte in team.car.parts:
-                    p = team.car.parts[parte]
-                    p.perf = max(40.0, min(99.5, p.perf + quota))
+            # quello che si racconta e' quello che e' arrivato davvero in
+            # macchina, non quello che valeva sulla carta
+            c.reso = round(sum(_migliora(gs, team, team.car.parts[parte], quota)
+                               for parte in pezzi if parte in team.car.parts), 2)
         if team.is_player:
             news.append(_racconto(c))
     return news
