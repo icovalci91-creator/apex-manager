@@ -821,6 +821,14 @@ class Track:
         limiti = [lat_limit(curva[i], kv[i]) for i in range(n)]
         vlim = [x[0] for x in limiti]
         classi = [x[1] for x in limiti]
+        # Una macchina che in quel tipo di curva tiene di piu' ci passa piu'
+        # forte, ma non per questo sta chiedendo alla gomma piu' di quello che
+        # ha: la quota dell'ellisse va contata sulla sua tenuta, non su quella
+        # generica. Senza, chi era forte nelle curve lente risultava sempre
+        # oltre il limite, ne usciva senza trazione, e un'ala anteriore
+        # migliore finiva per rallentare la vettura.
+        chiesta = [curva[i] / b.get(classi[i], 1.0) if classi[i] else curva[i]
+                   for i in range(n)]
 
         # quanto vale l'aderenza laterale rispetto a quella che si sta usando:
         # serve all'ellisse, e non cambia mai dentro al giro
@@ -836,7 +844,7 @@ class Track:
                 # a duecento all'ora la trazione non e' quella di un semaforo
                 mu_v = mu_t * carico(vi * vi, kv[i]) ** -SENSIBILITA_CARICO
                 presa = mu_v * (C.G + (aero + kv[i]) * vi * vi)
-                ki = curva[i]
+                ki = chiesta[i]
                 quota = resta(vi * vi * ki, presa, rap_t) if ki > 1e-9 else 1.0
                 # e la spinta la mettono a terra due ruote sole: conta il
                 # carico che sente l'assale posteriore, non tutta la vettura -
@@ -868,7 +876,7 @@ class Track:
                 # quasi mezzo g da sola
                 mu_v = mu_b * carico(vj * vj, kv[j]) ** -SENSIBILITA_CARICO
                 presa = mu_v * (C.G + (aero + kv[j]) * vj * vj)
-                kj = curva[j]
+                kj = chiesta[j]
                 quota = resta(vj * vj * kj, presa, rap_b) if kj > 1e-9 else 1.0
                 a_b = presa * quota + 0.5 * rho * cda * vj * vj / mass  # in frenata l'ala e' aperta
                 # e in discesa si frena peggio: la gravita' spinge avanti

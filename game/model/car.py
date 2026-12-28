@@ -47,12 +47,14 @@ SETUP_KEYS = {
 
 
 # Quanto pesa ogni pezzo sul tempo sul giro. Non e' un'opinione: e' misurato
-# alzando di cinque punti un pezzo alla volta e guardando il cronometro su otto
-# circuiti diversi.
+# alzando di tre punti un pezzo alla volta e guardando il cronometro su tutti e
+# ventiquattro i circuiti, sulla prima e sull'ultima macchina della griglia. Se
+# si tocca il modello di giro si rimisura, se no l'indice che si legge a schermo
+# racconta una macchina che non c'e' piu'.
 PESO_PEZZI = {
-    "suspension": 0.177, "chassis": 0.168, "floor": 0.146, "rear_wing": 0.129,
-    "sidepods": 0.090, "gearbox": 0.087, "front_wing": 0.070, "brakes": 0.050,
-    "cooling": 0.047, "active_aero": 0.038,
+    "floor": 0.218, "rear_wing": 0.156, "chassis": 0.112, "sidepods": 0.110,
+    "front_wing": 0.101, "suspension": 0.096, "active_aero": 0.062,
+    "brakes": 0.057, "cooling": 0.047, "gearbox": 0.041,
 }
 
 
@@ -79,10 +81,13 @@ DOMINI_PEZZO = {
 FORZA_DOMINIO = 0.30
 
 # Quanto pesa ogni dominio in un giro medio del calendario, misurato sulle
-# ventiquattro piste. Serve a tenere il carattere a somma zero su quello che
-# conta davvero e non su sei caselle uguali.
-QUOTA_DOMINIO = {"lente": 0.29, "medie": 0.23, "veloci": 0.12,
-                 "trazione": 0.13, "frenata": 0.23}
+# ventiquattro piste: si da' l'un per cento di aderenza in piu' in un dominio
+# alla volta e si guarda quanto scende il giro. Serve a tenere il carattere a
+# somma zero su quello che conta davvero e non su cinque caselle uguali. Se
+# questi numeri sono sbagliati un pezzo migliore puo' far andare piu' piano:
+# e' successo coi freni, quando la frenata qui valeva quasi il triplo del vero.
+QUOTA_DOMINIO = {"lente": 0.286, "medie": 0.335, "veloci": 0.152,
+                 "trazione": 0.140, "frenata": 0.087}
 
 
 @dataclass
