@@ -34,9 +34,12 @@ MESCOLA_S = 28.0               # tutta la forbice di aderenza fra le mescole
 GOMMA_S = 22.0                 # e quella fra una gomma nuova e una finita
 # Come si consuma quella gomma dentro alla sua vita. L'esponente poco sopra a
 # uno da' la curva vera: il degrado non aspetta la fine dello stint, comincia
-# subito e cresce piano. A meta' vita di una media sono gia' otto decimi al
-# giro, ed e' quello che rende sensato provare l'undercut.
-PERDITA_GOMMA = 0.11           # quanto vale, in quota di GOMMA_S, l'intera vita
+# subito e cresce piano. A meta' vita di una media e' gia' piu' di un secondo al
+# giro, ed e' quello che rende sensato provare l'undercut. Era 0.11, e col
+# confronto delle strategie si e' visto cosa voleva dire: una sosta sola vinceva
+# dappertutto, di dieci secondi anche in Bahrain e a Barcellona, dove il muretto
+# ne programmava giustamente due.
+PERDITA_GOMMA = 0.15           # quanto vale, in quota di GOMMA_S, l'intera vita
 ESPONENTE_GOMMA = 1.25         # quasi lineare: la parabola regalava mezzo stint
 CADUTA_GOMMA = 0.55            # e dopo la vita nominale la gomma non cala: cade
 
@@ -165,7 +168,9 @@ PUSH_FUEL_EXP = 2.5       # e altrettanta benzina
 
 # Giri che una mescola nuova regge sulla pista di riferimento, prima di
 # tener conto di asfalto, temperatura e pilota.
-VITA_BASE = {"soft": 17.0, "medium": 26.0, "hard": 37.0, "inter": 22.0, "wet": 26.0}
+# La dura faceva piu' del doppio dei giri della media (qui e nel consumo, che la
+# premia gia'): adesso sono i sette, otto giri su dieci in piu' che si vedono.
+VITA_BASE = {"soft": 17.0, "medium": 26.0, "hard": 27.0, "inter": 22.0, "wet": 26.0}
 
 
 def abrasivita(track) -> float:
@@ -604,8 +609,8 @@ class Entrant:
 
         Non e' la stessa cosa di `compound_state`, ed e' una distinzione che
         conta. Quello e' quanto la gomma *rende adesso*, e dentro la sua vita
-        scende appena - undici centesimi in tutto, che sul giro sono un paio
-        di secondi. Questo e' quanto le manca, e va da uno a zero. Chiedersi
+        scende appena - quindici centesimi in tutto, che sul giro sono tre
+        secondi. Questo e' quanto le manca, e va da uno a zero. Chiedersi
         "la gomma e' finita?" guardando il rendimento voleva dire non trovare
         mai una gomma finita: la soglia stava sotto al minimo raggiungibile, e
         cosi' alla radio non si sentiva mai "sono andate" e il muretto non

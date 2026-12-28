@@ -134,11 +134,16 @@ class WeekendScene(Mappa3D, Scene):
         elif self.stage in ("sprint", "gara"):
             lab = "Vai alla Sprint" if self.stage == "sprint" else "Vai in griglia"
             self.widgets.append(Button((x, y, bw, bh), lab, self.start_race, "primary"))
+            if self.stage == "gara":
+                self.widgets.append(Button((x - bw - 16, y, bw, bh), "Confronta le strategie",
+                                           self.confronta, "normal"))
         elif self.stage == "fine":
             self.widgets.append(Button((x, y, bw, bh), "Torna al quartier generale",
                                        self.finish, "primary"))
             self._bottone_analisi((x - bw - 16, y, bw, bh), "Analisi della gara")
-        self.widgets.append(Button((40, h - 96, 180, 40), "Abbandona", self.app.pop, "ghost"))
+        if self.stage != "fine":           # a gara finita non c'e' niente da abbandonare
+            self.widgets.append(Button((40, h - 96, 180, 40), "Abbandona", self.app.pop,
+                                       "ghost"))
 
     # ------------------------------------------------------------- gomme
     def _build_tyres(self, w: int, h: int) -> None:
@@ -682,9 +687,21 @@ class WeekendScene(Mappa3D, Scene):
         self.speed_idx = 3
         self.build()
 
+    def _gara_pronta(self, kind: str):
+        """La gara schierata. Chi ha confrontato le strategie l'ha gia': e'
+        quella, col piano che ha scelto."""
+        if getattr(self, "sim_pronta", None) is None:
+            self.sim_pronta = S.make_race(self.gs, self.ws, kind=kind)
+        return self.sim_pronta
+
+    def confronta(self) -> None:
+        from .strategia import StrategiaScene
+        self.app.push(StrategiaScene(self.app, self._gara_pronta("gp")))
+
     def start_race(self) -> None:
         kind = "sprint" if self.stage == "sprint" else "gp"
-        self.sim = S.make_race(self.gs, self.ws, kind=kind)
+        self.sim = self._gara_pronta(kind)
+        self.sim_pronta = None
         self.applied = False
         self.salto = False
         # si parte dal semaforo: cinque rosse, e poi via
@@ -834,6 +851,9 @@ class WeekendScene(Mappa3D, Scene):
             self.stage = "assetto"
             self.build()
         else:
+            if self.ws.tyre_stock:
+                self.ws.tyre_stock.update({e.driver_id: e.stock for e in self.result_rows
+                                           if e.stock is not None})
             SEASON.after_race(self.gs)
             self.stage = "fine"
             self.sim = None
@@ -987,7 +1007,9 @@ class WeekendScene(Mappa3D, Scene):
             self._tempi_prove(surf, pygame.Rect(left.x + 16, left.y + 12,
                                                 left.w - 32, left.h - 116))
         else:
-            trackdraw.draw_track(surf, tr, left.inflate(-24, -32), width=10)
+            # sotto ci sono previsione e gomme: la pista si ferma prima
+            trackdraw.draw_track(surf, tr, pygame.Rect(left.x + 12, left.y + 10, left.w - 24,
+                                                       left.h - 102), width=10)
         # cosa dicono i radar per la domenica: e' l'informazione su cui si
         # decide se rischiare o no
         prev = ws.weather.forecast_label()

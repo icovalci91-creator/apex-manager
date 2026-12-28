@@ -687,6 +687,10 @@ def make_race(gs, ws: WeekendState, kind: str = "gp") -> RaceSim:
         e.carica = float((gs.regulations.get("power_unit", {}) or {}).get(
             "batteria_mj", C.BATTERIA_MJ))
         e.stock = ws.tyre_stock.get(did) if ws.tyre_stock else None
+        if e.stock is not None and kind == "gp":
+            # una copia: chi prepara la gara e poi torna indietro prima del via
+            # non deve ritrovarsi con un treno in meno
+            e.stock = dict(e.stock)
         e.plan = plan_strategy(gs, e, track, laps, weather) if kind == "gp" else []
         # benzina per i giri che si corrono davvero. Quanta ne serve lo dice il
         # circuito - un giro di Spa costa piu' del doppio di uno di Monte Carlo

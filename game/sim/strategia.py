@@ -1,0 +1,211 @@
+"""Il confronto delle strategie, prima del via.
+
+Il muretto un piano ce l'ha gia' (`session.plan_strategy`), ma e' uno solo e
+non dice cosa si lascia. Qui se ne mettono in fila sei o sette e si corrono
+davvero: la nostra macchina, da sola in pista, con lo stesso modello di gomme e
+benzina della gara. Il tempo che esce e' quello di una domenica senza nessuno
+attorno.
+
+Poi una gara senza nessuno attorno non esiste. Sopra ai tempi si passano
+trecento domeniche possibili: una safety car che capita al giro giusto o a
+quello sbagliato, le gomme che durano un po' meno di quello che si credeva, il
+traffico che si trova uscendo dai box. Da li' viene la cosa che serve sapere,
+che non e' quale piano e' piu' veloce sulla carta ma quanto spesso lo resta.
+
+Non si guarda mai dentro al meteo che verra': il conto e' per la pista di
+adesso, e se il cielo minaccia lo si dice e basta.
+"""
+from __future__ import annotations
+
+import copy
+import itertools
+import random
+import statistics
+from dataclasses import dataclass, field
+
+from . import gomme as GO
+from . import weekend as W
+
+PROVE = 300                      # le domeniche possibili
+QUANTE = 7                       # i piani che si corrono, compreso il nostro
+PASSO = 1.0                      # secondi, come "Simula fino alla fine"
+
+
+@dataclass
+class Piano:
+    partenza: str
+    soste: list                  # [(giro, mescola)]
+    nostro: bool = False         # e' quello che il muretto ha gia' scritto
+    tempo: float = 0.0           # la gara da soli
+    medio: float = 0.0           # la media delle domeniche possibili
+    vince: float = 0.0           # quante volte e' il migliore, da 0 a 1
+    peggio: float = 0.0          # quanto perde nelle dieci domeniche peggiori su cento
+    esiti: list = field(default_factory=list)
+
+    @property
+    def mescole(self) -> list:
+        return [self.partenza] + [m for _g, m in self.soste]
+
+
+def si_puo(sim, e) -> bool:
+    """Con l'acqua in pista non c'e' un piano da confrontare: si guarda il cielo."""
+    return e.tyre in ("soft", "medium", "hard") and sim.weather.wet <= 0.18
+
+
+def _regge(sim, e, mescola: str) -> float:
+    quota = sim.laps / max(1.0, float(sim.track.laps))
+    return W.stint_atteso(sim.track, e.tyre_skill, sim.weather.track_temp, quota, mescola)
+
+
+def _in_casa(e) -> dict | None:
+    """I treni che ha, compreso quello gia' montato per la partenza."""
+    if e.stock is None:
+        return None
+    casa = dict(e.stock)
+    casa[e.tyre] = casa.get(e.tyre, 0) + 1
+    return casa
+
+
+def candidati(sim, e) -> list:
+    """I piani che vale la pena di provare: quello del muretto e quelli che
+    arrivano in fondo, presi da ogni numero di soste sensato."""
+    out = [Piano(e.tyre, [tuple(s) for s in e.plan], nostro=True)]
+    casa = _in_casa(e)
+    minime = max(int(sim.gs.regulations["sporting"].get("mandatory_stops") or 0),
+                 sim.mescole_obbligo - 1, 1)
+    per_soste: dict = {}
+    for n in range(minime, minime + 3):
+        for giro in itertools.product(("soft", "medium", "hard"), repeat=n + 1):
+            if len(set(giro)) < sim.mescole_obbligo:
+                continue
+            if casa is not None and any(giro.count(m) > casa.get(m, 0) for m in set(giro)):
+                continue
+            # i tratti dopo la partenza si possono scambiare fra loro senza che
+            # cambi quasi niente: si tiene l'ordine dalla piu' dura
+            coda = list(giro[1:])
+            if coda != sorted(coda, key=("hard", "medium", "soft").index):
+                continue
+            regge = [_regge(sim, e, m) for m in giro]
+            if sum(regge) < sim.laps * 0.92:
+                continue
+            quota, fatto, soste = sim.laps / sum(regge), 0.0, []
+            for r, m in zip(regge, giro[1:]):
+                fatto += r * quota
+                soste.append((max(2, min(sim.laps - 3, int(round(fatto)))), m))
+            # il voto a occhio, solo per scegliere chi provare: la gomma che va
+            # forte vale, quella tirata oltre il suo e una sosta in piu' costano
+            voto = (sum(W.C.COMPOUNDS[m]["grip"] * r for m, r in zip(giro, regge))
+                    / sum(regge) * sim.laps * 60.0 - n * sim.perdita_box
+                    - max(0.0, quota - 0.75) * 60.0)
+            per_soste.setdefault(n, []).append((voto, Piano(giro[0], soste)))
+    file = [[p for _v, p in sorted(v, key=lambda x: -x[0])] for _n, v in sorted(per_soste.items())]
+    # uno per numero di soste a turno, cosi' il confronto resta un confronto
+    for gruppo in itertools.zip_longest(*file):
+        for p in gruppo:
+            if p is None or len(out) >= QUANTE:
+                continue
+            if any(p.mescole == q.mescole and all(abs(a[0] - b[0]) <= 3 for a, b in
+                                                  zip(p.soste, q.soste)) for q in out):
+                continue
+            out.append(p)
+    return out
+
+
+def _da_sola(sim, e, piano: Piano):
+    """Una copia della gara con dentro la nostra macchina e nient'altro."""
+    fisse = (sim.gs, sim.track)
+    vuota = copy.copy(sim)
+    vuota.entrants, vuota._coda, vuota._order_cache = [e], [e], [e]
+    s = copy.deepcopy(vuota, {id(x): x for x in fisse})
+    io = s.entrants[0]
+    s.rng = random.Random(11)
+    # la pista resta com'e' adesso: quello che fara' il cielo non lo sa nessuno
+    s.meteo_prog, s.meteo_target = [], s.weather.wet
+    # niente rotture, errori e commissari: si confrontano i piani, non la fortuna
+    io.reliability, io.consistency = 1.0, 100.0
+    s._maybe_incident = lambda dt: None
+    s._track_limits = lambda e, dt: None
+    s._parla = lambda *a, **k: None
+    monta(s, io, piano)
+    io.piano_bloccato = True
+    return s
+
+
+def monta(sim, e, piano: Piano) -> None:
+    """Mette quel piano sulla macchina, gomma di partenza compresa."""
+    if e.stock is not None and piano.partenza != e.tyre:
+        e.stock[e.tyre] = e.stock.get(e.tyre, 0) + 1
+        e.stock[piano.partenza] = max(0, e.stock.get(piano.partenza, 0) - 1)
+    e.tyre = piano.partenza
+    e.used_compounds = {piano.partenza}
+    e.tyre_life = sim._tyre_life(e, piano.partenza)
+    e.gomma_t = GO.dai_box(sim, piano.partenza)
+    e.plan = [tuple(s) for s in piano.soste]
+
+
+class Confronto:
+    """Il conto intero, un piano alla volta: la schermata chiama `avanti` a
+    ogni fotogramma e intanto fa vedere a che punto e'."""
+
+    def __init__(self, sim, e):
+        self.sim, self.e = sim, e
+        self.piani = candidati(sim, e)
+        self.fatti = 0
+
+    @property
+    def finito(self) -> bool:
+        return self.fatti >= len(self.piani)
+
+    def avanti(self) -> None:
+        if self.finito:
+            return
+        p = self.piani[self.fatti]
+        s = _da_sola(self.sim, self.e, p)
+        s.fast_forward(dt=PASSO)
+        io = s.entrants[0]
+        p.tempo = io.finished_time if io.status == "finished" else float("inf")
+        self.fatti += 1
+        if self.finito:
+            self._domeniche()
+
+    def _domeniche(self) -> None:
+        """Le trecento domeniche. Lo stesso sorteggio vale per tutti i piani:
+        e' la stessa gara corsa in modi diversi, non gare diverse."""
+        sim = self.sim
+        self.piani = [p for p in self.piani if p.tempo < float("inf")]
+        rng = random.Random(sim.gs.round * 101 + self.e.grid)
+        passa = sim.track.traits.get("overtaking", 0.5)
+        regge = {m: _regge(sim, self.e, m) for m in ("soft", "medium", "hard")}
+        for _ in range(PROVE):
+            # di safety car ce n'e' poco meno di una a gara (soglie del collaudo)
+            neutre = [(rng.uniform(1, sim.laps), rng.random() < 0.45)
+                      for _k in range(2) if rng.random() < 0.42]
+            gomme = rng.gauss(0.0, 0.10)          # durano meno, o di piu'
+            traffico = [rng.uniform(0.0, 1.0) for _k in range(5)]
+            for p in self.piani:
+                t = p.tempo
+                giri = [g for g, _m in p.soste]
+                for inizio, virtuale in neutre:
+                    # la sosta che cadeva li' attorno si fa sotto la safety car
+                    vicine = [g for g in giri if -3 <= g - inizio <= 8]
+                    if vicine:
+                        sconto = 1.0 - (W.PERDITA_VSC if virtuale else W.PERDITA_SC)
+                        t -= sim.perdita_box * sconto
+                        giri.remove(vicine[0])
+                # chi tira le gomme al limite paga caro se durano meno
+                tagli = [0] + [g for g, _m in p.soste] + [sim.laps]
+                for a, b, m in zip(tagli, tagli[1:], p.mescole):
+                    tirata = (b - a) / max(1.0, regge[m])
+                    t += max(-0.3, gomme) * (b - a) * tirata * 0.9
+                # e uscendo dai box ci si ritrova dietro a qualcuno
+                for k, _s in enumerate(p.soste):
+                    t += traffico[k % 5] * (3.0 + 9.0 * (1.0 - passa))
+                p.esiti.append(t)
+        for i in range(PROVE):
+            migliore = min(self.piani, key=lambda p: p.esiti[i])
+            migliore.vince += 1.0 / PROVE
+        rif = min(statistics.mean(p.esiti) for p in self.piani)
+        for p in self.piani:
+            p.medio = statistics.mean(p.esiti) - rif
+            p.peggio = sorted(p.esiti)[int(PROVE * 0.9)] - rif
+        self.piani.sort(key=lambda p: p.medio)
