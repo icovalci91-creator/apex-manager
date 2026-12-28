@@ -89,6 +89,15 @@ def duello(a, b, secondi: float) -> None:
     a.duello_t = b.duello_t = t
 
 
+def azzera(e) -> None:
+    """Quello che stava facendo non conta piu': la gara e' stata fermata."""
+    e.spinte, e.annunci = [], []
+    e.fuori_t = e.duello_t = 0.0
+    e.duello_con = ""
+    e.pit_metri = 0.0
+    e.scatto = -1.0
+
+
 def in_duello(a, b) -> bool:
     """Stanno combattendo fra loro, o uno dei due e' fuori traiettoria: nessuno
     fa da tappo all'altro."""

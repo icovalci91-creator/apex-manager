@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from .. import config as C
 
 from ..core.penalties import INFRAZIONI as PENALTY_RULES
+from . import bandiere_gara as BG
 from . import energia as EN
 from . import analisi as AN
 from . import freni as FR
@@ -571,6 +572,7 @@ class Entrant:
     domanda: dict = None            # la domanda aperta alla radio, se c'e'
     domanda_cd: int = -99           # e da che giro se ne puo' fare un'altra
     meteo_deciso: int = -1        # su quale previsione ha gia' deciso
+    da_perdere: float = 0.0       # secondi che sta lasciando nel traffico dei doppiati
     grid: int = 1
     finished_time: float = 0.0
     is_player: bool = False
@@ -640,6 +642,12 @@ class RaceSim:
         self.finished = False
         self.classification: list = []
         self.registro = AN.Registro()      # per l'analisi del dopo gara
+        self.doppiati: dict = {}           # chi ha gia' ricevuto le blu da chi
+        self.rosse = 0                     # bandiere rosse esposte
+        self.rossa_giro = 0                # il giro del primo quando l'hanno chiesta
+        self.rossa_chiesta = False         # si finisce il giro e ci si ferma
+        self.sospesa_t = 0.0               # quanto manca alla ripartenza
+        self.via_t = 0.0                   # quando e' stato l'ultimo via da fermi
         # quando il primo ha tagliato il traguardo: da li' chi passa ha finito
         self.bandiera_t: float | None = None
         from . import pace
@@ -866,6 +874,14 @@ class RaceSim:
         self.evo = max(0.9995, self.evo - dt * 0.0000030)
         self._meteo(dt)
         self._asciuga(dt)
+        if self.sospesa_t > 0:
+            # bandiera rossa: tutti fermi, il cronometro della gara anche
+            self.sospesa_t = max(0.0, self.sospesa_t - dt)
+            if self.sospesa_t == 0.0:
+                BG.riparti(self)
+            return
+        if self.weather.wet > BG.ACQUA_ROSSA and BG.puo(self):
+            BG.chiedi(self, "troppa acqua, non si vede niente")
         for e in self.entrants:
             if e.ordine_cd > 0:
                 e.ordine_cd = max(0.0, e.ordine_cd - dt)
@@ -895,7 +911,8 @@ class RaceSim:
             e.last_lap = lt
             v = self.track_len / lt * (1.0 + e.aria)
             # al via si parte da fermi, ognuno col suo scatto
-            v *= MV.lancio(e, self.time, self.rng) * rincorsa.get(e.driver_id, 1.0)
+            v *= (MV.lancio(e, self.time - self.via_t, self.rng)
+                  * rincorsa.get(e.driver_id, 1.0) * BG.perdi(e, dt))
             e.dist += v * dt
             # e le manovre: chi si affianca, chi rientra, chi perde l'uscita
             for testo, tipo, dati in MV.avanza(e, dt):
@@ -923,6 +940,12 @@ class RaceSim:
             if new_lap > e.lap:
                 e.lap = new_lap
                 self._on_lap_complete(e, lt)
+        if self.rossa_chiesta and self.leader_lap > self.rossa_giro:
+            BG.esponi(self)
+            self._update_positions()
+            return
+        if self.safety_car <= 0 and not self.bandiera_t:
+            BG.blu(self)
 
         self._queue(dt)
         self._resolve_battles(dt)
@@ -1059,7 +1082,7 @@ class RaceSim:
         di passare. Chi sta davanti fa da tappo, e il tempo che il secondo
         perde in coda e' tempo vero.
         """
-        if self.time < MV.PARTENZA_S:
+        if self.time - self.via_t < MV.PARTENZA_S:
             # lo scatto al via: fino alla prima curva si sta affiancati
             return
         coda = [e for e in self._coda if e.status == "running"]
@@ -1189,7 +1212,10 @@ class RaceSim:
                 e.status = "retired"
                 e.dnf_reason = "incidente"
                 self.log(f"INCIDENTE: {e.name} finisce contro le barriere!", "dnf")
-                self._maybe_safety_car(0.35)
+                if BG.puo(self) and self.rng.random() < BG.PROB_INCIDENTE:
+                    BG.chiedi(self, "le barriere sono da rifare")
+                else:
+                    self._maybe_safety_car(0.35)
             else:
                 loss = self.rng.uniform(1.5, 6.0)
                 # un lungo, un testacoda: si perde il tempo andando piano fuori
@@ -2025,7 +2051,7 @@ class RaceSim:
         decimi al giro, a Monaco non basta un secondo - e poi contano il mestiere
         di chi attacca e quello di chi si difende.
         """
-        if self.time < MV.PARTENZA_S:
+        if self.time - self.via_t < MV.PARTENZA_S:
             return
         live = [e for e in self.entrants if e.status == "running"]
         live.sort(key=lambda e: -e.dist)

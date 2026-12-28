@@ -1417,7 +1417,11 @@ class WeekendScene(Mappa3D, Scene):
                        bold=grasso, align="right")
                 T.text(surf, lab, (destra - larga - 12, 22 + i * 20), 11, T.DIM_2,
                        bold=True, align="right")
-        if sim.safety_car > 0:
+        if sim.sospesa_t > 0 or sim.rossa_chiesta:
+            T.panel(surf, (w // 2 - 130, 12, 260, 34), (150, 20, 24), radius=6)
+            T.text(surf, "GARA SOSPESA" if sim.sospesa_t > 0 else "BANDIERA ROSSA",
+                   (w // 2, 20), 16, T.WHITE, bold=True, align="center")
+        elif sim.safety_car > 0:
             lab = "VIRTUAL SAFETY CAR" if sim.vsc else "SAFETY CAR"
             T.panel(surf, (w // 2 - 110, 12, 220, 34), (120, 96, 20), radius=6)
             T.text(surf, lab, (w // 2, 20), 16, (255, 235, 120), bold=True, align="center")

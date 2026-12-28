@@ -60,7 +60,7 @@ def _corri(sim, dt: float, guarda=None) -> None:
 
 def pioggia(dt: float) -> list:
     """L'acqua annunciata arriva, e poi se ne va."""
-    sim = _gara("shanghai", 1, durata=0.25)
+    sim = _gara("shanghai", 1, durata=0.32)
     sim.meteo_prog = [(4, 0.7), (9, 0.0)]
     picco = [0.0]
     _corri(sim, dt, lambda s: picco.__setitem__(0, max(picco[0], s.weather.wet)))
@@ -147,9 +147,38 @@ def mescole(dt: float) -> list:
     return guai
 
 
+def rossa(dt: float) -> list:
+    """Con la bandiera rossa ci si ferma, ci si rimette in fila e si riparte."""
+    from game.sim import bandiere_gara as BG
+    sim, dopo, chiesta = _gara("barcelona", 5, durata=0.6), [], [False]
+
+    def guarda(s):
+        vivi = [e for e in s.order() if e.status != "retired"]
+        if s.leader_lap == 10 and not chiesta[0]:
+            chiesta[0] = True
+            BG.chiedi(s, "prova")
+        elif s.sospesa_t > 0 and not dopo:
+            dopo.extend(e.code for e in vivi)
+    _corri(sim, dt, guarda)
+    guai = []
+    if sim.rosse != 1 or not dopo:
+        return ["la gara non si e' fermata"]
+    if sim.sospesa_t > 0:
+        guai.append("la gara non e' ripartita")
+    if any(e.stops > 3 for e in sim.entrants):
+        guai.append("qualcuno si e' fermato piu' di tre volte")
+    for a in sim.registro.auto.values():
+        if any(b <= c for b, c in zip(a["t"][1:], a["t"])):
+            guai.append("un giro che dura meno di zero")
+            break
+    if len(set(dopo)) != len(dopo):
+        guai.append("la griglia della ripartenza ha un doppione")
+    return guai
+
+
 PROVE = {"pioggia": (pioggia, PASSI), "tabellone": (tabellone, PASSI),
          "eprix": (eprix, (1 / 3, 2.0)), "costanza": (costanza, (0.2, 1.0)),
-         "mescole": (mescole, (0.2, 1.0))}
+         "mescole": (mescole, (0.2, 1.0)), "rossa": (rossa, (0.2, 1.0))}
 
 
 def _una(voce: tuple) -> tuple:
