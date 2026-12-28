@@ -180,11 +180,61 @@ def apply_race_finances(gs, team, race_points: float, position: int, damage_cost
     return {"in": inc, "out": round(total_out, 3), "net": round(inc - total_out, 3)}
 
 
+def sanzioni_tetto(gs) -> list:
+    """Chi ha speso oltre il tetto: multa, e se e' grave anche punti."""
+    msgs = []
+    thr = gs.regulations["sporting"].get("budget_penalty_threshold_pct", 5) / 100.0
+    for team in gs.constructor_standings():
+        limit = cap_limit(gs, team)
+        over = team.spent - limit
+        if over <= 0:
+            continue
+        if over <= limit * thr:
+            fine = round(over * 1.5 + 2.0, 2)
+            team.add_expense("Multa sforamento budget cap", fine, in_cap=False,
+                             category="sanzioni")
+            msgs.append(f"{team.short}: sforamento lieve del cap, multa di {fine} M$.")
+        else:
+            fine = round(over * 3.0 + 8.0, 2)
+            team.add_expense("Sanzione grave budget cap", fine, in_cap=False,
+                             category="sanzioni")
+            pen = min(30, int(over / 3))
+            team.points = max(0.0, team.points - pen)
+            msgs.append(f"{team.short}: sforamento grave, {fine} M$ di multa e -{pen} punti.")
+        # una violazione accertata e' l'unico motivo, oltre alla sicurezza,
+        # per cui la federazione puo' cambiare le carte in corsa
+        gs.regulations["violation_pending"] = True
+    return msgs
+
+
+def riassumi_registri(gs) -> None:
+    """I conti degli altri, a stagione chiusa, si tengono per totali.
+
+    Erano due terzi del salvataggio: trecento movimenti l'anno per undici
+    squadre, che di quelle degli altri nessuno apre piu'. Per categoria i conti
+    di ogni stagione tornano uguali. I nostri restano riga per riga.
+    """
+    for team in gs.teams.values():
+        if team.is_player:
+            continue
+        somme, resto = {}, []
+        for m in team.ledger:
+            if m["season"] > gs.season:
+                resto.append(m)
+                continue
+            k = (m["season"], m["kind"], m["category"], m["in_cap"])
+            somme[k] = somme.get(k, 0.0) + m["amount"]
+        team.ledger = [
+            {"season": a, "month": 12, "round": 0, "kind": verso, "category": cat,
+             "label": f"{CATEGORIE.get(cat, cat)}, totale {a}",
+             "amount": round(tot, 3), "in_cap": cap}
+            for (a, verso, cat, cap), tot in somme.items()] + resto
+
+
 def end_of_season_finances(gs) -> list:
     """Premi FOM e verifica del tetto di spesa. Ritorna i messaggi da mostrare."""
     msgs = []
     flatten = float(gs.regulations.get("prize_flatten", 0.0))
-    thr = gs.regulations["sporting"].get("budget_penalty_threshold_pct", 5) / 100.0
     massimo_riporto = float(gs.regulations.get("cap_carryover_musd", 0.0) or 0.0)
     riporti = {}
     for pos, team in enumerate(gs.constructor_standings(), 1):
@@ -200,23 +250,6 @@ def end_of_season_finances(gs) -> list:
             team.add_expense(f"Restituzione FOM ({pos}o posto)", -saldo,
                              in_cap=False, category="premi")
         team.last_position = pos
-        over = team.spent - limit
-        if over > 0:
-            if over <= limit * thr:
-                fine = round(over * 1.5 + 2.0, 2)
-                team.add_expense("Multa sforamento budget cap", fine, in_cap=False,
-                                 category="sanzioni")
-                msgs.append(f"{team.short}: sforamento lieve del cap, multa di {fine} M$.")
-            else:
-                fine = round(over * 3.0 + 8.0, 2)
-                team.add_expense("Sanzione grave budget cap", fine, in_cap=False,
-                                 category="sanzioni")
-                pen = min(30, int(over / 3))
-                team.points = max(0.0, team.points - pen)
-                msgs.append(f"{team.short}: sforamento grave, {fine} M$ di multa e -{pen} punti.")
-            # una violazione accertata e' l'unico motivo, oltre alla sicurezza,
-            # per cui la federazione puo' cambiare le carte in corsa
-            gs.regulations["violation_pending"] = True
         if team.is_player:
             msgs.append(f"Premio FOM incassato: {prize} M$ per il {pos}o posto costruttori.")
         # e quello che non si e' speso, se il regolamento lo consente, resta

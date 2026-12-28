@@ -131,6 +131,7 @@ class OffseasonScene(Scene):
 
     def done(self) -> None:
         self.app.pop()
+        self.app.autosalva()
         from .shell import GameShell
         if isinstance(self.app.scene, GameShell):
             self.app.scene.build()

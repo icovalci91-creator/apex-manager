@@ -37,6 +37,26 @@ def distacco(metri: float, giro_m: float, passo: float) -> str:
     return f"+{metri / max(1.0, passo):.1f}"
 
 
+def distacco_fra(sim, rif, e, passo: float) -> str:
+    """Il distacco di `e` da `rif`, che sa anche della bandiera a scacchi.
+
+    Finche' si corre sono metri. Quando chi sta davanti si e' gia' fermato i
+    metri non dicono piu' niente: vale il tempo, o i giri se ne manca qualcuno.
+    """
+    if rif.status != "finished":
+        return distacco(rif.dist - e.dist, sim.track_len, passo)
+    if e.status == "finished":
+        giri, quando = e.lap, e.finished_time
+    else:
+        # chi gira ancora si ferma alla fine di questo giro
+        giri = min(rif.lap, e.lap + 1)
+        quando = sim.time + max(0.0, (e.lap + 1) * sim.track_len - e.dist) / max(1.0, passo)
+    if giri < rif.lap:
+        meno = rif.lap - giri
+        return f"+{meno} GIRO" if meno == 1 else f"+{meno} GIRI"
+    return f"+{max(0.0, quando - rif.finished_time):.1f}"
+
+
 # ------------------------------------------------------------- il tabellone
 def torre(surf, tower, testa: tuple, modo: str, righe: list) -> tuple:
     """Il tabellone: testata (etichetta, numero, dopo il numero), il modo

@@ -332,6 +332,7 @@ class Prova:
         audio.salva = lambda: None
         audio.avvia = lambda: None     # il suono non serve, e prepararlo costa un secondo
         storage.write_save = lambda name, data: "(non salvato: prova_ui)"
+        storage.autosalva = lambda gs: True
 
         pygame.init()
         installa_guardia(hd)

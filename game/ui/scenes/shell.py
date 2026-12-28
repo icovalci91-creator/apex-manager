@@ -337,6 +337,7 @@ class GameShell(Scene):
             # possono raccontare con un messaggio invece che con un weekend
             from ...core import wec as WEC
             self.app.toast(WEC.avanza(gs))
+            self.app.autosalva(silenzioso=True)
             self.enter()
             return
         from .weekend import WeekendScene
@@ -352,7 +353,7 @@ class GameShell(Scene):
     def save(self) -> None:
         gs = self.app.gs
         try:
-            where = storage.write_save(f"{gs.player_team}_{gs.season}", gs.to_dict())
+            where = storage.write_save(storage.nome_di(gs), gs.to_dict())
         except Exception as exc:
             self.app.toast(f"Salvataggio non riuscito: {exc}")
             return

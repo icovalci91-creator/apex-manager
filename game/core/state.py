@@ -90,6 +90,8 @@ class GameState:
     seed: int = 0
     race_distance: float = 1.0     # durata delle gare rispetto alla realta'
     editor_used: bool = False      # la partita e' stata toccata con l'editor
+    nome_partita: str = ""         # il nome con cui si salva questa carriera
+    weekend: object = None         # il fine settimana aperto (sim.session.WeekendState)
     track_history: dict = field(default_factory=dict)   # albo d'oro per circuito
 
     tracks: list = field(default_factory=list)
@@ -521,6 +523,10 @@ class GameState:
             # ripescava dal seme gli stessi numeri del primo giorno di carriera
             "rng": _rng_salvato(self.rng),
             "editor_used": bool(getattr(self, "editor_used", False)),
+            "nome_partita": self.nome_partita,
+            # il fine settimana a meta': senza, ricaricando dopo la sprint la si
+            # rigiocava da capo e i punti si sommavano
+            "weekend": self.weekend.to_dict() if self.weekend is not None else None,
             "track_history": self.track_history,
             "race_distance": self.race_distance,
             "founding": getattr(self, "founding", None),
@@ -651,6 +657,7 @@ class GameState:
         gs.phase = data["phase"]
         gs.race_distance = float(data.get("race_distance", 1.0))
         gs.editor_used = bool(data.get("editor_used", False))
+        gs.nome_partita = str(data.get("nome_partita") or "")
         gs.track_history = dict(data.get("track_history") or {})
         gs.regulations = data["regulations"]
         gs.pu_program = data.get("pu_program", {})
@@ -806,6 +813,9 @@ class GameState:
 
         gs.sync_engines()
         gs._sync_to_regulations(base_sprints)
+        if data.get("weekend"):
+            from ..sim.session import WeekendState
+            gs.weekend = WeekendState.from_dict(data["weekend"], gs)
         # per ultimo: tutto quello che c'e' sopra puo' pescare dal generatore,
         # e la partita deve ripartire esattamente dal punto in cui si e' salvata
         _rimetti_rng(gs.rng, data.get("rng"))

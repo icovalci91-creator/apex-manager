@@ -56,7 +56,9 @@ class MenuScene(Scene):
         except Exception as exc:                      # salvataggio incompatibile
             self.app.toast(f"Salvataggio non leggibile: {exc}")
             return
+        gs.nome_partita = storage.nome_carriera(saves[0])
         self.app.gs = gs
+        self.app.weekend = None
         from .shell import GameShell
         self.app.replace(GameShell(self.app))
 

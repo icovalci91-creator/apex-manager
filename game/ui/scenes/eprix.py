@@ -390,7 +390,7 @@ class EPrixScene(Mappa3D, Scene):
         elif sim is not None:
             primo = sim.order()[0]
             passo = sim.track_len / max(20.0, e.last_lap or e.base_lap)
-            info["distacco"] = f"+{(primo.dist - e.dist) / passo:.1f}"
+            info["distacco"] = GG.distacco_fra(sim, primo, e, passo).lower()
         return info
 
     def _livree_3d(self) -> tuple:
@@ -494,11 +494,13 @@ class EPrixScene(Mappa3D, Scene):
         # ritirato non ne ha uno, chi ha vinto parte da zero
         vincitore = next((e for e in ordine if e.status == "finished"), None)
         base = vincitore.finished_time if vincitore is not None else 0.0
+        giri = vincitore.lap if vincitore is not None else 0
         self.result_rows = [
             {"pos": i, "code": e.code, "name": e.name, "squadra": e.squadra,
              "status": e.status, "energia": e.carica(), "attack": e.attack_usi,
              "boost": e.boost_fatto,
              "distacco": (e.finished_time - base) if e.status == "finished" else None,
+             "giri_meno": max(0, giri - e.lap),
              "tempo": e.finished_time if e.status == "finished" else None}
             for i, e in enumerate(ordine, 1)]
         # chi ha fatto la pole e chi il giro veloce: sono punti iridati anche
@@ -511,6 +513,7 @@ class EPrixScene(Mappa3D, Scene):
         if st["storia"]:
             st["storia"][-1]["corsa"] = True
         self.build()
+        self.app.autosalva()
 
     # ----------------------------------------------------------------- disegno
     def draw(self, surf) -> None:
@@ -668,7 +671,9 @@ class EPrixScene(Mappa3D, Scene):
                 T.text(surf, _orologio(riga["tempo"]), (r.x + 540, y), 12, T.GOLD,
                        mono=True, align="right", bold=mio)
             else:
-                T.text(surf, f"+{riga['distacco']:.1f}s", (r.x + 540, y), 12, col,
+                meno = riga["giri_meno"]
+                T.text(surf, f"+{meno} {'giro' if meno == 1 else 'giri'}" if meno
+                       else f"+{riga['distacco']:.1f}s", (r.x + 540, y), 12, col,
                        mono=True, align="right")
             if riga["status"] != "retired":
                 T.text(surf, f"{riga['energia'] * 100:.0f}%", (r.x + 620, y), 12, col)
@@ -817,8 +822,8 @@ class EPrixScene(Mappa3D, Scene):
                 valore = ("LEADER" if modo == "INTERVALLO" else "PRIMO", (200, 206, 218))
             else:
                 rif = leader if modo == "DISTACCO" else ordine[i - 2]
-                valore = (GG.distacco(rif.dist - e.dist, sim.track_len,
-                                      max(20.0, sim.track_len / max(30.0, e.last_lap or 60.0))),
+                valore = (GG.distacco_fra(sim, rif, e, max(
+                    20.0, sim.track_len / max(30.0, e.last_lap or 60.0))),
                           T.WHITE)
             righe.append({"code": e.code, "colour": e.colour, "fuori": fuori, "tag": tag,
                           "mio": e.is_player, "viola": e.code == sim.best_lap_by and not fuori,

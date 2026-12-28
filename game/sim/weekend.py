@@ -625,6 +625,8 @@ class RaceSim:
         self.events: list = []
         self.finished = False
         self.classification: list = []
+        # quando il primo ha tagliato il traguardo: da li' chi passa ha finito
+        self.bandiera_t: float | None = None
         from . import pace
         self.cond = cond if cond is not None else pace.from_weather(track, weather)
         # l'asfalto che si sono trovati - freddo o caldo, verde o gommato - sta
@@ -750,11 +752,28 @@ class RaceSim:
         return self.track.zone_at(e.lap_fraction(self.track_len))
 
     def order(self) -> list:
+        """L'ordine sul tabellone.
+
+        Finche' si corre conta chi e' piu' avanti. Dopo la bandiera no: i metri
+        di chi si e' gia' fermato sono solo quanto ha sforato oltre la linea
+        dentro al passo di calcolo, e ordinando con quelli il vincitore finiva
+        a meta' tabellone. Li' contano i giri fatti e il tempo.
+        """
         live = [e for e in self.entrants if e.status != "retired"]
-        live.sort(key=lambda e: -e.dist)
+        if self.bandiera_t is None:
+            live.sort(key=lambda e: -e.dist)
+        else:
+            live.sort(key=self._chiave_arrivo)
         done = [e for e in self.entrants if e.status == "retired"]
         done.sort(key=lambda e: -e.dist)
         return live + done
+
+    def _chiave_arrivo(self, e) -> tuple:
+        """Dopo la bandiera: prima i giri, poi il tempo. Chi sta ancora girando
+        chiudera' il giro che ha in corso, e con quello va confrontato."""
+        if e.status == "finished":
+            return (-e.lap, 0, e.finished_time)
+        return (-min(self.laps, e.lap + 1), 1, -e.dist)
 
     # -------------------------------------------------------- tempo sul giro
     def lap_time_of(self, e: Entrant) -> float:
@@ -814,9 +833,8 @@ class RaceSim:
     def update(self, dt: float) -> None:
         if self.finished:
             return
-        if self.classification and all(
-                x.status in ("finished", "retired") for x in self.entrants):
-            self.finished = True
+        if all(x.status in ("finished", "retired") for x in self.entrants):
+            self._chiudi()
             return
         self.time += dt
         # la pista continua a gommarsi mentre si corre
@@ -964,8 +982,11 @@ class RaceSim:
             return
         passo = dt * 0.0016 * (1.0 if self.meteo_target > w.wet else 0.7)
         prima = w.wet
-        w.wet = round(min(self.meteo_target, w.wet + passo) if self.meteo_target > w.wet
-                      else max(self.meteo_target, w.wet - passo), 3)
+        # niente arrotondamenti qui: guardando la gara a velocita' bassa il passo
+        # di calcolo e' di centesimi, l'acqua che cade in quel tempo sta sotto al
+        # millesimo, e arrotondando la pioggia annunciata non arrivava mai
+        w.wet = (min(self.meteo_target, w.wet + passo) if self.meteo_target > w.wet
+                 else max(self.meteo_target, w.wet - passo))
         w.label = ("pioggia intensa" if w.wet > 0.55 else
                    "pioggia leggera" if w.wet > 0.05 else "pista in asciugatura"
                    if prima > 0.05 else w.label)
@@ -1146,10 +1167,16 @@ class RaceSim:
                 e.damage = min(100.0, e.damage + self.rng.uniform(2, 14))
                 self.log(f"Errore di {e.name}: perde {loss:.1f}s", "warn")
 
-        if e.lap >= self.laps:
+        # il traguardo si taglia dentro al passo di calcolo: il pezzo in piu'
+        # si toglie dal tempo. E dopo la bandiera il doppiato non fa i giri che
+        # gli mancano: chiude quello che ha in corso e si ferma, come in pista
+        over = e.dist - e.lap * self.track_len
+        taglio = e.total_time - over / max(1.0, self.track_len / max(30.0, lt))
+        if e.lap >= self.laps or (self.bandiera_t is not None and taglio >= self.bandiera_t):
             e.status = "finished"
-            over = e.dist - self.laps * self.track_len
-            e.finished_time = e.total_time - over / max(1.0, self.track_len / max(30.0, lt))
+            e.finished_time = taglio
+            if self.bandiera_t is None:
+                self.bandiera_t = taglio
             if e.penalty_pending > 0:
                 # non c'e' stata piu' una sosta: i secondi si aggiungono all'arrivo
                 e.finished_time += e.penalty_pending
@@ -1158,14 +1185,25 @@ class RaceSim:
             if not self.classification:
                 self.log(f"BANDIERA A SCACCHI: vince {e.name}!", "flag")
             self.classification.append(e)
-            if len([x for x in self.entrants if x.status in ("finished", "retired")]) >= len(self.entrants):
-                self.finished = True
             return
 
         self._fuel_check(e)
         self._check_pit(e)
-        if all(x.status in ("finished", "retired") for x in self.entrants):
-            self.finished = True
+
+    def _chiudi(self) -> None:
+        """L'ultimo e' arrivato: i commissari chiudono quello che resta aperto.
+
+        Le indagini durano un minuto e la gara puo' finire prima. In pista la
+        decisione arriva lo stesso, a macchine ferme, e il podio puo' cambiare.
+        """
+        for e in self.entrants:
+            if e.under_review > 0:
+                e.under_review = 1e-6
+        self._resolve_reviews(1.0)
+        self.finished = True
+        ordine = self.result_order()
+        if self.classification and ordine and ordine[0] is not self.classification[0]:
+            self.log(f"Con le penalita' la vittoria passa a {ordine[0].name}", "flag")
 
     # ---------------------------------------------------------------- energia
     def _energia(self, e: Entrant) -> None:
@@ -2109,7 +2147,12 @@ class RaceSim:
                 self.log(f"{e.name}: nessun provvedimento", "info")
                 continue
             secondi = meta.get("secondi", 5.0)
-            e.penalty_pending += secondi
+            if e.status == "finished":
+                # ha gia' tagliato il traguardo: non c'e' piu' una sosta dove
+                # scontarli, e vanno dritti sul tempo finale
+                e.finished_time += secondi
+            else:
+                e.penalty_pending += secondi
             e.penalty_total += secondi
             e.penalties_given.append(kind)
             self.log(f"PENALITA': {secondi:.0f} secondi a {e.name} - "
@@ -2164,7 +2207,8 @@ class RaceSim:
 
     def result_order(self) -> list:
         fin = [e for e in self.entrants if e.status == "finished"]
-        fin.sort(key=lambda e: e.finished_time)
+        # chi ha un giro in meno sta dietro anche se si e' fermato prima
+        fin.sort(key=lambda e: (-e.lap, e.finished_time))
         ret = [e for e in self.entrants if e.status not in ("finished",)]
         ret.sort(key=lambda e: (-e.lap, -e.dist))
         return fin + ret

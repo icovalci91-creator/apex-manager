@@ -46,12 +46,21 @@ class WeekendScene(Mappa3D, Scene):
         gs = app.gs
         self.gs = gs
         self.track = gs.next_track
-        self.ws = S.WeekendState(track=self.track, weather=Weather.generate(self.track, gs.rng))
+        # un fine settimana lasciato a meta' si riprende da dov'era, anche dopo
+        # aver ricaricato: se no la sprint si rigiocava e i punti si sommavano
+        ripreso = gs.weekend
+        if (ripreso is None or ripreso.track is not self.track
+                or ripreso.gara != gs.round):
+            ripreso = None
+            gs.weekend = S.WeekendState(track=self.track, gara=gs.round,
+                                        weather=Weather.generate(self.track, gs.rng))
+        self.ws = gs.weekend
         # il weekend comincia prima di scendere in pista: si scelgono le gomme.
         # Con la sprint in programma il fine settimana ha due qualifiche: la
         # Sprint Qualifying schiera la sprint, poi si rimette mano alla macchina
         # e la qualifica vera schiera il gran premio.
-        self.stage = "gomme"   # gomme|prove|sq|sprint|assetto|qualifica|gara|fine
+        self.stage = self.ws.fase if ripreso is not None else "gomme"
+        # gomme|prove|sq|sprint|assetto|qualifica|gara|fine
         self.tyre_pick = TY.suggested(self.track)
         self.sim = None
         self.turno = None          # il turno in pista che si sta guardando
@@ -66,7 +75,7 @@ class WeekendScene(Mappa3D, Scene):
         # il foglio strategia: aperto sopra alla gara, e di chi si sta guardando
         self.piano_aperto = False
         self.piano_di = ""
-        self.sprint_pending = self.track.sprint
+        self.sprint_pending = self.track.sprint and not self.ws.sprint_done
         # la scena resta viva anche se si esce a cambiare l'assetto: il weekend
         # non si ricomincia da capo solo per essere passati dalla pagina Vettura
         app.weekend = self
@@ -76,6 +85,7 @@ class WeekendScene(Mappa3D, Scene):
 
     # ------------------------------------------------------------ costruzione
     def build(self) -> None:
+        self.ws.fase = self.stage
         w, h = self.app.screen.get_size()
         self.widgets = []
         self.pts = None
@@ -819,6 +829,7 @@ class WeekendScene(Mappa3D, Scene):
             self.stage = "fine"
             self.sim = None
             self.build()
+        self.app.autosalva()
 
     # ------------------------------------------------------------------ draw
     def draw(self, surf) -> None:
@@ -1032,6 +1043,13 @@ class WeekendScene(Mappa3D, Scene):
             self._draw_grid(surf, right, "GRIGLIA DI PARTENZA", ws.grid,
                             ws.quali_times, ws.pole, ws.grid_notes, ws.quali_phase,
                             "gp")
+        elif self.stage == "assetto" and not self.sprint_rows:
+            # ripreso da un salvataggio: l'ordine d'arrivo e' gia' fra i risultati
+            T.text(surf, "SPRINT DISPUTATA", (right.x + 20, right.y + 16), 12, T.DIM_2,
+                   bold=True)
+            T.paragraph(surf, "Il parco chiuso e' aperto: si puo' correggere la macchina "
+                              "prima della qualifica.",
+                        (right.x + 20, right.y + 44), 16, T.TEXT, maxw=right.w - 40)
         elif self.stage == "assetto":
             self._draw_results(surf, right, self.sprint_rows, "sprint",
                                "ORDINE D'ARRIVO DELLA SPRINT", self.sprint_notes[:3])
@@ -1236,6 +1254,7 @@ class WeekendScene(Mappa3D, Scene):
         rh = self._riga_alta(rect, len(rows), alte)
         dim = 14 if rh >= 20 else 13
         lead = rows[0].finished_time if rows and rows[0].status == "finished" else 0
+        giri = rows[0].lap if rows else 0
         for i, e in enumerate(rows, 1):
             d = gs.drivers.get(e.driver_id)
             t = gs.teams[e.team_id]
@@ -1249,7 +1268,10 @@ class WeekendScene(Mappa3D, Scene):
             T.text(surf, d.name if d else e.name, (rect.x + 62, int(y)), dim, T.TEXT, maxw=170)
             T.text(surf, t.short, (rect.x + 246, int(y) + 1), 12, T.DIM, maxw=100)
             if e.status == "finished":
-                txt = T.fmt_race(e.finished_time) if i == 1 else f"+{e.finished_time - lead:.3f}"
+                meno = giri - e.lap
+                txt = (T.fmt_race(e.finished_time) if i == 1 else
+                       f"+{meno} {'giro' if meno == 1 else 'giri'}" if meno > 0 else
+                       f"+{e.finished_time - lead:.3f}")
                 T.text(surf, txt, (rect.x + 420, int(y)), 13, T.TEXT, mono=True)
             else:
                 T.text(surf, f"RIT - {e.dnf_reason}", (rect.x + 420, int(y)), 12, T.BAD, maxw=170)
@@ -1411,9 +1433,7 @@ class WeekendScene(Mappa3D, Scene):
         else:
             primo = sim.order()[0]
             passo = sim.track_len / max(20.0, e.last_lap or e.base_lap)
-            giri = int((primo.dist - e.dist) // sim.track_len)
-            info["distacco"] = (f"+{giri} {'giro' if giri == 1 else 'giri'}" if giri >= 1
-                                else f"+{(primo.dist - e.dist) / passo:.1f}")
+            info["distacco"] = GG.distacco_fra(sim, primo, e, passo).lower()
         return info
 
     def _tempo_3d(self) -> float:
@@ -1575,8 +1595,8 @@ class WeekendScene(Mappa3D, Scene):
                 valore = ("LEADER" if modo == "INTERVALLO" else "PRIMO", (200, 206, 218))
             else:
                 rif = leader if modo == "DISTACCO" else order[i - 2]
-                valore = (GG.distacco(rif.dist - e.dist, sim.track_len,
-                                      max(20.0, sim.track_len / max(30.0, e.last_lap))),
+                valore = (GG.distacco_fra(sim, rif, e,
+                                          max(20.0, sim.track_len / max(30.0, e.last_lap))),
                           T.WHITE)
             righe.append({"code": e.code, "colour": e.colour, "fuori": fuori, "tag": tag,
                           "mio": e.team_id == gs.player_team,

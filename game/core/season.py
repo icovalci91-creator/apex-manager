@@ -109,10 +109,12 @@ def apply_result(gs, ws, sim, kind: str = "gp") -> RaceResult:
             if e.status == "finished" and pos <= 3:
                 sponsors.register_result(gs.teams[e.team_id], pos)
 
-    # chi ha saltato il weekend sconta una gara di squalifica
+    # chi ha saltato il gran premio sconta una gara di squalifica. La sprint non
+    # conta: contandola, chi era squalificato saltava il sabato e la domenica
+    # era di nuovo in griglia
     corsi = {x["driver"] for x in rr.order}
     for d in gs.drivers.values():
-        if d.banned_races > 0 and d.id not in corsi:
+        if kind == "gp" and d.banned_races > 0 and d.id not in corsi:
             d.banned_races -= 1
 
     if kind == "gp":
@@ -283,6 +285,7 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
     for m in msgs:
         gs.push(m, "tecnico")
     gs.round += 1
+    gs.weekend = None
     if gs.round >= len(gs.tracks):
         gs.phase = "offseason"
     elif rules.meeting_due(gs):
@@ -298,6 +301,12 @@ def end_season(gs) -> dict:
     """Chiude l'anno: premi, crescita, mercato, votazioni, nuovo regolamento."""
     report = {"finance": [], "market": [], "rules": [], "champions": {}, "progress": []}
 
+    for t in gs.teams.values():          # i conti di fine anno cadono a dicembre
+        t.set_clock(gs.season, 12, len(gs.tracks))
+    # chi ha sforato il tetto perde i punti adesso, prima di dire chi ha vinto:
+    # decidendolo dopo, il titolo restava a chi in classifica non era piu' primo
+    sanzioni = economy.sanzioni_tetto(gs)
+
     ds = gs.driver_standings()
     cs = gs.constructor_standings()
     if ds:
@@ -310,9 +319,7 @@ def end_season(gs) -> dict:
             if t:
                 t.titles["drivers"] = t.titles.get("drivers", 0) + 1
 
-    for t in gs.teams.values():          # i conti di fine anno cadono a dicembre
-        t.set_clock(gs.season, 12, len(gs.tracks))
-    report["finance"] = economy.end_of_season_finances(gs)
+    report["finance"] = sanzioni + economy.end_of_season_finances(gs)
     campione = cs[0] if cs else None
     for t in gs.teams.values():
         premi = sponsors.pay_bonuses(gs, t, champion=(t is campione))
@@ -491,6 +498,7 @@ def end_season(gs) -> dict:
         "standings": [(t.short, t.last_position) for t in cs],
     })
     report["calendar"] = calendar.roll_contracts(gs)
+    economy.riassumi_registri(gs)
 
     gs.season += 1
     gs.regulations["season"] = gs.season

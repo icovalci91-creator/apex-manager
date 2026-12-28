@@ -30,6 +30,7 @@ stesso mestiere: si guarda cosa resta in cassa e si decide chi spende e quando.
 """
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import dataclass, field
 
@@ -50,6 +51,8 @@ PASSO_MAX = 1.12
 # Quanto consuma in piu' chi spinge. L'esponente e' alto: e' quello che rende
 # impossibile fare tutta la gara col piede giu', ed e' il cuore del campionato.
 CONSUMO_ESP = 2.8
+# e quanta batteria il muretto si tiene in fondo, per la volata
+RISERVA_FINALE = 0.035
 # Quanta energia si riprende frenando, in quota di quella spesa. La GEN4 ne
 # recupera quasi meta' in una gara, ed e' il numero che rende il conto fattibile.
 RECUPERO = 0.46
@@ -240,7 +243,11 @@ class EPrix:
         self.radio: list = []
         self.classification: list = []
         self.finished = False
-        self.ultimo_giro = False       # scattato il "piu' un giro"
+        self.ultimo_giro = False       # chi e' in testa sta facendo l'ultimo
+        # a tempo scaduto si sa a che giro cade la bandiera: quello in corso del
+        # primo, piu' uno. E bandiera_t e' quando il primo l'ha presa
+        self.giri_totali: int | None = None
+        self.bandiera_t: float | None = None
         self.leader_lap = 0
         self.best_lap = 0.0
         self.best_lap_by = ""
@@ -330,13 +337,23 @@ class EPrix:
 
     def order(self) -> list:
         """L'ordine sul tabellone: chi ha finito nell'ordine in cui ha finito."""
-        finiti = [e for e in self.entrants if e.status == "finished"]
-        finiti.sort(key=lambda e: e.finished_time)
-        vivi = [e for e in self.entrants if e.status == "running" or e.status == "pitting"]
-        vivi.sort(key=lambda e: -e.dist)
+        vivi = [e for e in self.entrants if e.status != "retired"]
+        if self.bandiera_t is None:
+            vivi.sort(key=lambda e: -e.dist)
+        else:
+            vivi.sort(key=self._chiave_arrivo)
         fuori = [e for e in self.entrants if e.status == "retired"]
         fuori.sort(key=lambda e: -e.dist)
-        return finiti + vivi + fuori
+        return vivi + fuori
+
+    def _chiave_arrivo(self, e) -> tuple:
+        """Dopo la bandiera: prima i giri, poi il tempo. Chi gira ancora
+        chiudera' il giro che ha in corso, e con quello va confrontato."""
+        if e.status == "finished":
+            # senza Pit Boost non si e' classificati: dietro a tutti, doppiati compresi
+            return (1000 if self.col_boost and not e.boost_fatto else -e.lap,
+                    0, e.finished_time)
+        return (-min(self.giri_totali or 10 ** 6, e.lap + 1), 1, -e.dist)
 
     def tempo_restante(self) -> float:
         return max(0.0, self.durata - self.time)
@@ -435,19 +452,25 @@ class EPrix:
 
     def giri_restanti(self, e: Corridore) -> int:
         """Quanti giri mancano, stimati sul tempo che resta."""
-        if self.ultimo_giro:
-            return 1
+        if self.giri_totali is not None:
+            # la bandiera cade per tutti al passaggio del primo, anche per chi
+            # e' indietro di un giro
+            return max(1, self.giri_totali - max(e.lap, self.leader_lap))
         # e il giro su cui si conta e' quello di gara, non quello dietro alla
         # safety car: se no, neutralizzando, il muretto crede che manchi meta'
         giro = e.base_lap if self.safety_car > 0 else (e.last_lap or e.base_lap)
-        return max(1, int(round(self.tempo_restante() / max(20.0, giro))) + 1)
+        # il giro in cui scade il tempo si chiude, e poi se ne fa un altro:
+        # si arrotonda in su, se no l'energia si finisce un giro prima
+        return max(1, math.ceil(self.tempo_restante() / max(20.0, giro)) + 1)
 
     def passo_necessario(self, e: Corridore) -> float:
         """Il passo massimo con cui l'energia arriva in fondo."""
         restano = self.giri_restanti(e)
         if restano <= 1:
             return PASSO_MAX
-        serve = e.energia / restano
+        # sotto il cinque per cento la potenza cala: chi fa i conti fino
+        # all'ultimo chilowattora passa gli ultimi giri a guardarsi sfilare
+        serve = max(0.0, e.energia - RISERVA_FINALE * e.energia_max) / restano
         base = self.kwh_giro * (1.0 - RECUPERO_MANO * (e.tyre_skill - 75.0) / 100.0)
         return max(PASSO_MIN, min(PASSO_MAX, (serve / max(0.01, base)) ** (1.0 / CONSUMO_ESP)))
 
@@ -608,8 +631,7 @@ class EPrix:
     def update(self, dt: float) -> None:
         if self.finished:
             return
-        if self.classification and all(x.status in ("finished", "retired")
-                                       for x in self.entrants):
+        if all(x.status in ("finished", "retired") for x in self.entrants):
             self.finished = True
             return
         self.time += dt
@@ -668,15 +690,22 @@ class EPrix:
         self._forse_incidente(dt)
         self._coda = [e for e in self.entrants if e.status == "running"]
         self._coda.sort(key=lambda e: -e.dist)
-        # la bandiera: scaduto il tempo, chi passa dal traguardo comincia
-        # l'ultimo giro. E' il "piu' un giro" del regolamento
-        if not self.ultimo_giro and self.time >= self.durata:
-            self.ultimo_giro = True
-            self.log("Tempo scaduto: ultimo giro!", "flag")
+        # scaduto il tempo il primo finisce il giro che ha in corso, e ne fa
+        # ancora uno. E' il "piu' un giro" del regolamento, e lo decide lui:
+        # contandolo su chi passava per primo dal traguardo vinceva chi stava
+        # dietro, che di giri ne aveva uno in meno da fare
+        if self.giri_totali is None and self.time >= self.durata:
+            self.giri_totali = max((e.lap for e in self.entrants
+                                    if e.status in ("running", "pitting")),
+                                   default=self.leader_lap) + 2
+            self.log("Tempo scaduto: al prossimo passaggio comincia l'ultimo giro", "flag")
 
     def _giro_chiuso(self, e: Corridore, lt: float) -> None:
-        giro = e.total_time - e.lap_t0
-        e.lap_t0 = e.total_time
+        # la linea si taglia dentro al passo di calcolo: quel pezzo va tolto,
+        # se no due macchine attaccate segnano lo stesso identico tempo
+        taglio = e.total_time - (e.dist - e.lap * self.track_len) * lt / self.track_len
+        giro = taglio - e.lap_t0
+        e.lap_t0 = taglio
         if giro > 20.0:
             e.giro_scorso = giro
             if giro < e.best_lap:
@@ -687,6 +716,14 @@ class EPrix:
         e.tentativi_giro = 0
         if e.position == 1:
             e.laps_led += 1
+        if self.giri_totali is not None:
+            if e.lap >= self.giri_totali or (self.bandiera_t is not None
+                                             and taglio >= self.bandiera_t):
+                self._taglia(e, taglio)
+                return
+            if not self.ultimo_giro and e.lap >= self.giri_totali - 1:
+                self.ultimo_giro = True
+                self.log("Ultimo giro!", "flag")
         # il passaggio nella zona dell'Attack Mode, se l'hanno chiesto
         if e.attack_chiesto and self.attack_disponibile(e):
             self._prendi_attack(e, lt)
@@ -703,13 +740,12 @@ class EPrix:
             self._fai_boost(e)
             return
         self._forse_rottura(e)
-        # e la fine: il tempo e' scaduto e questo era l'ultimo giro
-        if self.ultimo_giro and e.lap > self.leader_lap - 1 and self.time >= self.durata:
-            self._taglia(e)
 
-    def _taglia(self, e: Corridore) -> None:
+    def _taglia(self, e: Corridore, quando: float) -> None:
         e.status = "finished"
-        e.finished_time = e.total_time
+        e.finished_time = quando
+        if self.bandiera_t is None:
+            self.bandiera_t = quando
         e.position = len(self.classification) + 1
         if not self.classification:
             self.log(f"BANDIERA A SCACCHI: vince {e.name}!", "flag")

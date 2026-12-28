@@ -29,8 +29,7 @@ class GameMenuScene(Scene):
         self.build()
 
     def _nome_predefinito(self) -> str:
-        gs = self.gs
-        return f"{gs.player_team}_{gs.season}"
+        return storage.nome_di(self.gs)
 
     # ------------------------------------------------------------ costruzione
     def build(self) -> None:
@@ -108,7 +107,8 @@ class GameMenuScene(Scene):
     def scegli_nome(self, i, item) -> None:
         self.scelto = item
         if self.modo == "salva":
-            self.nome.value = str(item)
+            # un automatico non si sovrascrive a mano: si salva la carriera sua
+            self.nome.value = storage.nome_carriera(str(item))
         self.build()
 
     def set_editor(self, valore: bool) -> None:
@@ -125,7 +125,9 @@ class GameMenuScene(Scene):
 
     def salva(self) -> None:
         nome = (self.nome.value or self._nome_predefinito()).strip()
-        nome = "".join(c for c in nome if c.isalnum() or c in "._- ") or "partita"
+        nome = "".join(c for c in nome if c.isalnum() or c in "._- ").strip() or "partita"
+        nome = storage.nome_carriera(nome)
+        self.gs.nome_partita = nome
         try:
             dove = storage.write_save(nome, self.gs.to_dict())
         except Exception as exc:
@@ -142,17 +144,22 @@ class GameMenuScene(Scene):
         except Exception as exc:
             self.app.toast(f"Salvataggio non leggibile: {exc}")
             return
+        gs.nome_partita = storage.nome_carriera(self.scelto)
+        self.app.autosalva(silenzioso=True)       # quella che si lascia
         self.app.gs = gs
+        self.app.weekend = None
         self.app.pop()
         from .shell import GameShell
         self.app.replace(GameShell(self.app))
 
     def nuova(self) -> None:
+        self.app.autosalva(silenzioso=True)
         self.app.pop()
         from .menu import TeamSelectScene
         self.app.replace(TeamSelectScene(self.app))
 
     def al_menu_iniziale(self) -> None:
+        self.app.autosalva(silenzioso=True)
         self.app.pop()
         from .menu import MenuScene
         self.app.replace(MenuScene(self.app))
@@ -179,8 +186,8 @@ class GameMenuScene(Scene):
         sotto = {
             "principale": f"{gs.player.name} - stagione {gs.season}, gara {min(gs.round + 1, len(gs.tracks))} di {len(gs.tracks)}",
             "salva": "Scegli il nome, o un salvataggio esistente da sovrascrivere",
-            "carica": "La partita in corso verra' abbandonata",
-            "nuova": "La partita in corso non e' stata salvata: si perde tutto",
+            "carica": "La partita in corso resta fra i salvataggi automatici",
+            "nuova": "La partita in corso resta fra i salvataggi automatici",
         }[self.modo]
         T.text(surf, sotto, (w // 2, 150), 15, T.DIM, align="center")
         # la sigla della copia in esecuzione: se non e' quella che ci si

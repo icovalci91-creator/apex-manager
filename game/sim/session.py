@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 
 from .. import config as C
 from . import benzina as BZ
@@ -41,6 +41,32 @@ class WeekendState:
     # pioggia la porta via. E' il motivo per cui la domenica si gira piu' forte
     # del venerdi' anche con la stessa macchina
     rubber: float = pace.PISTA_VERDE
+    # a che punto e' il fine settimana, coi nomi che usa la schermata, e di
+    # quale gran premio: serve a riprenderlo da li' quando si ricarica
+    fase: str = "gomme"
+    gara: int = -1
+
+    def to_dict(self) -> dict:
+        d = {f.name: getattr(self, f.name) for f in fields(self)
+             if f.name not in ("track", "weather")}
+        d["track_id"] = self.track.id
+        d["weather"] = asdict(self.weather)
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict, gs) -> "WeekendState | None":
+        """None se quel circuito non e' piu' la prossima gara: si riparte da capo."""
+        track = gs.next_track
+        if track is None or track.id != d.get("track_id") or d.get("gara") != gs.round:
+            return None
+        noti = {f.name for f in fields(Weather)}
+        meteo = Weather(**{k: v for k, v in (d.get("weather") or {}).items() if k in noti})
+        meteo.rain_forecast = [tuple(x) for x in meteo.rain_forecast or []]
+        ws = cls(track=track, weather=meteo)
+        for f in fields(cls):
+            if f.name not in ("track", "weather") and f.name in d:
+                setattr(ws, f.name, d[f.name])
+        return ws
 
 
 # Quanto lascia un turno in pista. Girare e' la sola cosa che insegna davvero:

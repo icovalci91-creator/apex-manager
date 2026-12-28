@@ -7,6 +7,7 @@ import sys
 import pygame
 
 from .. import config as C
+from .. import storage
 from . import audio, fx, hd
 from . import theme as T
 
@@ -229,6 +230,27 @@ class App:
         audio.suona("avviso", 0.5)
         self._toast_durata = seconds
 
+    def autosalva(self, silenzioso: bool = False) -> None:
+        """La carriera si salva da sola. Se non riesce lo si dice, e basta."""
+        if self.gs is None:
+            return
+        fatto = storage.autosalva(self.gs)
+        if not fatto:
+            self.toast("Il salvataggio automatico non e' riuscito: salva a mano dal menu.")
+        elif not silenzioso:
+            self.toast("Partita salvata automaticamente.")
+
+    def chiedi_uscita(self) -> None:
+        """La croce della finestra. Al menu iniziale si esce e basta; a partita
+        aperta si chiede, e chi insiste sulla croce esce lo stesso."""
+        from .scenes.menu import MenuScene
+        from .scenes.uscita import UscitaScene
+        if (self.gs is None or IS_WEB or isinstance(self.scene, UscitaScene)
+                or any(isinstance(s, MenuScene) for s in self.scenes)):
+            self.running = False
+            return
+        self.push(UscitaScene(self))
+
     # ------------------------------------------------------------------ loop
     async def run(self) -> None:
         """Loop di gioco.
@@ -243,7 +265,7 @@ class App:
                 ev = hd.evento(ev, self.screen if getattr(self, "display", None) is not None
                                else None)
                 if ev.type == pygame.QUIT:
-                    self.running = False
+                    self.chiedi_uscita()
                 elif ev.type == pygame.VIDEORESIZE:
                     if self.display is not None:
                         # la finestra vera cambia, la tela la segue con la
