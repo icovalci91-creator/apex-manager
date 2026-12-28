@@ -708,7 +708,25 @@ e non da quello di domenica.
 
 Il tasto **Menu** in fondo alla barra laterale apre un menu sopra la partita, senza
 abbandonarla: nuova partita, salva partita (con il nome che si vuole, o sovrascrivendo un
-salvataggio esistente), carica partita, e l'interruttore dell'**editor di gioco**.
+salvataggio esistente), carica partita, la difficoltà, la guida e l'interruttore
+dell'**editor di gioco**.
+
+**I salvataggi si difendono da soli.** Ogni carriera ha il suo nome, quindi due partite con la
+stessa squadra non si scrivono più addosso. Il file nuovo si scrive accanto al vecchio e lo
+sostituisce solo quando è intero, il salvataggio automatico tiene le ultime tre copie, e
+chiudendo la finestra il gioco chiede se salvare. Un errore che la partita riesce a saltare
+senza fermarsi finisce in `diario.txt`, accanto ai salvataggi: se qualcosa non torna, è il
+file da mandare.
+
+**La difficoltà.** Facile, normale, difficile, scelta alla nuova carriera e cambiabile dal
+menu. Tocca due cose sole, e solo per noi: quanto rende lo sviluppo (+18%, pari, −12%) e
+quanto pagano gli sponsor (+12%, pari, −8%). In pista le regole restano uguali per tutti: gli
+avversari non vanno più forte perché abbiamo scelto difficile.
+
+**La guida alla prima stagione.** Nove cose da fare nell'ordine in cui servono, con il perché
+e il pulsante che porta alla pagina giusta. Un passo si spunta da solo quando la cosa è stata
+fatta davvero. Si apre da sola a chi non ha ancora una partita salvata; gli altri la trovano
+nel menu.
 
 L'editor non ha un elenco di cose modificabili scelto da qualcuno: ha un percorso. Si parte
 dalle radici - squadre, piloti, staff, circuiti in calendario e candidati, regolamento,
@@ -1079,6 +1097,29 @@ un'ora e mezza, e in un'ora e mezza non scopri cosa si rompe. L'endurance insegn
 di notte lo fa anche di domenica pomeriggio. Quanto ne arriva dipende dalla classe, da quanto
 è grosso il programma e da come è andato.
 
+**La tappa si corre dal muretto.** Si può sempre simulare e basta, come prima; oppure si entra e
+si gestisce la propria macchina contro quelle della sua classe. Il sorpasso non lo decide
+nessuno staccando più tardi: lo decidono le soste, e su quelle si mette le mani.
+
+- **L'energia** di un pieno dura circa cinquantacinque minuti, meno se si spinge.
+- **Le gomme** fanno due turni, il secondo a fatica: tenerle fa risparmiare quattordici secondi
+  di sosta e ne costa di più in pista, quindi dipende da quanto manca.
+- **I piloti** sono tre. Uno rende il suo per un paio d'ore, poi cala e sbaglia di più, e a
+  quattro ore deve scendere. Con meno di tre in squadra i posti vuoti li prende un
+  professionista ingaggiato per la gara.
+- **Il ritmo** è conserva, normale o spingi: spingere vale tre decimi e mezzo ogni cento
+  secondi di giro, e costa energia, gomme e il 60% di rischio in più.
+- **La full course yellow** quasi dimezza il prezzo di una sosta. La **pioggia** arriva senza
+  chiedere, e con le gomme sbagliate si va a passeggio. A Le Mans c'è anche la notte.
+- **Il capo del muretto** prende tutto in mano quando si vuole, e lo rende quando si vuole.
+
+Il conto è tarato perché lasciar fare a lui valga in media quanto simulare la tappa. Misurato
+su centoventi 6 Ore di Imola con la quarta macchina del gruppo: chi spinge dall'inizio alla
+fine vince di più ma arriva mediamente peggio (posto 5,7), chi non tocca niente arriva sesto,
+il capo del muretto 4,6, chi usa le gialle e spinge solo nella seconda metà 4,5 e sale sul
+podio quasi una volta su due. Le Mans e il Fuji non hanno un tracciato disegnato: la mappa lì è
+un anello, che dice chi è vicino a chi e non dove sono le curve.
+
 Misurato su otto stagioni: si parte ultimi e si risale in cinque o sei anni. Una Hypercar
 brucia **21 M$ l'anno** finché è in fondo, va vicino al pareggio quando arriva sul podio, e
 guadagna solo vincendo Le Mans — che è esattamente il conto che fanno le case vere. Una LMGT3
@@ -1307,6 +1348,16 @@ l'ultimo giro buono lo si comincia con la bandiera che sta gia' cadendo.
   senza il quale il foglio è un desiderio. **`PIANO BLOCCATO`** dice al muretto di non
   spostarle più per undercut o overcut: la safety car e la pioggia restano sue, perché
   rinunciarci sarebbe una trappola e non una scelta.
+- **Due mescole diverse, sull'asciutto, sono obbligatorie**: chi finisce la gara con una sola
+  prende **trenta secondi**. Se la pista è stata bagnata la regola non vale. I muretti lo
+  sanno e programmano le soste di conseguenza.
+- **Le bandiere blu**: chi viene doppiato si fa da parte e ci lascia fra i sei decimi e il
+  secondo e due. Chi lo doppia perde qualcosa anche lui, poco dove passare è facile e fino a
+  otto decimi dove non si passa: a Monaco il traffico adesso esiste.
+- **La bandiera rossa**: un incidente che lascia le barriere da rifare, o troppa acqua per
+  girare. I distacchi spariscono, le gomme si cambiano senza pagare la sosta, i danni si
+  riparano in parte e **si riparte da fermi**. Capita circa una gara ogni sei o sette, solo
+  nei gran premi.
 - **`TEAM PRINCIPAL`**: la gara la gestisce lui — ordini, soste, passo, energia, mappature —
   e i comandi si spengono, perché o la gara è tua o è sua: mezzo delegare vuol dire non
   capire più di chi è la colpa. Quanto la gestisce bene **dipende da chi hai messo lì**: il
@@ -1870,6 +1921,27 @@ da ricapire. Un terzo di quello che vale arriva alla seconda gara, non alla prim
 motivo per cui una squadra porta un fondo nuovo, va male un venerdi', e poi sparisce
 davanti.
 
+### Prima del via: le strategie a confronto
+
+Dalla schermata del weekend, **Confronta le strategie** mette in fila sette piani. Ognuno lo
+corre davvero la nostra macchina, da sola in pista, con le gomme e la benzina della gara; poi
+sullo stesso piano passano **trecento domeniche possibili**, con la safety car al giro giusto o
+sbagliato, le gomme che durano meno del previsto e il traffico all'uscita dai box. La cosa da
+guardare non è quale piano è più veloce sulla carta, ma **quanto spesso lo resta**. Il piano
+scelto diventa quello del muretto. Il meteo che verrà non lo sa: il conto vale per la pista di
+adesso.
+
+Facendo i conti così si è visto che una sosta sola vinceva dappertutto, di una decina di
+secondi: la gomma dura durava più del doppio della media e il calo costava poco. Adesso la dura
+dura meno e una gomma finita si paga di più, e all'Hungaroring, a Losail, a Interlagos e a
+Barcellona conviene farne due.
+
+### Il giorno dopo: l'analisi della gara
+
+Finita la gara, **Analisi** la rilegge giro per giro in tre grafici: le posizioni, i distacchi
+dal primo e il passo con ogni treno di gomme. Serve a rispondere alla domanda che la classifica
+lascia aperta, cioè dove si è persa. Resta consultabile fino alla gara dopo.
+
 ### L'inverno
 
 D'inverno non si sviluppa: si riprogetta. E' un lavoro diverso da quello che si fa fra una
@@ -1929,6 +2001,15 @@ in otto stagioni la griglia va da 83,9 a 88,2, il riferimento da 82,1 a 85,7, **
 si stabilizza attorno a 2,5** e la resa dello sviluppo si assesta a 0,84 invece di
 continuare a scendere. La forbice fra la prima e l'ultima intanto cresce da 13,4 a 16,2:
 il livello non scappa, la differenza fra chi lavora bene e chi lavora male si'.
+
+**Anche l'inverno rende sempre meno.** Il tetto a 99,5 che era rimasto ai cantieri invernali e
+al progetto della macchina dell'anno dopo non c'è più: al suo posto c'è lo stesso rendimento
+calante dello sviluppo in stagione.
+
+**I contratti scadono anche per noi.** Un pilota in scadenza che non si rinnova se ne va a fine
+stagione: il gioco avvisa in tempo, e si può trattare a mano o lasciare i rinnovi al direttore
+sportivo. Lo staff invece resta: alla scadenza si rinnova da solo per due anni, allo stesso
+stipendio.
 
 **Contratti.** Rinnovi e acquisti passano da una trattativa vera, non da un si' o un no.
 Il pilota apre con una richiesta e si risponde con un'offerta su cinque voci: ingaggio
@@ -2782,10 +2863,7 @@ il risultato del confronto.
 - Tre circuiti su 24 sbagliano il giro di più del 10% anche senza taratura: **Melbourne**
   (+10%), **Jeddah** (+15%) e **Madrid** (+13%). Le tracce sono giuste — quella di Melbourne
   combacia entro 4 m con una seconda fonte indipendente — quindi il problema è nel modello,
-  non nel disegno. Melbourne è il caso peggiore: il cercatore di zone di straight mode non
-  ne trova nessuna, e senza quelle in gara non si sorpassa mai (0 sorpassi contro 25 veri).
-- L'altimetria manca del tutto: Spa senza l'Eau Rouge in salita e Interlagos senza la
-  discesa sono più facili di quanto siano.
+  non nel disegno.
 - Il tracciato di Tsukuba, fra i candidati, non è quello vero: è un anello della lunghezza
   giusta ma quattordici chilometri a ovest del circuito. Va riscaricato
   (`tools/fetch_layouts.py --force --only tsukuba`), e finché non lo si fa non ha una linea

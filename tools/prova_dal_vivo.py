@@ -176,9 +176,38 @@ def rossa(dt: float) -> list:
     return guai
 
 
+def endurance(dt: float) -> list:
+    """La tappa finisce, chi arriva ha girato, e i punti sono quelli dell'arrivo."""
+    from game.core import wec
+    from game.core.state import GameState
+    from game.sim import endurance as EN
+    gs = GameState.new_game("ferrari", True, seed=6)
+    gs.player.cash += 300
+    wec.apri(gs, gs.player, "Prova", "hypercar")
+    guai = []
+    for _ in range(3):
+        tappa = wec.prossima(gs)
+        prima = {c["id"]: p for c, p, _v in wec.classifica(gs, "hypercar")}
+        sim = EN.crea(gs, gs.player, tappa)
+        for _passo in range(int(sim.durata / dt) + 5):
+            sim.update(dt)
+        primo = sim.ordine()[0]
+        wec.avanza(gs, {"hypercar": EN.esito(sim)})
+        presi = {c["id"]: p - prima[c["id"]] for c, p, _v in wec.classifica(gs, "hypercar")}
+        attesi = sim.durata / sim.giro_s
+        if not sim.finita or not 0.85 * attesi < primo.giri < 1.02 * attesi:
+            guai.append(f"{tappa['id']}: {primo.giri:.0f} giri su {attesi:.0f} attesi")
+        if max(presi, key=presi.get) != primo.id:
+            guai.append(f"{tappa['id']}: vince {primo.id} e i punti vanno a un altro")
+        if any(g > EN.GUIDA_MAX_H + 0.2 for g in (v.turno_h for v in sim.vetture)):
+            guai.append(f"{tappa['id']}: qualcuno guida oltre il limite")
+    return guai
+
+
 PROVE = {"pioggia": (pioggia, PASSI), "tabellone": (tabellone, PASSI),
          "eprix": (eprix, (1 / 3, 2.0)), "costanza": (costanza, (0.2, 1.0)),
-         "mescole": (mescole, (0.2, 1.0)), "rossa": (rossa, (0.2, 1.0))}
+         "mescole": (mescole, (0.2, 1.0)), "rossa": (rossa, (0.2, 1.0)),
+         "endurance": (endurance, (1.0, 60.0))}
 
 
 def _una(voce: tuple) -> tuple:

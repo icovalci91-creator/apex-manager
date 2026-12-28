@@ -375,7 +375,7 @@ def prossima(gs) -> dict | None:
     return tappe.get(cal[i])
 
 
-def corri_gara(gs, n: int) -> None:
+def corri_gara(gs, n: int, corsa: dict | None = None) -> None:
     """Una gara del mondiale, in tutte e due le classi.
 
     Chi vince una gara di endurance non e' chi ha il giro piu' veloce: e' chi
@@ -383,7 +383,11 @@ def corri_gara(gs, n: int) -> None:
     l'affidabilita' del programma pesa parecchio: una macchina che si ferma
     non prende punti, e in ventiquattro ore le occasioni di fermarsi sono
     tante.
+
+    `corsa` porta le classi gia' corse dal muretto (`sim.endurance`), come
+    {classe: (pole, ordine d'arrivo)}: li' non si sorteggia, si danno i punti.
     """
+    corsa = corsa or {}
     st = stato(gs)
     t = tappa(n)
     id_tappa = t.get("id", "") if t else ""
@@ -400,6 +404,15 @@ def corri_gara(gs, n: int) -> None:
     vincitori = {}
     for cl, dati in st["classi"].items():
         campo = dati["campo"]
+        if cl in corsa:
+            pole, arrivi = corsa[cl]
+            per_id = {c["id"]: c for c in campo}
+            _punti_tappa(dati, [per_id[i] for i in arrivi], tabella, id_tappa)
+            if pole in dati["punti"]:
+                dati["punti"][pole] += float(punti.get("pole", 1))
+            if arrivi:
+                vincitori[cl] = per_id[arrivi[0]]["nome"]
+            continue
         vivi = []
         for c in campo:
             # quanto e' probabile che arrivi in fondo: il livello del programma
@@ -410,13 +423,7 @@ def corri_gara(gs, n: int) -> None:
                 continue
             vivi.append(c)
         ordine = sorted(vivi, key=lambda c: -(c["forza"] + gs.rng.gauss(0.0, RUMORE)))
-        for i, c in enumerate(ordine):
-            if i < len(tabella):
-                dati["punti"][c["id"]] += tabella[i]
-            if i == 0:
-                dati["vittorie"][c["id"]] += 1
-                if id_tappa == "lemans":
-                    dati["lemans"] = c["id"]
+        _punti_tappa(dati, ordine, tabella, id_tappa)
         quali = sorted(campo, key=lambda c: -(c["forza"] + gs.rng.gauss(0.0, 3.0)))
         if quali:
             dati["punti"][quali[0]["id"]] += float(punti.get("pole", 1))
@@ -427,7 +434,17 @@ def corri_gara(gs, n: int) -> None:
         {"round": n, "tappa": id_tappa, "vincitori": vincitori})
 
 
-def avanza(gs) -> str:
+def _punti_tappa(dati: dict, ordine: list, tabella: list, id_tappa: str) -> None:
+    for i, c in enumerate(ordine):
+        if i < len(tabella):
+            dati["punti"][c["id"]] += tabella[i]
+        if i == 0:
+            dati["vittorie"][c["id"]] += 1
+            if id_tappa == "lemans":
+                dati["lemans"] = c["id"]
+
+
+def avanza(gs, corsa: dict | None = None) -> str:
     """Corre la prossima tappa del calendario, una sola, e la racconta.
 
     E' la stessa `corri_gara` di sempre, un passo alla volta invece che tutte
@@ -442,7 +459,7 @@ def avanza(gs) -> str:
     if i >= len(cal):
         return ""
     t = tappa(i + 1)
-    corri_gara(gs, i + 1)
+    corri_gara(gs, i + 1, corsa)
     for team in gs.teams.values():
         if ha(team):
             sviluppa_gara(gs, team)

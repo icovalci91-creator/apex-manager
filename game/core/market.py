@@ -633,6 +633,12 @@ def run_transfer_window(gs) -> list:
               gs.rng.randint(1, 3), "riserva")
         news.append(f"{scelto.name} terzo pilota di {team.short}.")
 
+    # chi lavora per noi e arriva in fondo al contratto resta, alle condizioni
+    # che aveva: trattare ogni due anni con venti persone non e' una decisione
+    for s in next((t.staff for t in gs.teams.values() if t.is_player), []):
+        if s.contract_until <= gs.season:
+            s.contract_until = gs.season + 2
+
     # ricambio dello staff libero
     from .state import _load
     pool = _load("staff.json")["name_pool"]

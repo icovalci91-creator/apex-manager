@@ -356,12 +356,8 @@ class GameShell(Scene):
             self.app.push(EPrixScene(self.app, evento["pista"], evento["formato"]))
             return
         if serie == "wec":
-            # niente scena: l'endurance non si guida, e otto tappe l'anno si
-            # possono raccontare con un messaggio invece che con un weekend
-            from ...core import wec as WEC
-            self.app.toast(WEC.avanza(gs))
-            self.app.autosalva(silenzioso=True)
-            self.enter()
+            from .endurance import EnduranceScene
+            self.app.push(EnduranceScene(self.app, evento["pista"]))
             return
         from .weekend import WeekendScene
         # se il weekend e' gia' cominciato si riprende quello: uscire a

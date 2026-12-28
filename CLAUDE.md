@@ -7,8 +7,8 @@ errore vero. README.md descrive ogni funzione del gioco.
 
 ## Come si lavora
 - Ramo di lavoro `claude/game-analysis-l4v034`: commit e push li', niente PR se
-  non chieste. `main` e' molto indietro. La build Windows parte anche dai
-  rami `claude/...` dei thread del progetto.
+  non chieste. `main` va avanti solo col permesso di chi sviluppa. La build
+  Windows parte anche dai rami `claude/...` dei thread del progetto.
 - Commit in italiano, nella forma `Area: cosa cambia` (vedi `git log`).
 - Dopo un push che tocca il gioco si controlla la corsa "Build Windows e allega
   alla release" (`.github/workflows/windows.yml`) e si da' il link
@@ -28,6 +28,9 @@ errore vero. README.md descrive ogni funzione del gioco.
   ogni modifica a game/ui.
 - `python tools/sonda_salvataggi.py` (o il subagent `custode-salvataggi`):
   le partite salvate prima si aprono ancora, e il salvataggio non perde niente.
+- `python tools/prova_dal_vivo.py`: le gare a passo di schermo (1/60, 0.2, 1/3).
+  Il collaudo corre solo a passi di un secondo e certi difetti non li vede.
+  Dopo ogni modifica alle gare; ci mette circa un minuto.
 - `python tools/sovrapposizioni.py`: scritte che si pestano, pagina per pagina.
 - Hook in `.claude/settings.json`: dopo ogni modifica a un .py controlla il
   file; prima di ogni `git commit` prova i salvataggi. Se nega il commit si
@@ -70,6 +73,11 @@ errore vero. README.md descrive ogni funzione del gioco.
   giro/riferimento, eta' dei titolari, esordienti, dominio) e le soglie stanno
   in `.claude/skills/collaudo/soglie.json`. Se un collaudo non passa si
   corregge il gioco, non la soglia.
+
+- Gli errori che la partita salta per non fermarsi finiscono in `diario.txt`,
+  accanto ai salvataggi (`game/core/diario.py`): e' il file da farsi mandare.
+- Pagine a riposo: una scena che non si muove da' `riposa()` vero e si ridisegna
+  venti volte al secondo. Chi ci mette un'animazione deve dare falso.
 
 ## Convenzioni
 - Nomi, commenti, messaggi e testi in italiano.

@@ -952,7 +952,7 @@ class StaffPage(Page):
             resta = max(1, s.contract_until - gs.season)
             for testo in (f"Mandarlo via costa la buonuscita di quello che resta di contratto: "
                           f"{s.salary * max(0.5, resta):.2f} M$, fuori dal tetto di spesa.",
-                          "Il rinnovo si fa lasciandolo scadere e riassumendolo dal mercato."):
+                          "Alla scadenza si rinnova da solo per due anni, allo stesso stipendio."):
                 for riga in T.wrap(testo, 15, w0):
                     T.text(surf, riga, (x0, y), 15, T.TEXT)
                     y += 21
