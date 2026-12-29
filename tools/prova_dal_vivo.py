@@ -130,12 +130,13 @@ def costanza(dt: float) -> list:
 
 def mescole(dt: float) -> list:
     """Restare fuori con una gomma sola deve costare."""
+    from game.sim import gomme
     sim = _gara("melbourne", 1, squadra="mclaren")
     for e in sim.entrants:
         if e.is_player:
-            e.tyre, e.used_compounds = "hard", {"hard"}
+            e.used_compounds = set()
+            gomme.monta(sim, e, "hard")
             e.plan, e.piano_bloccato = [], True
-            e.tyre_life = sim._tyre_life(e, "hard")
     _corri(sim, dt)
     guai = [f"{e.name}: una mescola sola e nessuna penalita'" for e in sim.entrants
             if e.is_player and e.status == "finished" and e.stops == 0

@@ -323,7 +323,7 @@ class LapSession:
         from ..core import tyres
         t = e.base_lap + (85.0 - e.skill) * DRIVER_S_PER_POINT * self.track.pilota_rel
         t += BENZINA_QUALI * FUEL_S_PER_KG * self.track.benzina_rel
-        t -= tyres.QUALI_GAIN.get(self.imposta or "soft", 0.35)
+        t -= tyres.quali_gain(self.track, self.imposta or "soft")
         t *= 1.0 - 0.0022 * self.phase - 0.0012
         if self.weather.wet > 0.05:
             t += (85.0 - e.wet_skill) * 0.06 * self.weather.wet * 4.0
@@ -536,7 +536,7 @@ class LapSession:
         t += (85.0 - e.skill) * DRIVER_S_PER_POINT * self.track.pilota_rel
         # il serbatoio da qualifica: pochi chili, ma dove pesano pesano
         t += BENZINA_QUALI * FUEL_S_PER_KG * self.track.benzina_rel
-        t -= tyres.QUALI_GAIN.get(mescola, 0.35)
+        t -= tyres.quali_gain(self.track, mescola)
         if not nuovo:
             t += PENALITA_USATE
         # la pista si gomma turno dopo turno: in Q3 si gira sull'asfalto

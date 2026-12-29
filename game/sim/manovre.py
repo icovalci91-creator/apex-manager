@@ -216,12 +216,18 @@ LANCIO_S = 5.0          # da fermi alla velocita' di gara
 PARTENZA_S = 8.0        # fin qui niente coda e niente duelli: si va alla prima curva
 
 
+SCATTO_GOMMA = {"soft": -0.05, "hard": 0.06}
+
+
 def scatto(e, rng) -> float:
     """Il ritardo di ognuno al via: riflessi piu' pattinamento. Chi e' costante
     parte bene piu' spesso."""
     if e.scatto < 0.0:
         costanza = float(getattr(e, "consistency", 80.0))
+        # la morbida pattina meno e la dura di piu': su otto metri di griglia e'
+        # una fila guadagnata o persa prima della prima curva
         e.scatto = max(0.10, rng.gauss(0.22, 0.04)
+                       + SCATTO_GOMMA.get(getattr(e, "tyre", ""), 0.0)
                        + abs(rng.gauss(0.0, 0.10 * (1.0 + (80.0 - costanza) / 60.0))))
     return e.scatto
 

@@ -1186,8 +1186,11 @@ perde 4 M$ all'inizio e ne guadagna 4 quando vince.
 Il weekend comincia prima di scendere in pista. Il fornitore nomina tre mescole della sua
 gamma - da C1, la più dura, a C5 - scelte in base a quanta energia il tracciato mette
 nelle gomme: **C1-C2-C3 a Losail**, **C2-C3-C4 a Bahrain e Silverstone**, **C3-C4-C5 a
-Monaco**. Nel 2026 le mescole sono tornate cinque: la C6 provata nel 2025 non c'è più. E non e' solo un'etichetta: la stessa "morbida" a Monaco e a Silverstone e' una
-gomma diversa, e dura di conseguenza.
+Monaco**. Nel 2026 le mescole sono tornate cinque: la C6 provata nel 2025 non c'è più. E non è
+solo un'etichetta: ognuna ha il suo passo, la sua durata e la sua temperatura. La "morbida" di
+Monaco e quella di Silverstone sono due gomme diverse, e fra C4 e C5 c'è più differenza che
+fra C2 e C3. Quanto vale ogni mescola in gara, al giro contro la media, è scritto accanto al
+nome quando si scelgono i set.
 
 Poi si scelgono i set. Tredici per pilota (dodici nei weekend con la sprint), di cui tre
 li decide il regolamento - due mescole tenute per la gara e una morbida riservata al Q3 -
@@ -1195,20 +1198,17 @@ e **dieci si dividono come si vuole**. La scelta si consegna prima di arrivare i
 da quel momento e' pubblica: finche' non consegni la tua non sai cosa hanno in mano gli
 altri, e appena consegni le vedi tutte.
 
-Chi ha caricato morbide fa un giro secco migliore e finisce le gomme in gara; chi ha
-caricato dure vive peggio il venerdi' e meglio la domenica. Misurato su otto gare
-identiche ad Albert Park, con la stessa macchina e lo stesso pilota:
-
-| Scelta | Qualifica media | Arrivo medio |
-|---|---|---|
-| 8 morbide / 2 medie / 0 dure | **2.6** | 5.1 |
-| 6 / 3 / 1 | 4.9 | 6.9 |
-| 3 / 3 / 4 | 4.4 | **3.0** |
+Quanto sposta questa scelta va detto com'è: rimisurata su ventiquattro gare ad Albert Park,
+con la stessa macchina e gli stessi piloti, fra otto morbide e tre morbide cambiano tre decimi
+di posizione. Il venerdì consuma gli stessi set qualunque cosa si porti, e il sabato bastano
+le quattro morbide che tutti tengono da parte.
 
 E i set si consumano davvero: due per ogni sessione di libere - il lungo di passo gara e
 la simulazione di qualifica - **uno per ogni uscita di qualifica** e uno per ogni stint di
-gara. Se arrivi al sabato senza morbide nuove il giro buono lo fai su gomme gia' usate e
-paghi un decimo e mezzo; se arrivi alla domenica senza dure, il piano soste te lo detta il
+gara. Un treno tolto non torna nuovo: quelli della qualifica restano nel camion con la vita che
+gli è rimasta, e la domenica sono le morbide con cui parte mezza griglia. Se arrivi al sabato
+senza morbide nuove il giro buono lo fai con la media, e paghi la differenza fra le due
+mescole; se arrivi alla domenica senza dure, il piano soste te lo detta il
 camion e non il muretto. Le squadre del computer scelgono in base a dove sono in
 classifica: chi sta davanti difende la gara e carica dure, chi insegue si gioca la
 qualifica.
@@ -1331,6 +1331,13 @@ l'ultimo giro buono lo si comincia con la bandiera che sta gia' cadendo.
   dietro alla safety car si gela. Con l'asfalto a 50 °C a Budapest si finisce a 125 °C e si
   fanno 1,7 soste; con l'asfalto a 22 °C a Monza si resta a 84 °C e si perdono tre decimi al
   giro senza mai riuscire ad accenderle.
+- **Consumo e calore sono due cose diverse.** Il consumo è battistrada che resta sull'asfalto e
+  non torna. Il calore si accumula nella carcassa giro dopo giro, sulle piste che scottano costa
+  qualche decimo, e se si alza il piede in parte torna indietro. Il consumo si conta davanti e
+  dietro: a Suzuka finisce prima l'anteriore, a Monaco il posteriore, e la macchina ci mette del
+  suo con sospensioni, telaio e assetto, fino al 12% di durata in più o in meno. Sul pannello
+  della gara la vita è una sola, quella dell'assale messo peggio, con scritto `ANT` o `POST`; il
+  foglio strategia lo dice a parole, insieme al calore e ai treni usati che restano.
 - **Come si muovono le macchine** (`game/sim/manovre.py`): nessuna macchina salta piu'
   da un punto all'altro. Un sorpasso e' una manovra: chi attacca esce dalla scia, si
   affianca lungo il dritto con al massimo una trentina di km/h in piu' - quanto valgono
@@ -1746,9 +1753,9 @@ sceglie **per il tratto che deve coprire**: partire con la morbida a Monaco, dov
 quindici giri, con la sosta scritta al trentasettesimo, è il modo più rapido di ritrovarsi a
 farne due dove se ne fa una.
 
-Misurato su dodici circuiti, cinque gare ciascuno, contro le soste medie vere: scarto
-assoluto **0,21 soste**. Losail 2,7 contro 3,0, il Bahrain 3,0 contro 2,5, Monaco 0,9 contro
-1,1, Monza 1,0 contro 1,2.
+Misurato su tutto il calendario, due gare per pista: in media **1,30 soste**, contro la stagione
+vera in cui due gare su tre si sono vinte con una. Budapest ne chiede 2,2, Monaco e Las Vegas
+una.
 
 **La benzina, che prima non esisteva.** Il serbatoio partiva sempre con il dieci per cento
 di margine e quel margine bastava dappertutto: nessuno risparmiava, nessuno restava a piedi,
@@ -2120,10 +2127,10 @@ guardare non è quale piano è più veloce sulla carta, ma **quanto spesso lo re
 scelto diventa quello del muretto. Il meteo che verrà non lo sa: il conto vale per la pista di
 adesso.
 
-Facendo i conti così si è visto che una sosta sola vinceva dappertutto, di una decina di
-secondi: la gomma dura durava più del doppio della media e il calo costava poco. Adesso la dura
-dura meno e una gomma finita si paga di più, e all'Hungaroring, a Losail, a Interlagos e a
-Barcellona conviene farne due.
+Il muretto fa gli stessi conti col degrado che il regolamento chiede quell'anno, e sceglie fra i
+piani che stanno in pochi secondi. Misurato su 48 gare asciutte, due per pista: il **70% a una
+sosta**, il 28% a due, il resto a tre. Due soste vincono all'Hungaroring, a Interlagos, a Città
+del Messico e ad Austin. La morbida fa il 22% dei giri, media e dura il 39% ciascuna.
 
 ### Il giorno dopo: l'analisi della gara
 

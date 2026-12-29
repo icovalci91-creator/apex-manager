@@ -12,7 +12,7 @@ from ...sim import session as S
 from ...sim import hotlap as HOT
 from ...sim.weekend import Weather
 from ...sim import pace as PACE
-from ...sim import benzina
+from ...sim import benzina, gomme
 from ...sim import analisi as AN
 from ...sim import muretto as MU
 from .. import grafica_gara as GG
@@ -417,6 +417,8 @@ class WeekendScene(Mappa3D, Scene):
                                        (lambda k=i: self.togli_sosta(k)), "ghost"))
             y += self.PIANO_RIGA
         if len(e.plan) < 5:
+            if not e.plan:
+                y += self.PIANO_RIGA          # sotto a "nessuna sosta in programma"
             self.widgets.append(Button((r.x + 16, y + 4, 150, 26), "+ aggiungi sosta",
                                        self.aggiungi_sosta, "normal"))
         self.widgets.append(Button((r.right - 16 - 96, r.bottom - 42, 96, 30), "CHIUDI",
@@ -498,11 +500,11 @@ class WeekendScene(Mappa3D, Scene):
         self.widgets.append(b)
         bx += 50
         for m in mescole:
-            resta = (e.stock or {}).get(m)
+            resta = (TY.in_casa(e) or {}).get(m)
             b = Button((bx, y, largo_m, 20), C.COMPOUNDS[m]["label"][0].upper(),
                        style="tab",
                        tip=f"Box con {C.COMPOUNDS[m]['label'].lower()}"
-                           + (f": {resta} set" if resta is not None else ""))
+                           + (f": {resta} set buoni" if resta is not None else ""))
             b.on_click = (lambda k=e.driver_id, mm=m: self.force_pit(k, mm))
             b.active = (e.tyre == m)
             b.enabled = mia
@@ -869,6 +871,7 @@ class WeekendScene(Mappa3D, Scene):
             if self.ws.tyre_stock:
                 self.ws.tyre_stock.update({e.driver_id: e.stock for e in self.result_rows
                                            if e.stock is not None})
+                self.ws.tyre_used = {e.driver_id: e.usati for e in self.result_rows if e.usati}
             SEASON.after_race(self.gs)
             self.stage = "fine"
             self.sim = None
@@ -899,6 +902,15 @@ class WeekendScene(Mappa3D, Scene):
             self.traguardo.draw(surf, surf.get_rect())
 
     # ------------------------------------------------------------ preparazione
+    @staticmethod
+    def _mescola_in_breve(track, mescola: str) -> str:
+        """Il numero della mescola e quanto vale in gara contro la media."""
+        nome = TY.GAMMA[TY.nomination(track)[mescola] - 1]
+        if mescola == "medium":
+            return nome
+        d = TY.distacco_gara(track, mescola) * float(getattr(track, "grip_rel", 1.0))
+        return f"{nome}  {d:+.1f} s"
+
     def _draw_tyres(self, surf) -> None:
         w, h = surf.get_size()
         gs, tr, ws = self.gs, self.track, self.ws
@@ -915,9 +927,9 @@ class WeekendScene(Mappa3D, Scene):
         liberi = TY.free_sets(tr)
         messi = sum(self.tyre_pick.values())
         nom = TY.nomination(tr)
-        T.text(surf, f"{liberi} set liberi da assegnare, piu' i {sum(TY.OBBLIGATORI.values())} "
-                     f"che decide il regolamento", (left.x + 20, left.y + 44), 13, T.DIM,
-               maxw=left.w - 40)
+        T.text(surf, f"{liberi} set liberi, piu' i {sum(TY.OBBLIGATORI.values())} "
+                     f"del regolamento", (left.x + 20, left.y + 44), 13, T.DIM,
+               maxw=left.w - 170)
         T.text(surf, f"assegnati {messi} su {liberi}", (left.right - 20, left.y + 44), 13,
                T.OK if messi == liberi else T.WARN, bold=True, align="right")
 
@@ -929,8 +941,8 @@ class WeekendScene(Mappa3D, Scene):
                    "hard": (235, 235, 235)}[m]
             pygame.draw.circle(surf, col, (left.x + 34, y + 15), 11, 4)
             T.text(surf, TY.LABEL[m], (left.x + 56, y + 6), 16, T.TEXT, bold=True)
-            T.text(surf, TY.GAMMA[nom[m] - 1], (left.x + 180, y + 8), 14, T.DIM,
-                   maxw=left.w - 440)
+            T.text(surf, self._mescola_in_breve(tr, m), (left.x + 150, y + 8), 13, T.DIM,
+                   maxw=left.w - 380)
             if not ws.tyres_published:
                 T.text(surf, f"{n}", (left.right - 200, y + 4), 18, T.TEXT, bold=True,
                        align="right")
@@ -1051,7 +1063,11 @@ class WeekendScene(Mappa3D, Scene):
                     T.text(surf, f"{st.get(m, 0)}", (xx, left.bottom - 40), 15, col,
                            bold=True)
                     xx += 26
-                x += 200
+                usati = sum(1 for _, c in (ws.tyre_used or {}).get(d.id, ())
+                            if c <= TY.USATO_BUONO)
+                if usati:
+                    T.text(surf, f"+{usati} us.", (xx, left.bottom - 38), 12, T.DIM_2)
+                x += 226
 
         right = pygame.Rect(w * 0.44 + 28, 92, w * 0.56 - 60, h - 190)
         T.panel(surf, right, T.PANEL, radius=10, border=T.LINE)
@@ -1640,7 +1656,7 @@ class WeekendScene(Mappa3D, Scene):
             elif e.status == "pitting":
                 valore = ("BOX", T.ACCENT)
             elif modo == "GOMME":
-                valore = (f"{int(e.tyre_age)} giri", (200, 206, 218))
+                valore = (f"{int(e.giri_gomma)} giri", (200, 206, 218))
             elif i == 1:
                 valore = ("LEADER" if modo == "INTERVALLO" else "PRIMO", (200, 206, 218))
             else:
@@ -1659,6 +1675,19 @@ class WeekendScene(Mappa3D, Scene):
         self._righe_torre = (tower, y0, rh, [e.driver_id for e in order])
 
     # ------------------------------------------------- la barra delle due auto
+    def _gomma_a_parole(self, e) -> str:
+        """La gomma montata in una riga: quanto le resta, da che parte finisce
+        e se sta perdendo per il calore invece che per il consumo."""
+        giri = int(e.giri_gomma)
+        testo = (f"In macchina: {TY.LABEL.get(e.tyre, C.COMPOUNDS[e.tyre]['label']).lower()} di {giri} "
+                 f"{'giro' if giri == 1 else 'giri'}, vita al {100 * e.vita_gomma():.0f}%")
+        if gomme.limite(e):
+            testo += f", finisce prima {gomme.limite(e)}"
+        caldo = gomme.calore(self.sim, e)
+        if caldo >= 0.10:
+            testo += f"; il calore costa {caldo:.1f} s al giro, rallentando in parte torna"
+        return testo + "."
+
     def _draw_piano(self, surf) -> None:
         """Il foglio strategia: le soste scritte, e da qui si riscrivono.
 
@@ -1687,17 +1716,22 @@ class WeekendScene(Mappa3D, Scene):
         for i, (giro, comp) in enumerate(list(e.plan)[:5]):
             fatta = giro <= e.lap
             col = T.WARN if fatta else T.TEXT
-            T.text(surf, f"{i + 1}a sosta", (r.x + 16, y + 4), 13, T.DIM_2)
-            T.text(surf, f"giro {giro}", (r.x + 176 - 12, y + 4), 14, col,
-                   mono=True, align="right")
+            T.text(surf, f"{i + 1}a", (r.x + 16, y + 5), 13, T.DIM_2)
+            T.text(surf, f"giro {giro}", (r.x + 94, y + 4), 14, col, align="right")
             pygame.draw.circle(surf, C.COMPOUNDS[comp]["colour"],
                                (r.x + 176 + 5 * 29 + 12, y + 12), 6)
             y += self.PIANO_RIGA
         # cosa resta nel camion: senza quello il foglio e' un desiderio
+        T.text(surf, self._gomma_a_parole(e), (r.x + 16, r.y + 74), 12, T.DIM, maxw=r.w - 32)
         if e.stock:
             resta = "  ".join(f"{C.COMPOUNDS[m]['label'][0].upper()}{n}"
-                              for m, n in e.stock.items() if n > 0)
-            T.text(surf, f"nel camion: {resta}", (r.x + 16, r.bottom - 66), 12, T.DIM_2)
+                              for m, n in e.stock.items() if n > 0) or "nessuna nuova"
+            buoni = [f"{C.COMPOUNDS[m]['label'][0].upper()} {100 * (1 - c):.0f}%"
+                     for m, c in sorted(e.usati or (), key=lambda u: u[1]) if c <= TY.USATO_BUONO]
+            if buoni:
+                resta += "   usate: " + "  ".join(buoni[:5])
+            T.text(surf, f"nel camion: {resta}", (r.x + 16, r.bottom - 66), 12, T.DIM_2,
+                   maxw=r.w - 32)
         nota = ("Piano bloccato: il muretto non lo sposta piu' per undercut o "
                 "overcut. Safety car e pioggia restano sue."
                 if e.piano_bloccato else
@@ -1777,12 +1811,17 @@ class WeekendScene(Mappa3D, Scene):
         y = r.y + 40
         comp = C.COMPOUNDS[e.tyre]
         GG.gomma(surf, (r.x + 24, y + 7), 8, comp["colour"], e.tyre[:1].upper())
-        eta = int(e.tyre_age)
+        eta = int(e.giri_gomma)
         T.text(surf, f"{comp['label'].upper()}  {eta} {'GIRO' if eta == 1 else 'GIRI'}",
                (r.x + 38, y + 1), 11, (215, 222, 234), bold=True)
         vita = e.vita_gomma()
-        GG.segmenti(surf, pygame.Rect(r.x + 150, y + 3, 78, 9), vita,
+        lato = gomme.limite(e)
+        GG.segmenti(surf, pygame.Rect(r.x + 150, y + 3, 52 if lato else 78, 9), vita,
                   T.OK if vita > 0.45 else (T.WARN if vita > 0.18 else T.BAD), 10)
+        if lato:
+            # quale assale finisce prima: la vita e' la sua
+            T.text(surf, "ANT" if lato == "davanti" else "POST", (r.x + 206, y + 1), 10,
+                   (150, 160, 178), bold=True)
         giri_b = e.fuel / max(0.01, sim.burn_per_lap)
         restano = sim.laps - e.lap
         if getattr(sim, "senza_benzina", False):

@@ -15,9 +15,9 @@ in gara, chi ha caricato dure vive il venerdi' peggio e la domenica meglio.
 """
 from __future__ import annotations
 
-# La gamma del fornitore: C1 e' la piu' dura, C5 la piu' morbida. Nel 2026 le
-# mescole tornano a essere cinque: la C6 provata nel 2025 non c'e' piu'.
-GAMMA = ("C1", "C2", "C3", "C4", "C5")
+# La gamma del fornitore: C1 e' la piu' dura, C6 la piu' morbida. Quante se ne
+# usano lo dice il regolamento dell'anno: nel 2026 sono cinque, la C6 no.
+GAMMA = ("C1", "C2", "C3", "C4", "C5", "C6")
 MESCOLE = ("soft", "medium", "hard")
 LABEL = {"soft": "Morbida", "medium": "Media", "hard": "Dura"}
 
@@ -27,10 +27,33 @@ SETS_SPRINT = 12          # nel weekend con la sprint se ne portano meno
 # parte per la gara e una morbida che si puo' usare solo in Q3.
 OBBLIGATORI = {"hard": 1, "medium": 1, "soft": 1}
 
-# Quanto una mescola della gamma dura rispetto a un'altra: la C1 e' un
-# macigno che non finisce mai, la C5 si consuma guardandola.
-def life_scale(c: int) -> float:
-    return round(1.16 - 0.06 * c, 3)
+# Che gomma e' ognuna, col suo numero e non col colore che le si dipinge la
+# domenica: la morbida di Silverstone e quella di Monaco sono due mescole
+# diverse, e prima cambiava solo quanto duravano.
+#   passo     secondi sul giro secco contro la C3, sulla pista media
+#   durata    giri che regge sulla pista media, prima del gradino
+#   finestra  la temperatura a cui lavora, in gradi
+# Fra una e l'altra il passo cresce andando verso le morbide: fra C4 e C5 nel
+# 2026 si sono visti otto decimi in Ungheria e in Messico. In gara ne resta una
+# parte, perche' col pieno e su venti giri la morbida non la si usa mai tutta.
+#
+# I numeri sono tarati sulle ventiquattro piste, perche' due gare su tre si
+# corrano con una sosta sola - nel 2026 e' andata cosi' - e perche' la morbida
+# la domenica serva a qualcuno: con quelli di prima faceva un giro su cento.
+SPECIFICA = {
+    1: {"passo": 1.05, "durata": 60.0, "finestra": 111.0},
+    2: {"passo": 0.55, "durata": 52.0, "finestra": 107.5},
+    3: {"passo": 0.00, "durata": 40.0, "finestra": 104.0},
+    4: {"passo": -0.62, "durata": 24.0, "finestra": 100.0},
+    5: {"passo": -1.30, "durata": 15.0, "finestra": 96.0},
+    6: {"passo": -1.80, "durata": 11.5, "finestra": 92.0},
+}
+PASSO_GARA = 0.58
+
+# Dove il fornitore non ha portato quello che direbbe il consumo da solo, nel
+# 2026: a Suzuka e' andato sul durissimo per le curve veloci, a Budapest e a
+# San Paolo sul morbido perche' la dura non la montava nessuno.
+NOMINE = {"suzuka": 1, "hungaroring": 3, "interlagos": 3}
 
 
 def nomination(track) -> dict:
@@ -42,8 +65,23 @@ def nomination(track) -> dict:
     Silverstone durerebbero mezzo giro.
     """
     wear = float(track.traits.get("tyre_wear", 0.6))
-    dura = max(1, min(len(GAMMA) - 2, int(round(1 + 3.4 * (1.0 - wear)))))
+    dura = NOMINE.get(track.id) or max(1, min(3, int(round(1 + 3.4 * (1.0 - wear)))))
     return {"hard": dura, "medium": dura + 1, "soft": dura + 2}
+
+
+def specifica(track, mescola: str) -> dict:
+    """Che gomma c'e' sotto quel colore, su questo circuito."""
+    return SPECIFICA[nomination(track)[mescola]]
+
+
+def distacco(track, mescola: str) -> float:
+    """Secondi al giro contro la media di quel fine settimana, prima di
+    chiedersi quanto conta l'aderenza qui."""
+    return specifica(track, mescola)["passo"] - specifica(track, "medium")["passo"]
+
+
+def distacco_gara(track, mescola: str) -> float:
+    return PASSO_GARA * distacco(track, mescola)
 
 
 def nomination_label(track) -> str:
@@ -137,6 +175,7 @@ def allocate(gs, ws, player_choice: dict | None = None) -> None:
         stock = full_stock(track, ws.tyre_choice[team.id])
         for did in team.drivers:
             ws.tyre_stock[did] = dict(stock)
+    ws.tyre_used = {}
     ws.tyres_published = True
 
 
@@ -152,6 +191,64 @@ def use(ws, driver_id: str, mescola: str, quanti: int = 1) -> bool:
         return False
     st[mescola] -= quanti
     return True
+
+
+# Quanta vita se ne va in un turno di qualifica: l'uscita, un paio di giri
+# tirati e il rientro. Sono le gomme con cui poi mezza griglia parte la domenica.
+CONSUMO_QUALI = 0.14
+
+
+def metti_da_parte(ws, driver_id: str, mescola: str, consumo: float) -> None:
+    """Un treno usato non si butta: torna nel camion coi giri che ha fatto."""
+    if getattr(ws, "tyre_used", None) is None:
+        ws.tyre_used = {}
+    ws.tyre_used.setdefault(driver_id, []).append([mescola, round(consumo, 3)])
+
+
+# Oltre questo consumo un treno usato non e' una scelta, e' un ripiego.
+USATO_BUONO = 0.35
+
+
+def in_casa(e) -> dict | None:
+    """Quanti treni ha davvero da montare, nuovi e usati ancora buoni. None se
+    i treni non si contano."""
+    if e.stock is None:
+        return None
+    casa = {m: int(e.stock.get(m, 0)) for m in MESCOLE}
+    for m, c in e.usati or ():
+        if c <= USATO_BUONO and m in casa:
+            casa[m] += 1
+    return casa
+
+
+def prendi_treno(e, mescola: str) -> float:
+    """Tira giu' dal camion un treno e dice quanta vita ha gia' consumato.
+
+    Prima i nuovi, poi l'usato messo meglio. Se di quella mescola non c'e' piu'
+    niente si rimonta quello che si era tolto, ed e' quasi finito: prima tornava
+    nuovo da solo.
+    """
+    if mescola not in MESCOLE or e.stock is None:
+        return 0.0
+    if e.stock.get(mescola, 0) > 0:
+        e.stock[mescola] -= 1
+        return 0.0
+    usati = sorted((c, i) for i, (m, c) in enumerate(e.usati or ()) if m == mescola)
+    if usati:
+        c, i = usati[0]
+        e.usati.pop(i)
+        return float(c)
+    return 0.60
+
+
+def rendi_treno(e) -> None:
+    """Rimette nel camion il treno montato, com'era quando lo si e' preso."""
+    if e.stock is None or e.tyre not in MESCOLE:
+        return
+    if e.treno <= 0.0:
+        e.stock[e.tyre] = e.stock.get(e.tyre, 0) + 1
+    elif e.usati is not None:
+        e.usati.append([e.tyre, e.treno])
 
 
 def best_available(ws, driver_id: str, preferite: tuple) -> str:
@@ -227,10 +324,17 @@ def spend_practice(gs, ws) -> None:
                 st[scelta] -= 1
 
 
-# Quanto vale il giro secco a seconda di cosa si riesce a montare. Chi arriva
-# al sabato senza morbide nuove il giro buono non lo fa: e' il prezzo di aver
-# scelto male, o di aver girato troppo il venerdi'.
-QUALI_GAIN = {"soft": 0.35, "medium": 0.05, "hard": -0.30}
+# Quanto vale il giro secco con la morbida. Le altre si contano da li': chi
+# arriva al sabato senza morbide nuove il giro buono non lo fa, ed e' il prezzo
+# di aver scelto male, o di aver girato troppo il venerdi'.
+QUALI_MORBIDA = 0.35
+
+
+def quali_gain(track, mescola: str) -> float:
+    if mescola not in MESCOLE:
+        return QUALI_MORBIDA
+    return QUALI_MORBIDA - ((distacco(track, mescola) - distacco(track, "soft"))
+                            * float(getattr(track, "grip_rel", 1.0)))
 
 
 def quali_run(gs, ws, driver_id: str, imposta: str | None = None) -> str:
@@ -245,7 +349,8 @@ def quali_run(gs, ws, driver_id: str, imposta: str | None = None) -> str:
     else:
         prefer = ("soft", "medium", "hard")
     m = best_available(ws, driver_id, prefer)
-    use(ws, driver_id, m)
+    if use(ws, driver_id, m):
+        metti_da_parte(ws, driver_id, m, CONSUMO_QUALI)
     return m
 
 

@@ -14,6 +14,7 @@ ogni sei o sette.
 """
 from __future__ import annotations
 
+from ..core import tyres
 from . import gomme as GO
 from . import manovre as MV
 
@@ -120,24 +121,18 @@ def cambia(sim, e, mescola: str = "") -> None:
     restano = sim.laps - e.lap
 
     def regge(m: str) -> float:
-        return stint_atteso(sim.track, e.tyre_skill, sim.weather.track_temp, sim.distance, m)
+        return stint_atteso(sim.track, e, sim.weather.track_temp, sim.distance, m, sim.tyre_deg)
     if not mescola:
         if sim.weather.wet > 0.18:
             mescola = "wet" if sim.weather.wet > 0.45 else "inter"
         else:
-            casa = e.stock or {"soft": 1, "medium": 1, "hard": 1}
+            casa = tyres.in_casa(e) or {"soft": 1, "medium": 1, "hard": 1}
             buone = [m for m in ("soft", "medium", "hard") if casa.get(m, 0) > 0] or [e.tyre]
             if sim.mescole_mancanti(e):
                 buone = [m for m in buone if m not in e.used_compounds] or buone
             arrivano = [m for m in buone if regge(m) >= restano * 0.9]
             mescola = arrivano[0] if arrivano else buone[-1]
-    if e.stock and mescola in e.stock:
-        e.stock[mescola] = max(0, e.stock[mescola] - 1)
-    e.tyre = mescola
-    e.used_compounds.add(mescola)
-    e.tyre_age = 0.0
-    e.tyre_life = sim._tyre_life(e, mescola)
-    e.gomma_t = GO.dai_box(sim, mescola)
+    GO.monta(sim, e, mescola, tyres.prendi_treno(e, mescola))
     sim.registro.sosta(e)
     if e.piano_bloccato:
         e.plan = [s for s in e.plan if s[0] > e.lap + 2]

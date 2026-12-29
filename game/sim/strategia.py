@@ -23,6 +23,7 @@ import random
 import statistics
 from dataclasses import dataclass, field
 
+from ..core import tyres
 from . import gomme as GO
 from . import weekend as W
 
@@ -54,16 +55,87 @@ def si_puo(sim, e) -> bool:
 
 def _regge(sim, e, mescola: str) -> float:
     quota = sim.laps / max(1.0, float(sim.track.laps))
-    return W.stint_atteso(sim.track, e.tyre_skill, sim.weather.track_temp, quota, mescola)
+    return W.stint_atteso(sim.track, e, sim.weather.track_temp, quota, mescola, sim.tyre_deg)
 
 
 def _in_casa(e) -> dict | None:
     """I treni che ha, compreso quello gia' montato per la partenza."""
-    if e.stock is None:
-        return None
-    casa = dict(e.stock)
-    casa[e.tyre] = casa.get(e.tyre, 0) + 1
+    casa = tyres.in_casa(e)
+    if casa is not None:
+        casa[e.tyre] = casa.get(e.tyre, 0) + 1
     return casa
+
+
+# ------------------------------------------------------------ il conto a penna
+# Prima di correre un piano lo si stima: quanto costa ogni giro in piu' su ogni
+# mescola, e poi i giri si danno sempre alla gomma a cui costano meno. Siccome
+# ogni giro costa piu' di quello prima, dividerli cosi' e' il modo migliore che
+# c'e'. Il muretto del computer ci sceglie il piano, e il confronto ci sceglie
+# quali piani vale la pena di correre davvero.
+#
+# Una sosta non costa solo la corsia: si rientra nel traffico, e dove non si passa
+# la posizione persa non torna. Al via invece la morbida scatta meglio.
+TRAFFICO_S = (4.0, 14.0)       # quello che c'e' dappertutto, e quello delle piste chiuse
+PARTENZA_S = {"soft": -1.5, "medium": 0.0, "hard": 1.5}
+
+
+def costo_giri(track, e, laps: int, temp: float, quota: float, deg: float) -> dict:
+    """Per ogni mescola quanto costa il primo giro di un treno, il secondo, e cosi'
+    via fino in fondo alla gara, in secondi contro una media appena montata."""
+    grip = float(getattr(track, "grip_rel", 1.0))
+    out = {}
+    for m in tyres.MESCOLE:
+        regge = max(1.0, W.stint_atteso(track, e, temp, quota, m, deg))
+        superficie = GO.tenuta_di_mano(track, e, m, GO.regime(track, e, m, temp))
+        dentro = min(GO.COPERTE, GO.finestra(track, m)) - GO.CARCASSA_BOX
+        soglia = GO.finestra(track, m) + GO.CARCASSA_SOGLIA
+        giri = []
+        for k in range(laps):
+            x = (k + 0.5) / regge
+            persa = (W.PERDITA_GOMMA * x ** W.ESPONENTE_GOMMA if x <= 1.0
+                     else W.PERDITA_GOMMA + W.CADUTA_GOMMA * (x - 1.0))
+            dentro += (superficie - dentro) * GO.CARCASSA
+            giri.append(grip * (tyres.distacco_gara(track, m) + persa * W.GOMMA_S
+                                + GO.CALORE_S * deg * max(0.0, dentro - soglia)))
+        out[m] = giri
+    return out
+
+
+def stime(track, e, laps: int, temp: float, quota: float, deg: float, box: float,
+          minime: int, obbligo: int, casa: dict | None) -> list:
+    """Tutti i piani possibili coi treni che ci sono, dal piu' rapido:
+    (secondi, partenza, soste)."""
+    costo = costo_giri(track, e, laps, temp, quota, deg)
+    passa = float(track.traits.get("overtaking", 0.5))
+    sosta = box + 0.5 * (TRAFFICO_S[0] + TRAFFICO_S[1] * (1.0 - passa))
+    out = []
+    for n in range(minime, minime + 3):
+        if laps < 5 * (n + 1):
+            break
+        for giro in itertools.product(tyres.MESCOLE, repeat=n + 1):
+            if len(set(giro)) < obbligo:
+                continue
+            if casa is not None and any(giro.count(m) > casa.get(m, 0) for m in set(giro)):
+                continue
+            # i tratti dopo la partenza si possono scambiare fra loro senza che
+            # cambi quasi niente: si tiene l'ordine dalla piu' dura
+            coda = list(giro[1:])
+            if coda != sorted(coda, key=("hard", "medium", "soft").index):
+                continue
+            # tre giri a testa sono il minimo, il resto va dove costa meno
+            fatti = [3] * (n + 1)
+            for _ in range(laps - 3 * (n + 1)):
+                i = min(range(n + 1), key=lambda i: costo[giro[i]][fatti[i]])
+                fatti[i] += 1
+            t = (sum(sum(costo[m][:k]) for m, k in zip(giro, fatti))
+                 + n * sosta + PARTENZA_S[giro[0]])
+            soste, dove = [], 0
+            for k, m in zip(fatti, giro[1:]):
+                dove += k
+                soste.append((max(2, min(laps - 3, dove)), m))
+            out.append((t, giro[0], soste))
+    out.sort(key=lambda x: x[0])
+    return out
 
 
 def candidati(sim, e) -> list:
@@ -74,30 +146,10 @@ def candidati(sim, e) -> list:
     minime = max(int(sim.gs.regulations["sporting"].get("mandatory_stops") or 0),
                  sim.mescole_obbligo - 1, 1)
     per_soste: dict = {}
-    for n in range(minime, minime + 3):
-        for giro in itertools.product(("soft", "medium", "hard"), repeat=n + 1):
-            if len(set(giro)) < sim.mescole_obbligo:
-                continue
-            if casa is not None and any(giro.count(m) > casa.get(m, 0) for m in set(giro)):
-                continue
-            # i tratti dopo la partenza si possono scambiare fra loro senza che
-            # cambi quasi niente: si tiene l'ordine dalla piu' dura
-            coda = list(giro[1:])
-            if coda != sorted(coda, key=("hard", "medium", "soft").index):
-                continue
-            regge = [_regge(sim, e, m) for m in giro]
-            if sum(regge) < sim.laps * 0.92:
-                continue
-            quota, fatto, soste = sim.laps / sum(regge), 0.0, []
-            for r, m in zip(regge, giro[1:]):
-                fatto += r * quota
-                soste.append((max(2, min(sim.laps - 3, int(round(fatto)))), m))
-            # il voto a occhio, solo per scegliere chi provare: la gomma che va
-            # forte vale, quella tirata oltre il suo e una sosta in piu' costano
-            voto = (sum(W.C.COMPOUNDS[m]["grip"] * r for m, r in zip(giro, regge))
-                    / sum(regge) * sim.laps * 60.0 - n * sim.perdita_box
-                    - max(0.0, quota - 0.75) * 60.0)
-            per_soste.setdefault(n, []).append((voto, Piano(giro[0], soste)))
+    for t, partenza, soste in stime(sim.track, e, sim.laps, sim.weather.track_temp,
+                                    sim.laps / max(1.0, float(sim.track.laps)), sim.tyre_deg,
+                                    sim.perdita_box, minime, sim.mescole_obbligo, casa):
+        per_soste.setdefault(len(soste), []).append((-t, Piano(partenza, soste)))
     file = [[p for _v, p in sorted(v, key=lambda x: -x[0])] for _n, v in sorted(per_soste.items())]
     # uno per numero di soste a turno, cosi' il confronto resta un confronto
     for gruppo in itertools.zip_longest(*file):
@@ -133,13 +185,10 @@ def _da_sola(sim, e, piano: Piano):
 
 def monta(sim, e, piano: Piano) -> None:
     """Mette quel piano sulla macchina, gomma di partenza compresa."""
-    if e.stock is not None and piano.partenza != e.tyre:
-        e.stock[e.tyre] = e.stock.get(e.tyre, 0) + 1
-        e.stock[piano.partenza] = max(0, e.stock.get(piano.partenza, 0) - 1)
-    e.tyre = piano.partenza
-    e.used_compounds = {piano.partenza}
-    e.tyre_life = sim._tyre_life(e, piano.partenza)
-    e.gomma_t = GO.dai_box(sim, piano.partenza)
+    if piano.partenza != e.tyre:
+        tyres.rendi_treno(e)
+        e.used_compounds.clear()
+        GO.monta(sim, e, piano.partenza, tyres.prendi_treno(e, piano.partenza))
     e.plan = [tuple(s) for s in piano.soste]
 
 
@@ -199,7 +248,7 @@ class Confronto:
                     t += max(-0.3, gomme) * (b - a) * tirata * 0.9
                 # e uscendo dai box ci si ritrova dietro a qualcuno
                 for k, _s in enumerate(p.soste):
-                    t += traffico[k % 5] * (3.0 + 9.0 * (1.0 - passa))
+                    t += traffico[k % 5] * (TRAFFICO_S[0] + TRAFFICO_S[1] * (1.0 - passa))
                 p.esiti.append(t)
         for i in range(PROVE):
             migliore = min(self.piani, key=lambda p: p.esiti[i])
