@@ -31,7 +31,7 @@ quelli di Formula 1 stanno in `regulations.json`.
 """
 from __future__ import annotations
 
-from . import economy
+from . import economy, omologa
 
 _REG: dict = {}
 
@@ -336,7 +336,8 @@ def resa(gs, team) -> dict:
     if getattr(team, "fe_costruttore", False) and team.works:
         # e chi il motore se lo fa in casa se lo porta dentro: sono le stesse
         # persone, e in Formula E quel software gira in gara tutte le domeniche
-        fuori["software"] = round(RESA_SOFTWARE * peso, 3)
+        fuori["software"] = round(RESA_SOFTWARE * peso
+                                  * (0.6 + 0.8 * omologa.fe(gs, team)["quota"]), 3)
         fuori["recupero"] = round(RESA_RECUPERO * peso, 3)
     return fuori
 
@@ -399,7 +400,7 @@ def decadi_gestione(gs) -> None:
 MURO_MIN = 45.0
 MURO_MAX = 95.0
 INGEGNERI_RIF = 55.0       # quanti ne ha un programma di vertice
-PESO_COSTRUTTORE = 5.0     # quanto vale farsi il propulsore in casa
+PESO_COSTRUTTORE = 3.6     # quanto vale farsi il propulsore in casa
 PESO_STRUTTURE = 0.12      # e quanto vale avere una fabbrica seria dietro
 PASSO_GARA = 0.028         # quota del divario dal muro coperta a ogni gara, a ritmo
                            # pieno e classifica neutra
@@ -430,6 +431,7 @@ def muro(gs, team) -> float:
     eng = (getattr(team.car, "engine", None) or {}) if team.car else {}
     ers = float(eng.get("ers", 85.0))
     livello += PESO_CENTRALINA * (ers - 85.0)
+    livello += omologa.spinta_fe(gs, team)
     return round(max(40.0, min(96.0, livello)), 1)
 
 
@@ -475,6 +477,7 @@ def sviluppa_gara(gs, team) -> float:
     """
     if not ha(team):
         return 0.0
+    omologa.dopo_gara(gs, team, "fe")
     obiettivo = muro(gs, team)
     ora = livello(team)
     n_squadre = sum(1 for t in gs.teams.values() if ha(t))
@@ -529,6 +532,7 @@ def chiudi(gs, team) -> str:
     nome, team.fe_nome = team.fe_nome, ""
     team.fe_ingegneri = 0
     team.fe_livello = 0.0
+    team.fe_tecnica = {}
     team.fe_piloti = []
     return f"{nome}: programma di Formula E chiuso."
 

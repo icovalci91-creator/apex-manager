@@ -110,6 +110,7 @@ class Team:
     fe_posizione: int = 0        # come e' finito il mondiale costruttori
     fe_titoli: int = 0
     fe_gara: int = 0             # a che punto del calendario si e' arrivati
+    fe_tecnica: dict = None      # gettoni e software (core.omologa)
     fe_gestione: float = 0.0     # quanto sappiamo spendere l'energia, dalla Formula E
     # Il mondiale endurance: il terzo campionato, e il piu' caro. Non ha un
     # tetto di spesa, e quello che lascia non e' velocita': e' roba che dura
@@ -118,6 +119,7 @@ class Team:
     wec_ingegneri: int = 0
     wec_dev_budget: float = 0.0  # M$ a gara messi apposta sullo sviluppo
     wec_livello: float = 0.0
+    wec_tecnica: dict = None     # LMH o LMDh, jolly e tenuta (core.omologa)
     wec_piloti: list = field(default_factory=list)   # tre per macchina
     wec_punti: float = 0.0
     wec_posizione: int = 0

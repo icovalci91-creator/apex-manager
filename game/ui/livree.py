@@ -222,71 +222,71 @@ SCHEMI_FE = {
                     sponsor={"title": [_m("TAG HEUER", "#101010", "#FFFFFF")],
                              "primary": [_m("PORSCHE", "#D5001C", "#FFFFFF"),
                                          _m("MOBIL 1", "#E4002B", "#FFFFFF")],
-                             "secondary": [_m("HANKOOK", "#F47B20", "#FFFFFF")]}),
+                             "secondary": [_m("BRIDGESTONE", "#F47B20", "#FFFFFF")]}),
     "Jaguar": dict(fondo="#0B0B0B", accento="#FFFFFF", terzo="#1F6FEB",
                    zone={"basso": "accento", "fascia": "terzo", "ali": "fondo"},
                    sponsor={"title": [_m("TCS", "#FFFFFF", "#0B0B0B")],
                             "primary": [_m("JAGUAR", "#FFFFFF", "#0B0B0B"),
                                         _m("CASTROL", "#009343", "#FFFFFF")],
                             "secondary": [_m("DOW", "#E80033", "#FFFFFF"),
-                                          _m("HANKOOK", "#F47B20", "#FFFFFF")]}),
+                                          _m("BRIDGESTONE", "#F47B20", "#FFFFFF")]}),
     "Nissan": dict(fondo="#F4F4F4", accento="#C3002F", terzo="#141414",
                    zone={"meta": "terzo", "fascia": "accento", "muso": "accento",
                          "ali": "terzo"},
                    sponsor={"title": [_m("NISSAN", "#C3002F", "#FFFFFF")],
                             "primary": [_m("NISMO", "#141414", "#FFFFFF"),
                                         _m("SHISEIDO", "#C3002F", "#FFFFFF")],
-                            "secondary": [_m("HANKOOK", "#F47B20", "#FFFFFF")]}),
+                            "secondary": [_m("BRIDGESTONE", "#F47B20", "#FFFFFF")]}),
     "Stellantis": dict(fondo="#0C1B3A", accento="#FFFFFF", terzo="#6CA8E0",
                        zone={"fascia": "accento", "basso": "terzo", "ali": "fondo"},
                        sponsor={"title": [_m("MASERATI", "#FFFFFF", "#0C1B3A")],
                                 "primary": [_m("MSG", "#6CA8E0", "#0C1B3A"),
                                             _m("STELLANTIS", "#FFFFFF", "#0C1B3A")],
-                                "secondary": [_m("HANKOOK", "#F47B20", "#FFFFFF")]}),
+                                "secondary": [_m("BRIDGESTONE", "#F47B20", "#FFFFFF")]}),
     "Lola": dict(fondo="#101010", accento="#E10600", terzo="#FFFFFF",
                  zone={"pance": "accento", "cofano": "accento", "muso": "terzo",
                        "ali": "accento"},
                  sponsor={"title": [_m("LOLA", "#FFFFFF", "#101010")],
                           "primary": [_m("YAMAHA", "#FFFFFF", "#4B1E78"),
                                       _m("ABT", "#FFFFFF", "#101010")],
-                          "secondary": [_m("HANKOOK", "#F47B20", "#FFFFFF")]}),
+                          "secondary": [_m("BRIDGESTONE", "#F47B20", "#FFFFFF")]}),
     "Citroen": dict(fondo="#F5F5F5", accento="#DA291C", terzo="#1A1A1A",
                     zone={"meta": "accento", "basso": "terzo", "ali": "accento"},
                     sponsor={"title": [_m("CITROEN", "#DA291C", "#FFFFFF")],
                              "primary": [_m("STELLANTIS", "#1A1A1A", "#FFFFFF"),
                                          _m("TOTALENERGIES", "#ED0000", "#FFFFFF")],
-                             "secondary": [_m("HANKOOK", "#F47B20", "#FFFFFF")]}),
+                             "secondary": [_m("BRIDGESTONE", "#F47B20", "#FFFFFF")]}),
     "Mahindra": dict(fondo="#141414", accento="#B87333", terzo="#E31837",
                      zone={"fascia": "accento", "cofano": "accento", "ali": "fondo"},
                      sponsor={"title": [_m("MAHINDRA", "#FFFFFF", "#141414")],
                               "primary": [_m("TECH MAHINDRA", "#E31837", "#FFFFFF"),
                                           _m("CLUB MAHINDRA", "#B87333", "#141414")],
-                              "secondary": [_m("HANKOOK", "#F47B20", "#FFFFFF")]}),
+                              "secondary": [_m("BRIDGESTONE", "#F47B20", "#FFFFFF")]}),
     "Opel": dict(fondo="#F7D117", accento="#111111", terzo="#FFFFFF",
                  zone={"basso": "accento", "fascia": "accento", "ali": "accento"},
                  sponsor={"title": [_m("OPEL", "#111111", "#F7D117")],
                           "primary": [_m("GSE", "#111111", "#FFFFFF"),
                                       _m("STELLANTIS", "#111111", "#FFFFFF")],
-                          "secondary": [_m("HANKOOK", "#F47B20", "#FFFFFF")]}),
+                          "secondary": [_m("BRIDGESTONE", "#F47B20", "#FFFFFF")]}),
     "Envision": dict(fondo="#0A2240", accento="#7AC143", terzo="#00A9E0",
                      zone={"pance": "accento", "fascia": "terzo", "ali": "fondo"},
                      sponsor={"title": [_m("ENVISION", "#7AC143", "#0A2240")],
                               "primary": [_m("AESC", "#FFFFFF", "#0A2240"),
                                           _m("JAGUAR POWERED", "#FFFFFF", "#0A2240")],
-                              "secondary": [_m("HANKOOK", "#F47B20", "#FFFFFF")]}),
+                              "secondary": [_m("BRIDGESTONE", "#F47B20", "#FFFFFF")]}),
     "Andretti": dict(fondo="#FFFFFF", accento="#002D72", terzo="#D22630",
                      zone={"basso": "accento", "fascia": "terzo", "muso": "accento",
                            "ali": "accento"},
                      sponsor={"title": [_m("ANDRETTI", "#002D72", "#FFFFFF")],
                               "primary": [_m("PORSCHE POWERED", "#D22630", "#FFFFFF"),
                                           _m("MAPEI", "#004B93", "#FFFFFF")],
-                              "secondary": [_m("HANKOOK", "#F47B20", "#FFFFFF")]}),
+                              "secondary": [_m("BRIDGESTONE", "#F47B20", "#FFFFFF")]}),
     "ERT": dict(fondo="#111111", accento="#00C2C7", terzo="#FF3E8A",
                 zone={"meta": "accento", "fascia": "terzo", "ali": "fondo"},
                 sponsor={"title": [_m("ERT", "#00C2C7", "#111111")],
                          "primary": [_m("NIO 333", "#FFFFFF", "#111111"),
                                      _m("BIOLIFE", "#FF3E8A", "#FFFFFF")],
-                         "secondary": [_m("HANKOOK", "#F47B20", "#FFFFFF")]}),
+                         "secondary": [_m("BRIDGESTONE", "#F47B20", "#FFFFFF")]}),
 }
 
 
@@ -317,7 +317,7 @@ def schema_fe(squadra: str, colore=None) -> dict | None:
                  terzo="#FFFFFF", zone={"fascia": "accento", "basso": "accento",
                                         "ali": "accento"},
                  sponsor={"title": [_m(squadra.upper(), "#FFFFFF", "#141414")],
-                          "secondary": [_m("HANKOOK", "#F47B20", "#FFFFFF")]})
+                          "secondary": [_m("BRIDGESTONE", "#F47B20", "#FFFFFF")]})
     return s
 
 
@@ -346,7 +346,7 @@ def disegna_fe(squadra: str, colore=None) -> pygame.Surface:
     s = schema_fe(squadra, colore or (120, 120, 130))
     sp = {"title": [], "primary": [], "secondary": [], "technical": []}
     sp.update({k: list(v) for k, v in s.get("sponsor", {}).items()})
-    return _dipingi(_tinte(dict(s, gomma="HANKOOK")), sp)
+    return _dipingi(_tinte(dict(s, gomma="BRIDGESTONE")), sp)
 
 
 def _schema(team) -> dict:
@@ -538,8 +538,8 @@ def _servizio(tela, sch: dict) -> None:
             pygame.draw.rect(tela, rosso, (int(a * larga), y + int(0.20 * alta),
                                            int((b - a) * larga), int(0.13 * alta)))
     else:
-        scritta(sch["gomma"], 60, 0.25, 0.46, verde, 1.4)
-        scritta("iON Race", 56, 0.75, 0.46, verde, 1.3)
+        scritta(sch["gomma"], 60, 0.25, 0.46, verde, 0.9)
+        scritta("POTENZA", 60, 0.75, 0.46, verde, 1.3)
         pygame.draw.rect(tela, rosso, (0, y + int(0.05 * alta), larga, int(0.08 * alta)))
     # le tinte di servizio, in quadri da 80
     for k, nome in enumerate(("halo", "casco", "tuta", "cerchio", "disco")):

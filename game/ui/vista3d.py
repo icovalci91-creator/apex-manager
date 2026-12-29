@@ -824,7 +824,7 @@ class Vista3D:
     """Una pista caricata sulla scheda video, pronta da disegnare."""
 
     def __init__(self, track, tipo: str = "f1"):
-        """`tipo`: "f1" per le monoposto di Formula 1, "fe" per la Gen3."""
+        """`tipo`: "f1" per le monoposto di Formula 1, "fe" per la GEN4."""
         if not _moderngl_disponibile():
             raise RuntimeError("OpenGL non disponibile")
         ctx = self.ctx = _CTX

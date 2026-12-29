@@ -369,7 +369,7 @@ void main() {
     float met = 0.0;
     if (cruda > 0.5 && v_parte == 0) { a = vec3(0.17, 0.18, 0.20); lucido = 0.45; }
     // chi non ha una livrea si porta il colore nei vertici (la sede, i flussi)
-    if (dipinta > 0.5) { a = v_loc; lucido = 0.10; }
+    if (dipinta > 0.5) { a = v_loc; lucido = dipinta > 1.1 ? 0.80 : 0.10; }
     float ruv = mix(0.75, 0.12, lucido);
     if (dipinta > 1.5) { f = vec4(a, 1.0); return; }
     if (v_parte == 8 && dipinta < 0.5) { a = vec3(0.48, 0.47, 0.46); met = 0.9; ruv = 0.32; }
@@ -584,7 +584,7 @@ class Giostra:
                raggio=float(self.sguardo["raggio"]))
         self.pavimento.render(ctx.TRIANGLE_STRIP)
         _metti(prog, mvp=vp, lm=self.lm, ombra=1, livree=0,
-               ruote=(PASSO / 2, RAGGIO_RUOTA), eye=tuple(map(float, occhio)))
+               ruote=self.sguardo.get("ruote", (PASSO / 2, RAGGIO_RUOTA)), eye=tuple(map(float, occhio)))
         for giro in (False, True):
             if giro:
                 ctx.enable(ctx.BLEND)

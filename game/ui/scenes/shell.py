@@ -34,7 +34,8 @@ SEZIONI = [
     ("societa",    "Societa'",   "finance",   [("riunioni", "Riunioni"),
                                                ("finance", "Finanze e sponsor"),
                                                ("facilities", "Sede e tecnologie")]),
-    ("programmi",  "Programmi",  "formulae",  [("formulae", "Formula E"),
+    ("programmi",  "Programmi",  "formulae",  [("officine", "Le tre officine"),
+                                               ("formulae", "Formula E"),
                                                ("wec", "Endurance")]),
     ("campionato", "Campionato", "standings", [("standings", "Classifiche"),
                                                ("calendar", "Calendario"),
@@ -75,6 +76,7 @@ DESCRIZIONI = {
     "academy": "I ragazzi del vivaio e le categorie in cui corrono",
     "staff": "Direttore tecnico, capi reparto e ingegneri di pista",
     "workforce": "Quanta gente lavora in ogni reparto, e quanto costa",
+    "officine": "Cosa puoi fare tu, cosa e' contato e cosa ti danno gia' fatto",
     "formulae": "Il programma elettrico: squadra, piloti e campionato",
     "wec": "L'endurance: la Hypercar e le otto tappe dell'anno",
     "finance": "Entrate, uscite, sponsor e il tetto di spesa",
@@ -225,7 +227,7 @@ class GameShell(Scene):
     # -------------------------------------------------------------- costruzione
     def _make_pages(self) -> None:
         from ..pages import (academy_page, core_pages, finance_pages, formulae_page,
-                             officina_page, riunioni_page, rivali_page, sede_page, settimana_page,
+                             officina_page, officine_page, riunioni_page, rivali_page, sede_page, settimana_page,
                              tavolo_page,
                              people_pages, testing_page, wec_page, workforce_page,
                              world_pages)
@@ -243,6 +245,7 @@ class GameShell(Scene):
             "testing": testing_page.TestingPage(self),
             "drivers": people_pages.DriversPage(self),
             "academy": academy_page.AcademyPage(self),
+            "officine": officine_page.OfficinePage(self),
             "formulae": formulae_page.FormulaEPage(self),
             "wec": wec_page.WecPage(self),
             "staff": people_pages.StaffPage(self),

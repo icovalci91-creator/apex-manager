@@ -27,7 +27,7 @@ cose per un giorno intero.
 """
 from __future__ import annotations
 
-from . import economy
+from . import economy, omologa
 
 _REG: dict = {}
 
@@ -110,7 +110,7 @@ def costo_stagione(gs, team) -> float:
     if not ha(team):
         return 0.0
     s = scheda(classe(team))
-    fisso = float(s.get("gestione_meur", 6.0)) * cambio()
+    fisso = float(s.get("gestione_meur", 6.0)) * cambio() * omologa.sconto(gs, team)
     gente = ingegneri(team) * float(s.get("costo_ingegnere_meur", 0.08)) * cambio()
     gare = max(1, int(corrente().get("gare", 8)))
     sviluppo = dev_budget(team) * gare
@@ -189,7 +189,7 @@ def muro(gs, team) -> float:
     livello = float(lo) + (float(hi) - float(lo)) * resa * 0.85
     fab = (float(team.facilities.get("factory", 60.0))
            + float(team.facilities.get("pit_crew", 60.0))) / 2.0
-    livello += PESO_STRUTTURE * (fab - 60.0)
+    livello += PESO_STRUTTURE * (fab - 60.0) + omologa.spinta_wec(gs, team)
     return round(max(40.0, min(97.0, livello)), 1)
 
 
@@ -218,6 +218,7 @@ def sviluppa_gara(gs, team) -> float:
     a fine stagione: gara dopo gara, come in Formula E e in Formula 1."""
     if not ha(team):
         return 0.0
+    omologa.dopo_gara(gs, team, "wec")
     ora, obiettivo = livello(team), muro(gs, team)
     cl = classe(team)
     n_squadre = sum(1 for t in gs.teams.values() if ha(t) and classe(t) == cl)
@@ -247,7 +248,7 @@ def puo_aprire(gs, team, cl: str) -> tuple:
                   f"a stagione.")
 
 
-def apri(gs, team, nome: str, cl: str) -> str:
+def apri(gs, team, nome: str, cl: str, tipo: str = "", telaio: str = "") -> str:
     ok, why = puo_aprire(gs, team, cl)
     if not ok:
         return why
@@ -255,6 +256,8 @@ def apri(gs, team, nome: str, cl: str) -> str:
                      costo_ingresso(team, cl), in_cap=False, category="wec")
     team.wec_nome = nome
     team.wec_classe = cl
+    # chi sceglie dice che macchina vuole; se no la decide la casa
+    team.wec_tecnica = omologa.nuova_wec(gs, tipo, telaio) if tipo else {}
     team.wec_ingegneri = ingegneri_minimi(team)
     team.wec_dev_budget = round(dev_budget_massimo(team) * 0.3, 2)
     team.wec_livello = float((scheda(cl).get("muro") or [50])[0]) + 6.0
@@ -268,6 +271,7 @@ def chiudi(gs, team) -> str:
     nome, team.wec_nome = team.wec_nome, ""
     team.wec_ingegneri = 0
     team.wec_livello = 0.0
+    team.wec_tecnica = {}
     team.wec_piloti = []
     return f"{nome}: programma endurance chiuso."
 
@@ -419,6 +423,7 @@ def corri_gara(gs, n: int, corsa: dict | None = None) -> None:
             # e' anche quanto la macchina tiene, e una gara tripla la mette
             # alla prova tre volte
             rischio = max(0.02, (95.0 - c["forza"]) * 0.006) * lunga
+            rischio *= 1.0 - omologa.tenuta(gs, gs.teams.get(c.get("team_id") or ""))
             if gs.rng.random() < rischio:
                 continue
             vivi.append(c)

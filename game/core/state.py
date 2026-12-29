@@ -624,6 +624,7 @@ class GameState:
                     "wec_piloti": list(t.wec_piloti or []),
                     "wec_punti": t.wec_punti, "wec_posizione": t.wec_posizione,
                     "wec_lemans": t.wec_lemans,
+                    "fe_tecnica": t.fe_tecnica or {}, "wec_tecnica": t.wec_tecnica or {},
                     "last_position": t.last_position,
                     "resource_alloc": t.resource_alloc, "upgrades_done": t.upgrades_done,
                     "upgrade_log": list(t.upgrade_log or [])[-120:],
@@ -856,6 +857,8 @@ class GameState:
             t.wec_punti = float(td.get("wec_punti", 0.0))
             t.wec_posizione = int(td.get("wec_posizione", 0))
             t.wec_lemans = int(td.get("wec_lemans", 0))
+            t.fe_tecnica = dict(td.get("fe_tecnica") or {})
+            t.wec_tecnica = dict(td.get("wec_tecnica") or {})
             t.setups = {k: dict(v) for k, v in (td.get("setups") or {}).items()}
 
         gs.sync_engines()

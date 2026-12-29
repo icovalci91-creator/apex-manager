@@ -70,6 +70,7 @@ class Vettura:
     forza: float                     # il programma, senza l'equipaggio
     equipaggio: list
     nostra: bool = False
+    tenuta: float = 0.0              # quanto rischio si e' tolto provandola a lungo
     delegata: bool = True            # la gestisce il capo del muretto
     griglia: int = 1
     posto: int = 1
@@ -229,7 +230,7 @@ class Endurance:
     def _guai(self, v: Vettura, ore: float) -> None:
         # la meccanica: lo stesso conto di wec.corri_gara, spalmato sulle ore.
         # Una parte la ferma, l'altra la manda dentro a farsi aggiustare
-        rotture = max(0.02, (95.0 - v.forza) * 0.006) / 6.0 * 1.35
+        rotture = max(0.02, (95.0 - v.forza) * 0.006) / 6.0 * 1.35 * (1.0 - v.tenuta)
         if self.rng.random() < rotture * RISCHIO[v.ritmo] * ore:
             if self.rng.random() < 0.55:
                 v.stato, v.motivo = "ritirata", self.rng.choice(
@@ -339,7 +340,7 @@ COGNOMI = ("Moreau", "Kessler", "Tanaka", "Silva", "Novak", "Harding", "Lindholm
 
 def crea(gs, team, tappa: dict, rng=None) -> Endurance:
     """La gara di quella tappa, nella classe della nostra macchina."""
-    from ..core import wec
+    from ..core import omologa, wec
     rng = rng or gs.rng
     cl = wec.classe(team)
     nomi = list(COGNOMI)
@@ -358,7 +359,8 @@ def crea(gs, team, tappa: dict, rng=None) -> Endurance:
         if padrona is not None:
             eq = [Pilota(d.last, d.overall, d.consistency, d.stamina)
                   for d in wec.piloti(gs, padrona)]
-            v = Vettura(c["id"], c["nome"], wec.livello(padrona), riempi(eq, 70.0))
+            v = Vettura(c["id"], c["nome"], wec.livello(padrona), riempi(eq, 70.0),
+                        tenuta=omologa.tenuta(gs, padrona))
         else:
             v = Vettura(c["id"], c["nome"], float(c["forza"]), riempi([], 72.0))
         v.nostra = padrona is team

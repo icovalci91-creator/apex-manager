@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pygame
 
-from ...core import wec as WEC
+from ...core import omologa, wec as WEC
 from .. import theme as T
 from ..scenes.shell import Page
 from ..widgets import Button, Slider, card
@@ -42,6 +42,7 @@ class WecPage(Page):
     def __init__(self, shell):
         super().__init__(shell)
         self.classe = "lmgt3"
+        self.tipo, self.telaio = "lmh", omologa.TELAI[0]
 
     # ------------------------------------------------------------ costruzione
     def build(self) -> None:
@@ -63,6 +64,19 @@ class WecPage(Page):
                            (lambda k=cl: self.scegli(k)), "tab")
                 b.active = (self.classe == cl)
                 self.widgets.append(b)
+            if self.classe == "hypercar":
+                for i, (k, v) in enumerate(omologa.TIPI.items()):
+                    b = Button((self.left.x + 16 + i * (larg + 12), q["tipo"], larg, 28), v[0],
+                               (lambda k=k: self.scegli_tipo(k)), "tab")
+                    b.active = self.tipo == k
+                    self.widgets.append(b)
+                if self.tipo == "lmdh":
+                    lt = (self.left.w - 32 - 18) / 4
+                    for i, k in enumerate(omologa.TELAI):
+                        b = Button((self.left.x + 16 + i * (lt + 6), q["telaio"], lt, 28), k,
+                                   (lambda k=k: self.scegli_tipo("lmdh", k)), "tab")
+                        b.active = self.telaio == k
+                        self.widgets.append(b)
             b = Button((self.left.x + 16, q["iscrivi"], self.left.w - 32, 44),
                        f"ISCRIVI LA SQUADRA ({WEC.costo_ingresso(team, self.classe):.0f} M$)",
                        self.apri, "primary")
@@ -103,12 +117,27 @@ class WecPage(Page):
         y += len(T.wrap(nota, 12, larga)) * T.line_h(12) + 14
         q["classi"] = y
         y += 30 + 12
+        if self.classe == "hypercar":
+            q["tipo"] = y
+            y += 28 + 8
+            q["telaio"] = y
+            y += 28 + 12 if self.tipo == "lmdh" else 0
+            q["nota_tipo"] = y
+            y += len(T.wrap(self._nota_tipo(), 12, larga)) * T.line_h(12) + 12
         q["iscrivi"] = y
         y += 44 + 14
         q["perche"] = y
         _ok, perche = WEC.puo_aprire(self.gs, self.team, self.classe)
         q["fondo"] = y + len(T.wrap(perche, 13, larga)) * T.line_h(13) + 16
         return q
+
+    def _nota_tipo(self) -> str:
+        if self.tipo == "lmh":
+            return ("Una LMH e' tutta nostra, telaio e ibrido compresi: vale di piu', "
+                    "e si paga per intero.")
+        return (f"Una LMDh parte dal telaio di un fornitore e dall'ibrido uguale per tutti: "
+                f"la gestione costa il {(1 - omologa.SCONTO_LMDH) * 100:.0f}% in meno e si "
+                "rompe un po' meno, ma il tetto e' piu' basso.")
 
     def _alto_sinistra(self) -> int:
         if not WEC.ha(self.team):
@@ -132,9 +161,15 @@ class WecPage(Page):
         self.classe = cl
         self.shell.build()
 
+    def scegli_tipo(self, tipo: str, telaio: str = "") -> None:
+        self.tipo, self.telaio = tipo, telaio or self.telaio
+        self.shell.build()
+
     def apri(self) -> None:
         nome = f"{self.team.short} Endurance"
-        self.app.toast(WEC.apri(self.gs, self.team, nome, self.classe))
+        self.app.toast(WEC.apri(self.gs, self.team, nome, self.classe,
+                                *((self.tipo, self.telaio if self.tipo == "lmdh" else "")
+                                  if self.classe == "hypercar" else ())))
         self.shell.build()
 
     def set_ingegneri(self, v: float) -> None:
@@ -180,6 +215,9 @@ class WecPage(Page):
                bold=True)
         T.paragraph(surf, s.get("nota", ""), (c.x + 16, q["nota"]), 12, T.DIM,
                     maxw=c.w - 32)
+        if self.classe == "hypercar":
+            T.paragraph(surf, self._nota_tipo(), (c.x + 16, q["nota_tipo"]), 12, T.DIM,
+                        maxw=c.w - 32)
         T.paragraph(surf, perche, (c.x + 16, q["perche"]), 13, T.OK if ok else T.BAD,
                     maxw=c.w - 32)
 
@@ -237,7 +275,8 @@ class WecPage(Page):
         gare = int(WEC.corrente().get("gare", 8))
         for eti, val in (
                 ("Struttura, trasferte, equipaggi",
-                 float(s.get("gestione_meur", 0)) * WEC.cambio()),
+                 float(s.get("gestione_meur", 0)) * WEC.cambio()
+                 * omologa.sconto(gs, team)),
                 (f"Ingegneri ({WEC.ingegneri(team)})",
                  WEC.ingegneri(team) * float(s.get("costo_ingegnere_meur", 0.08))
                  * WEC.cambio()),

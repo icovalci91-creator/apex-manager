@@ -272,15 +272,15 @@ def _liscia(righe: list, passi: int) -> list:
     return out
 
 
-# ------------------------------------------------------------ la Gen3
-# La Formula E del 2026, la Gen3 Evo: piu' corta, piu' stretta e piu' bassa di
-# una Formula 1 - cinque metri, un metro e settanta, passo 2,97 - e fatta a
-# spigoli.
-PASSO_FE = 2.97
-CARREGGIATA_FE = 1.44
-RAGGIO_RUOTA_FE = 0.33
-RAGGIO_CERCHIO_FE = 0.215
-LUNGHEZZA_FE = 5.02
+# ------------------------------------------------------------ la GEN4
+# La Formula E dal 2026/27. Le misure sono quelle annunciate: lunga 5,54 metri,
+# larga 1,80, alta poco piu' di un metro, passo 3,08. Dalla Gen3 cambia faccia:
+# e' tornata una monoposto normale, con due ali vere e le pance lunghe.
+PASSO_FE = 3.08
+CARREGGIATA_FE = 1.50
+RAGGIO_RUOTA_FE = 0.335
+RAGGIO_CERCHIO_FE = 0.225
+LUNGHEZZA_FE = 5.54
 
 
 def ruote(tipo: str) -> tuple:
@@ -296,6 +296,6 @@ def mesh(dettaglio: bool = False) -> array:
 
 
 def mesh_fe(dettaglio: bool = False) -> array:
-    """La Gen3 di Formula E, come `mesh`."""
+    """La GEN4 di Formula E, come `mesh`."""
     from . import monoposto_viva
     return monoposto_viva.mesh("fe", 1 if dettaglio else 0)

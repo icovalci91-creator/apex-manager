@@ -106,10 +106,9 @@ e le ruote girano davvero: forte, le scritte diventano un anello. Ogni squadra h
 (`game/ui/livree.py`), ripresa dalla macchina vera - anche in Formula E, dove le undici
 squadre hanno i loro colori e i loro marchi (TAG Heuer sulla Porsche, TCS sulla Jaguar,
 Mahindra, Lola Yamaha ABT, Envision, Andretti...) e i pallini sulla mappa prendono il
-colore della livrea, e con la forma della Gen3 Evo: piu' corta, stretta e bassa (cinque
-metri, un metro e settanta, passo 2,97), il muso basso a punta di freccia con l'ala larga
-davanti alle ruote, niente presa d'aria sopra la testa, le pance a spigolo, le derive dietro
-le ruote posteriori unite dall'ala bassa, le ruote piccole con la spalla alta - con sopra le scritte degli sponsor che
+colore della livrea, e con la forma della GEN4: una monoposto piu' classica di quelle di prima (cinque metri e
+mezzo, passo 3,08), con le ali vere davanti e dietro e le ruote piccole con la spalla alta,
+modellata sulle misure pubblicate e non su una macchina misurata - con sopra le scritte degli sponsor che
 ha sotto contratto in quel momento: il title sul cofano e sull'ala posteriore, i partner
 sulle pance e sul muso, i secondari sull'ala anteriore. Se si firma con un marchio nuovo, dal
 weekend dopo la macchina lo porta. La ripresa si avvicina fino a otto metri.
@@ -1093,6 +1092,17 @@ neutralizzazioni, 1,4 ritiri, e tutti al traguardo con **il 2,4% di batteria**, 
 esattamente come finiscono le gare vere. Il Pit Boost lo fanno 21 macchine su 22, e
 l'Attack Mode si spende quasi tutto.
 
+**L'officina della Formula E** (Programmi, "Le tre officine"). Telaio, batteria, motore davanti
+e gomme sono uguali per tutti. Chi si costruisce il propulsore lo cambia a **gettoni**, nove in
+quattro anni come nel regolamento GEN4: uno per motore, inverter e cambio, due per meccanica,
+impianto elettrico e idraulica. Ogni gettone è una scommessa con un concetto - prudente,
+equilibrato, estremo - e se va storto non torna indietro. Il **software** non si omologa e si
+lavora tutto l'anno, ma chi scrive codice non è al banco: un cursore divide la gente fra le due
+cose. Il software invecchia d'inverno, i pezzi molto meno. Chi compra il propulsore ha solo il
+software. "Ci pensa il reparto" lascia fare a loro, e le squadre del computer giocano con le
+stesse regole. Le ali sono due, da carico per le Unleashed e scarica per gli E-Prix, uguali per
+tutti: per questo non si scelgono.
+
 ### Il mondiale endurance
 
 Il terzo campionato della casa, e il più caro. Stessa struttura della Formula E — un programma
@@ -1113,6 +1123,20 @@ ore**. I regolamenti stanno in `data/wec.json`.
 - **Una gara vale più del campionato.** Le Mans paga una volta e mezza in punti, e chi la
   vince firma contratti che ripagano la stagione — nel modello vale il 45% di sponsor in più
   per un anno, e tre punti e mezzo di reputazione.
+
+- **LMH o LMDh.** Chi iscrive una Hypercar sceglie se farla tutta in casa (**LMH**: tetto più
+  alto, si paga per intero) o partire dal telaio di uno dei quattro fornitori - Dallara,
+  Multimatic, Oreca, Ligier - con l'ibrido uguale per tutti (**LMDh**: gestione al 28% in meno,
+  un po' più robusta, tetto più basso).
+- **I jolly.** La macchina si omologa e poi ci si convive: cinque modifiche di prestazione fino
+  al 2027, due nel biennio 2028-29. Dal 2030 le regole vere non ci sono ancora, e i cinque jolly
+  ogni cinque anni sono una stima. Quelle per la **tenuta** non si contano: le prove di durata si
+  pagano, e tolgono fino al 40% del rischio di fermarsi.
+- **La GT è di un cliente.** Non si sviluppa: si fanno prove di assetto e di durata.
+
+Misurato su sette stagioni con la stessa squadra: chi spende i jolly con criterio arriva sei o
+sette punti di programma più su di chi non li usa; bruciarli tutti il primo anno porta su prima
+e lascia fermi fino alla finestra dopo.
 
 **Cosa torna in Formula 1.** È il motivo vero per farlo, e non è velocità: un gran premio dura
 un'ora e mezza, e in un'ora e mezza non scopri cosa si rompe. L'endurance insegna
@@ -2993,7 +3017,8 @@ game/ui/             app, theme, widgets, trackdraw, scenes/, pages/,
                      mappa3d (la mappa
                      3D delle scene di gara), regia (le telecamere della TV e
                      i replay), monoposto e livree (le macchine in 3D: la
-                     Formula 1 2026 e la Gen3 della Formula E),
+                     Formula 1 2026 e la GEN4 della Formula E),
+                     programmi3d (la GEN4 e la hypercar aperte, per l'officina),
                      sintesi e audio (il suono: i motori, i fondi, la musica),
                      grafica_gara (tabellone, cronaca e pannelli in stile TV),
                      dintorni (i dintorni da OSM),
