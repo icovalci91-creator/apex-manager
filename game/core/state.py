@@ -101,6 +101,8 @@ class GameState:
     test_inverno: dict = field(default_factory=dict)   # le prove collettive a meta' (sim.collettive)
     weekend: object = None         # il fine settimana aperto (sim.session.WeekendState)
     track_history: dict = field(default_factory=dict)   # albo d'oro per circuito
+    nomine: dict = field(default_factory=dict)       # track_id -> mescole portate, se cambiate
+    soste_viste: dict = field(default_factory=dict)  # track_id -> soste medie dell'ultima gara
 
     tracks: list = field(default_factory=list)
     candidates: list = field(default_factory=list)   # circuiti fuori calendario
@@ -541,6 +543,8 @@ class GameState:
             "weekend": self.weekend.to_dict() if self.weekend is not None else None,
             "test_inverno": self.test_inverno,
             "track_history": self.track_history,
+            "nomine": self.nomine,
+            "soste_viste": self.soste_viste,
             "race_distance": self.race_distance,
             "founding": getattr(self, "founding", None),
             "pu_program": getattr(self, "pu_program", {}),
@@ -875,6 +879,10 @@ class GameState:
         if int(data.get("persone", 1)) < 2:
             gs._persone_nuove()
         gs.test_inverno = dict(data.get("test_inverno") or {})
+        gs.nomine = {k: [int(x) for x in v] for k, v in (data.get("nomine") or {}).items()}
+        gs.soste_viste = dict(data.get("soste_viste") or {})
+        for t in list(gs.tracks) + list(gs.candidates):
+            t.nomina = gs.nomine.get(t.id)
         if data.get("weekend"):
             from ..sim.session import WeekendState
             gs.weekend = WeekendState.from_dict(data["weekend"], gs)

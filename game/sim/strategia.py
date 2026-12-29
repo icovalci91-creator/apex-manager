@@ -79,7 +79,8 @@ TRAFFICO_S = (4.0, 14.0)       # quello che c'e' dappertutto, e quello delle pis
 PARTENZA_S = {"soft": -1.5, "medium": 0.0, "hard": 1.5}
 
 
-def costo_giri(track, e, laps: int, temp: float, quota: float, deg: float) -> dict:
+def costo_giri(track, e, laps: int, temp: float, quota: float, deg: float,
+               limite: int = 0) -> dict:
     """Per ogni mescola quanto costa il primo giro di un treno, il secondo, e cosi'
     via fino in fondo alla gara, in secondi contro una media appena montata."""
     grip = float(getattr(track, "grip_rel", 1.0))
@@ -97,15 +98,20 @@ def costo_giri(track, e, laps: int, temp: float, quota: float, deg: float) -> di
             dentro += (superficie - dentro) * GO.CARCASSA
             giri.append(grip * (tyres.distacco_gara(track, m) + persa * W.GOMMA_S
                                 + GO.CALORE_S * deg * max(0.0, dentro - soglia)))
+        if limite:
+            # oltre il limite del fornitore non si gira: un treno usato ci arriva prima
+            nuovo = e.stock is None or e.stock.get(m, 0) > 0
+            fine = limite - (0 if nuovo else tyres.GIRI_QUALI)
+            giri = [c if k < fine else c + 1000.0 for k, c in enumerate(giri)]
         out[m] = giri
     return out
 
 
 def stime(track, e, laps: int, temp: float, quota: float, deg: float, box: float,
-          minime: int, obbligo: int, casa: dict | None) -> list:
+          minime: int, obbligo: int, casa: dict | None, limite: int = 0) -> list:
     """Tutti i piani possibili coi treni che ci sono, dal piu' rapido:
     (secondi, partenza, soste)."""
-    costo = costo_giri(track, e, laps, temp, quota, deg)
+    costo = costo_giri(track, e, laps, temp, quota, deg, limite)
     passa = float(track.traits.get("overtaking", 0.5))
     sosta = box + 0.5 * (TRAFFICO_S[0] + TRAFFICO_S[1] * (1.0 - passa))
     out = []
@@ -148,7 +154,8 @@ def candidati(sim, e) -> list:
     per_soste: dict = {}
     for t, partenza, soste in stime(sim.track, e, sim.laps, sim.weather.track_temp,
                                     sim.laps / max(1.0, float(sim.track.laps)), sim.tyre_deg,
-                                    sim.perdita_box, minime, sim.mescole_obbligo, casa):
+                                    sim.perdita_box, minime, sim.mescole_obbligo, casa,
+                                    sim.limite_giri):
         per_soste.setdefault(len(soste), []).append((-t, Piano(partenza, soste)))
     file = [[p for _v, p in sorted(v, key=lambda x: -x[0])] for _n, v in sorted(per_soste.items())]
     # uno per numero di soste a turno, cosi' il confronto resta un confronto
@@ -171,6 +178,9 @@ def _da_sola(sim, e, piano: Piano):
     s = copy.deepcopy(vuota, {id(x): x for x in fisse})
     io = s.entrants[0]
     s.rng = random.Random(11)
+    # il muretto corre quello che crede, non quello che succedera'
+    if io.stima_vita is not None:
+        s.vita_vera = dict(io.stima_vita)
     # la pista resta com'e' adesso: quello che fara' il cielo non lo sa nessuno
     s.meteo_prog, s.meteo_target = [], s.weather.wet
     # niente rotture, errori e commissari: si confrontano i piani, non la fortuna
@@ -225,11 +235,13 @@ class Confronto:
         rng = random.Random(sim.gs.round * 101 + self.e.grid)
         passa = sim.track.traits.get("overtaking", 0.5)
         regge = {m: _regge(sim, self.e, m) for m in ("soft", "medium", "hard")}
+        dubbio = self.e.dubbio_vita or {}
         for _ in range(PROVE):
             # di safety car ce n'e' poco meno di una a gara (soglie del collaudo)
             neutre = [(rng.uniform(1, sim.laps), rng.random() < 0.45)
                       for _k in range(2) if rng.random() < 0.42]
-            gomme = rng.gauss(0.0, 0.10)          # durano meno, o di piu'
+            # durano meno, o di piu': quanto, lo hanno detto i lunghi del venerdi'
+            gomme = {m: rng.gauss(0.0, dubbio.get(m, 0.10)) for m in regge}
             traffico = [rng.uniform(0.0, 1.0) for _k in range(5)]
             for p in self.piani:
                 t = p.tempo
@@ -245,7 +257,7 @@ class Confronto:
                 tagli = [0] + [g for g, _m in p.soste] + [sim.laps]
                 for a, b, m in zip(tagli, tagli[1:], p.mescole):
                     tirata = (b - a) / max(1.0, regge[m])
-                    t += max(-0.3, gomme) * (b - a) * tirata * 0.9
+                    t += max(-0.3, gomme[m]) * (b - a) * tirata * 0.9
                 # e uscendo dai box ci si ritrova dietro a qualcuno
                 for k, _s in enumerate(p.soste):
                     t += traffico[k % 5] * (TRAFFICO_S[0] + TRAFFICO_S[1] * (1.0 - passa))

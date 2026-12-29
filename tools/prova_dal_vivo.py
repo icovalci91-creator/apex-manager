@@ -139,7 +139,8 @@ def mescole(dt: float) -> list:
             e.plan, e.piano_bloccato = [], True
     _corri(sim, dt)
     guai = [f"{e.name}: una mescola sola e nessuna penalita'" for e in sim.entrants
-            if e.is_player and e.status == "finished" and e.stops == 0
+            # con la bandiera rossa la seconda mescola si monta senza fermarsi ai box
+            if e.is_player and e.status == "finished" and len(e.used_compounds) < 2
             and e.penalty_total < 30.0]
     altri = [e.name for e in sim.entrants if e.status == "finished" and not e.is_player
              and sim.mescole_mancanti(e)]

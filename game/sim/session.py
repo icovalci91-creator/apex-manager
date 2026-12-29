@@ -38,6 +38,10 @@ class WeekendState:
     tyre_choice: dict = field(default_factory=dict)  # team_id -> set scelti per mescola
     tyre_stock: dict = field(default_factory=dict)   # driver_id -> set ancora a disposizione
     tyre_used: dict = field(default_factory=dict)    # driver_id -> [[mescola, consumo], ...]
+    vita_vera: dict = field(default_factory=dict)    # quanto durano davvero, contro il previsto
+    lunghi: dict = field(default_factory=dict)       # team_id -> quello che ha misurato
+    lungo_scelto: dict = field(default_factory=dict) # driver_id -> mescola del prossimo lungo
+    limite_giri: int = 0                             # massimo per treno, zero se non c'e'
     tyres_published: bool = False                    # le scelte sono state rese pubbliche
     practice_times: dict = field(default_factory=dict)  # il meglio di ognuno nelle libere
     # quanta gomma e' stata stesa sull'asfalto: cresce turno dopo turno e la
@@ -318,6 +322,10 @@ def run_practice(gs, ws: WeekendState, delegate_player: bool = True, turno=None)
             gs.push(f"{team.name}: {riga}", "tecnico")
 
     from ..core import tyres
+    from . import lunghi
+    # prima si leggono i lunghi e poi si buttano i treni: la mescola della
+    # sessione si sceglie su quello che si sapeva entrando
+    righe_gomme = lunghi.chiudi_sessione(gs, ws, turno)
     tyres.spend_practice(gs, ws)
     ws.practice_done += 1
     # la pista si gomma e il weekend insegna: sono le due cose che rendono la
@@ -359,6 +367,7 @@ def run_practice(gs, ws: WeekendState, delegate_player: bool = True, turno=None)
         notes.append(f"{who}: asfalto {abs(scarto):.0f} gradi {dove} del solito, {cosa}.")
     if ws.weather.wind >= 22:
         notes.append(f"{who}: con questo vento la macchina cambia a ogni passaggio.")
+    notes = righe_gomme + notes
     ws.practice_notes = notes
     return notes
 
@@ -559,7 +568,7 @@ DUBBIO_S = 1.4
 DUBBIO_MANO_S = 7.0
 
 
-def plan_strategy(gs, e: Entrant, track, laps: int, weather: Weather) -> list:
+def plan_strategy(gs, e: Entrant, track, laps: int, weather: Weather, limite: int = 0) -> list:
     """Piano soste scelto dal muretto: dipende da pista, gomme e da cosa c'e' ancora.
 
     Il piano non si disegna sulla lavagna: si disegna su quello che e' rimasto
@@ -587,9 +596,9 @@ def plan_strategy(gs, e: Entrant, track, laps: int, weather: Weather) -> list:
     deg = float(reg.get("tyres", {}).get("deg_multiplier", 1.0))
     box = track.perdita_box(float(reg.get("pit_lane_kmh", 80.0)))
     piani = (ST.stime(track, e, laps, weather.track_temp, quota, deg, box, minime, obbligo,
-                      tyres.in_casa(e))
+                      tyres.in_casa(e), limite)
              or ST.stime(track, e, laps, weather.track_temp, quota, deg, box, minime, obbligo,
-                         None))
+                         None, limite))
     noise = (100.0 - e.strategy_skill) / 100.0
     plan, start = [], "medium"
     if piani:
@@ -635,6 +644,10 @@ def make_race(gs, ws: WeekendState, kind: str = "gp") -> RaceSim:
     by_id = {e.driver_id: e for e in ents}
     grid = (ws.sprint_grid if kind == "sprint" else ws.grid) or list(by_id.keys())
 
+    from . import lunghi
+    lunghi.prepara(ws, ents)
+    # una gara accorciata accorcia anche il limite, come fa con la vita delle gomme
+    limite = int(math.ceil(getattr(ws, "limite_giri", 0) * float(getattr(gs, "race_distance", 1.0))))
     ordered = []
     for i, did in enumerate(grid):
         e = by_id.get(did)
@@ -651,7 +664,7 @@ def make_race(gs, ws: WeekendState, kind: str = "gp") -> RaceSim:
             # non deve ritrovarsi con un treno in meno
             e.stock = dict(e.stock)
         e.usati = [list(x) for x in (getattr(ws, "tyre_used", None) or {}).get(did, [])]
-        e.plan = plan_strategy(gs, e, track, laps, weather) if kind == "gp" else []
+        e.plan = plan_strategy(gs, e, track, laps, weather, limite) if kind == "gp" else []
         # benzina per i giri che si corrono davvero. Quanta ne serve lo dice il
         # circuito - un giro di Spa costa piu' del doppio di uno di Monte Carlo
         # - e quanto se ne puo' caricare lo dice il regolamento: su certe piste
@@ -671,7 +684,8 @@ def make_race(gs, ws: WeekendState, kind: str = "gp") -> RaceSim:
         e.tyre_life = 25.0
         ordered.append(e)
 
-    sim = RaceSim(gs, track, ordered, weather, laps, kind=kind, rng=gs.rng, cond=cond)
+    sim = RaceSim(gs, track, ordered, weather, laps, kind=kind, rng=gs.rng, cond=cond,
+                  vita_vera=getattr(ws, "vita_vera", None), limite_giri=limite)
     # il serbatoio e' quello che e', e su certe piste non ci sta tutta la gara
     # tirata: chi attacca dall'inizio alla fine resta a piedi prima della
     # bandiera, e su otto circuiti su ventiquattro non serve nemmeno attaccare

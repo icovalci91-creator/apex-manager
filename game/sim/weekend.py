@@ -19,6 +19,7 @@ from . import analisi as AN
 from . import freni as FR
 from . import benzina as BZ
 from . import gomme as GO
+from . import lunghi
 from . import manovre as MV
 from . import muretto as MU
 
@@ -225,7 +226,8 @@ def stint_atteso(track, e, track_temp: float, distance: float = 1.0,
     car, la pioggia, quanto forte si e' deciso di andare.
     """
     tasso = consumo_giro(track, e, track_temp, deg) * max(GO.assali(track, e.asse_gomme))
-    return vita_treno(track, e, track_temp, comp, distance) / max(0.05, tasso)
+    crede = (e.stima_vita or {}).get(comp, 1.0)
+    return vita_treno(track, e, track_temp, comp, distance) * crede / max(0.05, tasso)
 
 
 DRY_TANK_PENALTY = 8.0    # secondi al giro quando il serbatoio e' vuoto
@@ -509,7 +511,10 @@ class Entrant:
     treno: float = 0.0
     cura_gomme: float = 1.0       # quanto questa macchina le consuma, contro la media
     asse_gomme: float = 0.0       # +1 carica l'anteriore, -1 il posteriore
-    usati: list = None            # i treni usati nel camion: [mescola, consumo]
+    usati: list = None            # i treni usati nel camion: [mescola, consumo, giri]
+    giri_treno: int = 0           # i giri che il treno aveva gia' quando lo si e' montato
+    stima_vita: dict = None       # quanto il muretto crede che durino, contro il previsto
+    dubbio_vita: dict = None      # e di quanto pensa di potersi sbagliare
     fuel: float = 100.0
     consumo: float = 1.0          # quanta benzina beve questo motore, in quote
     total_time: float = 0.0
@@ -657,8 +662,11 @@ class Entrant:
 # ------------------------------------------------------------------ simulazione
 class RaceSim:
     def __init__(self, gs, track, entrants: list, weather: Weather, laps: int,
-                 kind: str = "gp", rng: random.Random | None = None, cond=None):
+                 kind: str = "gp", rng: random.Random | None = None, cond=None,
+                 vita_vera: dict | None = None, limite_giri: int = 0):
         self.gs = gs
+        self.vita_vera = dict(vita_vera or {})   # come si comportano le gomme oggi
+        self.limite_giri = int(limite_giri)      # massimo per treno, zero se non c'e'
         self.track = track
         self.entrants = entrants
         self.weather = weather
@@ -1849,6 +1857,14 @@ class RaceSim:
         # scavalca chi non si riesce a passare in pista
         if target is None and not bagnato and not e.piano_bloccato:
             target = self._sosta_reattiva(e)
+        # il massimo di giri del fornitore non e' un consiglio
+        if (target is None and self.limite_giri and e.tyre in tyres.MESCOLE
+                and e.giri_treno + e.giri_gomma >= self.limite_giri - 0.5
+                and e.lap < self.laps):
+            target = e.plan.pop(0)[1] if e.plan else self._pick_compound(e)
+            stessa_vale = True
+            self.radio_say(e, f"Il treno e' a {self.limite_giri} giri, il massimo consentito: "
+                              "devi rientrare.", "muretto")
         # sosta d'emergenza se la gomma e' andata
         if target is None and e.tyre_age > e.tyre_life * 1.35 and e.lap < self.laps - 2:
             target = self._pick_compound(e)
@@ -1873,6 +1889,7 @@ class RaceSim:
 
     def _fai_sosta(self, e: Entrant, target: str) -> None:
         """La sosta vera e propria: il tempo fermi, la gomma nuova, la benzina."""
+        lunghi.in_gara(self, e)
         # chi si aveva intorno entrando ai box: e' con questo che il muretto
         # degli altri capisce se quella sosta era una mossa su di loro
         vicino_a = self._chi_davanti(e)
@@ -1993,7 +2010,8 @@ class RaceSim:
         return voluta[0]           # non resta niente: si monta l'usato
 
     def _tyre_life(self, e: Entrant, comp: str) -> float:
-        return vita_treno(self.track, e, self.cond.track_temp, comp, self.distance)
+        return (vita_treno(self.track, e, self.cond.track_temp, comp, self.distance)
+                * self.vita_vera.get(comp, 1.0))
 
     # --------------------------------------------------------------- duelli
     def _scambio_manuale(self, davanti: Entrant, dietro: Entrant) -> bool:

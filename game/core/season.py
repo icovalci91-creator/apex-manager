@@ -18,6 +18,12 @@ def apply_result(gs, ws, sim, kind: str = "gp") -> RaceResult:
     """Registra il risultato, assegna punti, applica usura, danni e finanze."""
     track = ws.track
     order = sim.result_order()
+    from ..sim import lunghi
+    lunghi.dopo_la_gara(ws, sim)
+    soste = [e.stops for e in order if e.status == "finished"]
+    if kind == "gp" and soste and all(e.used_compounds <= {"soft", "medium", "hard"} for e in order):
+        # il fornitore se lo segna: con questo decide cosa portare l'anno dopo
+        gs.soste_viste[track.id] = round(sum(soste) / len(soste), 2)
     fastest = min((e for e in sim.entrants if e.best_lap < 900), key=lambda e: e.best_lap, default=None)
     # la sprint ha la sua pole, quella della Sprint Qualifying del venerdi'
     pole = getattr(ws, "sprint_pole", "") if kind == "sprint" else ws.pole
@@ -536,6 +542,11 @@ def end_season(gs) -> dict:
     # quello che era stato votato per quest'anno entra in vigore adesso, non
     # il giorno in cui e' stato approvato
     report["rules"] += rules.apply_pending(gs)
+    from . import tyres
+    righe = tyres.nomine_nuove(gs, tyres.piu_morbida(gs))
+    if righe:
+        gs.push("Il fornitore cambia le mescole su " + str(len(righe)) + " piste: "
+                + "; ".join(righe[:6]) + ".", "regole")
     for t in gs.teams.values():          # anno nuovo: si riparte da gennaio
         t.set_clock(gs.season, 1, 0)
     gs.round = 0

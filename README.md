@@ -1198,6 +1198,21 @@ e **dieci si dividono come si vuole**. La scelta si consegna prima di arrivare i
 da quel momento e' pubblica: finche' non consegni la tua non sai cosa hanno in mano gli
 altri, e appena consegni le vedi tutte.
 
+**I lunghi del venerdì misurano quanto dura la gomma.** Ogni fine settimana le mescole durano
+un po' più o un po' meno del previsto, fino a un quinto, e nessuno lo sa prima di girare. Nella
+pagina delle prove si sceglie su che mescola fa il lungo ognuna delle due macchine (o si lascia
+decidere al muretto, che le divide), e dopo ogni sessione si legge quanti giri ci si aspetta da
+ogni gomma e di quanto ci si può sbagliare. Un lungo sulla media dice qualcosa anche della dura,
+perché l'asfalto è lo stesso. Su quella stima il muretto scrive il piano della domenica, e il
+confronto delle strategie la usa per dire quanto rischia ogni piano. Anche la sprint è un lungo,
+il più onesto di tutti, e in gara il primo treno tolto toglie quasi ogni dubbio sul resto.
+
+**Il fornitore.** A Losail impone un massimo di **27 giri per treno**, come nel 2026 vero:
+contano anche quelli delle prove, e in gara fanno due soste per tutti. Altrove lo impone solo se
+il venerdì le gomme tornano rovinate. E a fine stagione guarda com'è andata: dove si sono fermati
+tutti una volta sola può portare gomme più morbide o saltare un gradino, dove le soste sono state
+troppe torna sul duro.
+
 Quanto sposta questa scelta va detto com'è: rimisurata su ventiquattro gare ad Albert Park,
 con la stessa macchina e gli stessi piloti, fra otto morbide e tre morbide cambiano tre decimi
 di posizione. Il venerdì consuma gli stessi set qualunque cosa si porti, e il sabato bastano

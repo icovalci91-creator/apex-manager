@@ -65,8 +65,62 @@ def nomination(track) -> dict:
     Silverstone durerebbero mezzo giro.
     """
     wear = float(track.traits.get("tyre_wear", 0.6))
+    portate = getattr(track, "nomina", None)
+    if portate:
+        return dict(zip(("hard", "medium", "soft"), portate))
     dura = NOMINE.get(track.id) or max(1, min(3, int(round(1 + 3.4 * (1.0 - wear)))))
     return {"hard": dura, "medium": dura + 1, "soft": dura + 2}
+
+
+# Dove il fornitore non si fida a lasciare la gomma quanto si vuole: un massimo di
+# giri per treno, contando anche quelli delle prove e della qualifica. A Losail nel
+# 2026 erano ventisette, e con cinquantasette giri di gara fanno due soste per tutti.
+LIMITE = {"lusail": 27}
+
+
+def limite(track) -> int:
+    return LIMITE.get(track.id, 0)
+
+
+def piu_morbida(gs) -> int:
+    """La mescola piu' morbida che il regolamento ammette quest'anno."""
+    gamma = (gs.regulations.get("tyres") or {}).get("compounds") or ["C1", "C5"]
+    try:
+        return max(5, min(len(GAMMA), int(str(gamma[-1]).lstrip("C"))))
+    except ValueError:
+        return 5
+
+
+# Le nomine dell'anno dopo. Il fornitore guarda come sono andate le gare: vuole
+# strategie diverse, quindi dove si e' fermato tutto lo schieramento una volta sola
+# prova qualcosa di piu' morbido, o salta un gradino perche' la dura costi cara; dove
+# le soste sono state troppe torna indietro. Cambia una pista su tre, non tutte.
+def nomine_nuove(gs, piu_morbida: int = 5) -> list:
+    """Decide le mescole della stagione che comincia. Ritorna le righe da dire."""
+    import random
+    righe = []
+    for t in list(gs.tracks) + list(gs.candidates):
+        storia = (gs.soste_viste or {}).get(t.id)
+        if not storia:
+            continue
+        rng = random.Random(f"nomine-{gs.season}-{t.id}-{storia}")
+        h, m, s = (nomination(t)[k] for k in ("hard", "medium", "soft"))
+        nuova = (h, m, s)
+        if storia >= 2.1 and rng.random() < 0.6:
+            nuova = (h - 1, m - 1, s - 1) if s - h == 2 else (h, h + 1, h + 2)
+        elif storia <= 1.2 and rng.random() < 0.35:
+            if s - h > 2:                       # il salto non e' bastato: si torna in fila
+                nuova = (s - 2, s - 1, s)
+            elif h > 1 and rng.random() < 0.5:
+                nuova = (h - 1, m, s)
+            else:
+                nuova = (h + 1, m + 1, s + 1)
+        if nuova == (h, m, s) or min(nuova) < 1 or max(nuova) > piu_morbida:
+            continue
+        t.nomina = list(nuova)
+        gs.nomine[t.id] = list(nuova)
+        righe.append(f"{t.gp}: {nomination_label(t)}")
+    return righe
 
 
 def specifica(track, mescola: str) -> dict:
@@ -177,6 +231,8 @@ def allocate(gs, ws, player_choice: dict | None = None) -> None:
             ws.tyre_stock[did] = dict(stock)
     ws.tyre_used = {}
     ws.tyres_published = True
+    from ..sim import lunghi
+    lunghi.sorteggia(gs, ws)
 
 
 # ------------------------------------------------------------------ consumo
@@ -196,13 +252,14 @@ def use(ws, driver_id: str, mescola: str, quanti: int = 1) -> bool:
 # Quanta vita se ne va in un turno di qualifica: l'uscita, un paio di giri
 # tirati e il rientro. Sono le gomme con cui poi mezza griglia parte la domenica.
 CONSUMO_QUALI = 0.14
+GIRI_QUALI = 3
 
 
-def metti_da_parte(ws, driver_id: str, mescola: str, consumo: float) -> None:
+def metti_da_parte(ws, driver_id: str, mescola: str, consumo: float, giri: int = 0) -> None:
     """Un treno usato non si butta: torna nel camion coi giri che ha fatto."""
     if getattr(ws, "tyre_used", None) is None:
         ws.tyre_used = {}
-    ws.tyre_used.setdefault(driver_id, []).append([mescola, round(consumo, 3)])
+    ws.tyre_used.setdefault(driver_id, []).append([mescola, round(consumo, 3), giri])
 
 
 # Oltre questo consumo un treno usato non e' una scelta, e' un ripiego.
@@ -215,7 +272,7 @@ def in_casa(e) -> dict | None:
     if e.stock is None:
         return None
     casa = {m: int(e.stock.get(m, 0)) for m in MESCOLE}
-    for m, c in e.usati or ():
+    for m, c, *_giri in e.usati or ():
         if c <= USATO_BUONO and m in casa:
             casa[m] += 1
     return casa
@@ -228,15 +285,17 @@ def prendi_treno(e, mescola: str) -> float:
     niente si rimonta quello che si era tolto, ed e' quasi finito: prima tornava
     nuovo da solo.
     """
+    e.giri_treno = 0
     if mescola not in MESCOLE or e.stock is None:
         return 0.0
     if e.stock.get(mescola, 0) > 0:
         e.stock[mescola] -= 1
         return 0.0
-    usati = sorted((c, i) for i, (m, c) in enumerate(e.usati or ()) if m == mescola)
+    usati = sorted((c, i) for i, (m, c) in enumerate(u[:2] for u in e.usati or ()) if m == mescola)
     if usati:
         c, i = usati[0]
-        e.usati.pop(i)
+        treno = e.usati.pop(i)
+        e.giri_treno = int(treno[2]) if len(treno) > 2 else 0
         return float(c)
     return 0.60
 
@@ -248,7 +307,7 @@ def rendi_treno(e) -> None:
     if e.treno <= 0.0:
         e.stock[e.tyre] = e.stock.get(e.tyre, 0) + 1
     elif e.usati is not None:
-        e.usati.append([e.tyre, e.treno])
+        e.usati.append([e.tyre, e.treno, e.giri_treno])
 
 
 def best_available(ws, driver_id: str, preferite: tuple) -> str:
@@ -305,10 +364,13 @@ def spend_practice(gs, ws) -> None:
     mescole che il regolamento tiene per la domenica non si toccano finche'
     c'e' altro.
     """
+    from ..sim import lunghi
     tenute = reserves(ws.track)
     for did in list(getattr(ws, "tyre_stock", {})):
         st = ws.tyre_stock[did]
-        for prefer in PROGRAMMA_SET[:SET_PER_SESSIONE]:
+        lungo = lunghi.scelta(gs, ws, did)
+        for prefer in ((lungo,) + tuple(m for m in PROGRAMMA_SET[0] if m != lungo),
+                       PROGRAMMA_SET[1])[:SET_PER_SESSIONE]:
             # quello che si puo' bruciare e' solo cio' che avanza dopo aver
             # messo da parte le morbide del sabato e le due mescole che il
             # regolamento vuole intatte per la gara
@@ -350,7 +412,7 @@ def quali_run(gs, ws, driver_id: str, imposta: str | None = None) -> str:
         prefer = ("soft", "medium", "hard")
     m = best_available(ws, driver_id, prefer)
     if use(ws, driver_id, m):
-        metti_da_parte(ws, driver_id, m, CONSUMO_QUALI)
+        metti_da_parte(ws, driver_id, m, CONSUMO_QUALI, GIRI_QUALI)
     return m
 
 
