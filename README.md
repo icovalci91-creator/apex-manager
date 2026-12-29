@@ -683,6 +683,9 @@ Tornando su una voce si ritrova l'ultima scheda aperta.
 | Quartier Generale | Cruscotto: cassa, budget cap, piloti, reparti, notizie |
 | Vettura e assetto | La monoposto vista dall'alto: si clicca un pezzo e si vede com'e' messo, cosa c'e' di nuovo in fabbrica e su quale macchina montarlo. Sotto, power unit e cambio da sostituire prima che cedano e un assetto per pilota con il riferimento corretto per il suo stile |
 | Officina | La monoposto in 3D, montata o aperta, da girare col mouse: si sceglie un pezzo e si seguono i pacchetti in cantiere tappa per tappa. Al **banco** si disegna il pezzo nuovo e si vede come cambia; il **simulatore** rifà il giro su tutto il calendario prima di spendere. Vedi [L'officina](#lofficina) |
+| Tavolo tecnico | La questione aperta fra due reparti, chi la pensa come e perche', cosa dicono i dati, e quanto si capiscono le persone. Vedi [La squadra](#la-squadra-chi-decide-chi-litiga-chi-risponde) |
+| Rivali | Quanto conosciamo le altre macchine, come sono disegnate e gli spunti da portare in officina |
+| Riunioni | La riunione tecnica in cinque punti, l'accordo fra proprietario e team principal, e chi siede al muretto |
 | Sviluppo | La scala delle ore di galleria con la nostra posizione e quanti run e calcoli CFD ci restano, i vincoli che tengono fermo il reparto (banchi occupati, persone libere, tetto di spesa, giornate di test, pezzi di fornitura unica, sviluppo power unit congelato) e la conoscenza della vettura. Sotto, due viste a tutta pagina: **Lavoro di reparto** (gli affinamenti per area, le specifiche in verifica da tenere o rimontare, il registro di quello che e' arrivato in pista) e **Regole che arrivano** (il tavolo tecnico, il prossimo regolamento e quanto siamo pronti). I pacchetti nuovi si aprono in Officina |
 | Power unit | Confronto fra i motoristi, specifica in lavorazione al banco e quando omologarla con i cinque assi su cui si sviluppa (potenza, recupero, software, affidabilità, efficienza) e quanto banco puntare su ognuno, programma per costruirsi la propria unità, e il programma sull'architettura del ciclo che verrà |
 | Ingegneri | Riunione con i tuoi uomini: dove sei rispetto alla griglia, su cosa lavorare, e la linea per la vettura dell'anno prossimo |
@@ -1984,6 +1987,50 @@ regolamento nuovo ne cancella buona parte.
 calendario, con lo stesso modello che decide le gare. Dice i secondi pista per pista, il
 carico, la resistenza, il peso e la punta, sempre con un margine: e' una stima, e con pochi
 dati sbaglia di piu'.
+
+### La squadra: chi decide, chi litiga, chi risponde
+
+**Il tuo ruolo.** Una carriera si gioca in tre modi, e si sceglie insieme alla squadra:
+
+| Ruolo | Decidi | Non decidi |
+|---|---|---|
+| Proprietario | soldi, sponsor, strutture, persone, obiettivo della stagione | la macchina, il muretto, il tavolo tecnico |
+| Team principal | macchina, sviluppo, gare, tavolo tecnico | soldi e strutture: si chiedono al proprietario |
+| Tutti e due | tutto | niente, ma rispondi di tutto |
+
+Le pagine che non sono tue restano aperte da guardare. Il proprietario assiste alle riunioni,
+viene a sapere le decisioni col loro perche', puo' chiedere spiegazioni, mettere soldi o imporsi:
+imporsi pero' toglie autorita' al team principal, e la fabbrica lavora peggio. Il team principal
+ha un obiettivo e la fiducia di un proprietario: se finisce viene esonerato, e riparte da chi lo vuole.
+
+**Cambiare chi guida** (Riunioni, vista *Alla guida*). Il proprietario puo' prendersi il posto del
+team principal quando vuole, tenendo quello di prima come vice o pagandogli la buonuscita. Da li'
+in poi il risultato pesa su di lui: a fine anno la reputazione della squadra sale o scende con
+l'obiettivo. Il voto di chi si improvvisa parte basso e cresce gara dopo gara. Per tornare solo
+proprietario serve qualcuno all'altezza: si vede una forbice, si fanno fino a tre colloqui fra una
+gara e l'altra, e parlando escono il voto vero, il carattere e quello che vuole (mani libere, un
+obiettivo onesto, un ingaggio piu' alto). Puo' anche dire di no. Ogni cambio costa qualche gara
+di assestamento, anche alle squadre del computer.
+
+**Il tavolo tecnico.** Ogni due o tre gare due reparti vogliono due macchine diverse: chi fa il
+motore chiede radiatori grandi, chi fa l'aria fiancate strette. Si da' ragione a uno, si mettono a
+lavorare insieme, o si lascia scegliere al direttore tecnico. Chi avesse ragione lo dice la pista
+tre gare dopo. Chi si sente dare torto troppe volte smette di collaborare, e quanto si capiscono le
+persone sposta la velocita' dello sviluppo. Per chi si fa motore e telaio in casa conta anche di
+piu': l'integrazione fra i due e' un vantaggio solo se i reparti si parlano.
+
+**La riunione tecnica.** Dopo ogni gara, cinque punti: situazione, sviluppi, problemi, soluzioni,
+futuro. A ognuno parla chi ne risponde, con i numeri della squadra. Le soluzioni si approvano al
+tavolo, al massimo due per volta.
+
+**Gli occhi sui rivali.** Nei weekend i tecnici guardano le altre macchine. Si sceglie chi seguire;
+quando la si conosce abbastanza si vede come l'hanno disegnata e ne esce uno spunto da portare in
+officina. Rende se la nostra macchina lavora in modo simile, poco se va dalla parte opposta.
+
+**Le persone.** Lo staff parte da nomi veri del paddock a inizio 2026: team principal, direttori
+tecnici, progettisti, aerodinamici, motoristi, strateghi, ingegneri di pista, piu' una cinquantina
+di liberi. Fra i piloti ci sono i ragazzi di Formula 2 e Formula 3. Valori, ingaggi ed eta' sono
+stime di gioco. Le carriere gia' cominciate ricevono i nomi nuovi fra i liberi.
 
 ### Prima del via: le strategie a confronto
 

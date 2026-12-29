@@ -6,7 +6,7 @@ import time
 import pygame
 
 from ... import config as C
-from ...core import season as SEASON
+from ...core import ruoli, season as SEASON
 from ...core import tyres as TY
 from ...sim import session as S
 from ...sim import hotlap as HOT
@@ -81,6 +81,12 @@ class WeekendScene(Mappa3D, Scene):
         # la scena resta viva anche se si esce a cambiare l'assetto: il weekend
         # non si ricomincia da capo solo per essere passati dalla pagina Vettura
         app.weekend = self
+        # il proprietario la gara la guarda: gomme, assetto e muretto sono di
+        # chi e' pagato per farlo
+        self.spettatore = not ruoli.decide(gs, "gara")
+        if self.spettatore and self.stage == "gomme":
+            TY.allocate(gs, self.ws, self.tyre_pick)
+            self.stage = "prove"
         # la preparazione delle squadre del computer e' gia' stata fatta quando
         # il calendario e' avanzato: qui si corre e basta
         self.build()
@@ -114,8 +120,9 @@ class WeekendScene(Mappa3D, Scene):
                                        self.do_practice, "normal"))
             avanti = "Vai alla Sprint Qualifying" if self.sprint_pending else "Vai alla qualifica"
             self.widgets.append(Button((x, y, bw, bh), avanti, self.to_quali, "primary"))
-            self.widgets.append(Button((x - bw - 16, y, bw, bh), "Assetto e vettura",
-                                       self.open_setup, "ghost"))
+            if not self.spettatore:
+                self.widgets.append(Button((x - bw - 16, y, bw, bh), "Assetto e vettura",
+                                           self.open_setup, "ghost"))
             self._build_distance(x - bw - 16, y - 56, bw)
         elif self.stage == "sq":
             self.widgets.append(Button((x, y, bw, bh), "Disputa la Sprint Qualifying",
@@ -125,8 +132,9 @@ class WeekendScene(Mappa3D, Scene):
             # occasione per correggere quello che la sprint ha fatto vedere
             self.widgets.append(Button((x, y, bw, bh), "Vai alla qualifica",
                                        self.to_quali, "primary"))
-            self.widgets.append(Button((x - bw - 16, y, bw, bh), "Assetto e vettura",
-                                       self.open_setup, "ghost"))
+            if not self.spettatore:
+                self.widgets.append(Button((x - bw - 16, y, bw, bh), "Assetto e vettura",
+                                           self.open_setup, "ghost"))
             self._bottone_analisi((x - 2 * (bw + 16), y, bw, bh), "Analisi della sprint")
         elif self.stage == "qualifica":
             self.widgets.append(Button((x, y, bw, bh), "Disputa la qualifica",
@@ -134,7 +142,7 @@ class WeekendScene(Mappa3D, Scene):
         elif self.stage in ("sprint", "gara"):
             lab = "Vai alla Sprint" if self.stage == "sprint" else "Vai in griglia"
             self.widgets.append(Button((x, y, bw, bh), lab, self.start_race, "primary"))
-            if self.stage == "gara":
+            if self.stage == "gara" and not self.spettatore:
                 self.widgets.append(Button((x - bw - 16, y, bw, bh), "Confronta le strategie",
                                            self.confronta, "normal"))
         elif self.stage == "fine":
@@ -537,6 +545,9 @@ class WeekendScene(Mappa3D, Scene):
         """
         if not self.sim:
             return
+        if self.spettatore and self.delegato():
+            self.app.toast(f"Il muretto e' di {ruoli.capo(self.gs.player)}: tu la guardi.")
+            return
         acceso = not self.delegato()
         for e in self.sim.entrants:
             if not e.is_player:
@@ -704,6 +715,8 @@ class WeekendScene(Mappa3D, Scene):
         self.sim_pronta = None
         self.applied = False
         self.salto = False
+        if self.spettatore and not self.delegato():
+            self.delega()
         # si parte dal semaforo: cinque rosse, e poi via
         self.semaforo = fx.Semaforo(self.gs.round * 31 + len(kind))
         self.speed_idx = 2
@@ -1836,7 +1849,8 @@ class WeekendScene(Mappa3D, Scene):
         # ---- riga cinque: cosa gli e' stato chiesto, e se c'e' uno scambio
         # in aria. I pulsanti li mette build(), qui va quello che raccontano
         due = self.due_righe()
-        if e.delegato:
+        # su una riga sola li' ci sono i pulsanti del box, e lo dice quello in fondo
+        if e.delegato and due:
             T.text(surf, "TEAM PRINCIPAL", (r.right - 16, r.y + 134), 11, T.ACCENT,
                    bold=True, align="right")
         if due:

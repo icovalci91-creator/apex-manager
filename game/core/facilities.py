@@ -221,8 +221,9 @@ def ai_invest(gs) -> None:
     Senza questo l'obsolescenza le farebbe scivolare all'infinito, e il
     giocatore resterebbe l'unico a poter costruire qualcosa.
     """
+    from . import ruoli
     for team in gs.teams.values():
-        if team.is_player:
+        if not ruoli.gestita(gs, team):
             continue
         # il budget delle costruzioni e' quello che resta nel periodo, e non si
         # spende mai tutto in un colpo: si tiene qualcosa per l'anno dopo

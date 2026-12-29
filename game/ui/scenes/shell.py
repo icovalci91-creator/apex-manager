@@ -4,8 +4,8 @@ from __future__ import annotations
 import pygame
 
 from ... import storage
-from ...core import economy, guida as GUIDA, season as SEASON
-from .. import fx
+from ...core import economy, guida as GUIDA, ruoli, season as SEASON
+from .. import fx, widgets as W
 from .. import icons as I
 from .. import theme as T
 from ..app import Scene
@@ -21,14 +21,17 @@ SEZIONI = [
     ("vettura",    "Vettura",    "car",       [("car", "Assetto e pezzi"),
                                                ("officina", "Officina"),
                                                ("dev", "Sviluppo"),
+                                               ("rivali", "Rivali"),
                                                ("powerunit", "Power unit"),
                                                ("testing", "Test privati")]),
     ("piloti",     "Piloti",     "drivers",   [("drivers", "Piloti e mercato"),
                                                ("academy", "Vivaio")]),
-    ("staff",      "Staff",      "staff",     [("staff", "Staff tecnico"),
+    ("staff",      "Staff",      "staff",     [("tavolo", "Tavolo tecnico"),
+                                               ("staff", "Staff tecnico"),
                                                ("engineers", "Ingegneri"),
                                                ("workforce", "Organico reparti")]),
-    ("societa",    "Societa'",   "finance",   [("finance", "Finanze e sponsor"),
+    ("societa",    "Societa'",   "finance",   [("riunioni", "Riunioni"),
+                                               ("finance", "Finanze e sponsor"),
                                                ("facilities", "Infrastrutture")]),
     ("programmi",  "Programmi",  "formulae",  [("formulae", "Formula E"),
                                                ("wec", "Endurance")]),
@@ -60,6 +63,9 @@ DESCRIZIONI = {
     "car": "I pezzi, le prestazioni e l'assetto per il prossimo weekend",
     "officina": "La macchina pezzo per pezzo: si disegna, si simula, si segue",
     "dev": "Il lavoro di reparto, i vincoli e il regolamento che arriva",
+    "tavolo": "Le persone che devono andare d'accordo per fare una macchina",
+    "riunioni": "Chi decide, perche', e chi ne risponde",
+    "rivali": "Cosa si impara guardando le macchine degli altri",
     "powerunit": "Il motore: banco, omologazioni e cosa arriva in pista",
     "engineers": "Chi progetta, chi decide e chi fa girare la fabbrica",
     "testing": "Giornate in pista fuori dai weekend, finche' ce ne sono",
@@ -149,9 +155,8 @@ class Page:
                         w.handle(ev)          # un trascinamento si chiude ovunque
                 self._presa = None
                 return
-        for w in self.widgets:
-            if w.handle(ev):
-                return
+        if self._comandi(ev):
+            return
         # nessun widget se l'e' presa: se la pagina sfora, si scorre
         if self.scroll_max <= 0:
             return
@@ -167,6 +172,24 @@ class Page:
             self._presa = None
         elif ev.type == pygame.MOUSEMOTION and getattr(self, "_presa", None) is not None:
             self.set_scroll(self._presa_scroll - (ev.pos[1] - self._presa))
+
+    def _comandi(self, ev) -> bool:
+        """Passa l'evento ai comandi della pagina. Se la pagina e' di un altro
+        ruolo si guarda e basta: chi decide lo dice un messaggio."""
+        pid = self.shell.page_id
+        chiuso = not ruoli.decide(self.gs, pid)
+
+        def ferma(w) -> bool:
+            if w.libero or (isinstance(w, Button) and w.style == "tab" and not w.azione):
+                return False
+            self.app.toast(ruoli.chi_decide(self.gs, pid) + ": qui puoi guardare, non cambiare.")
+            return True
+
+        W.BLOCCO[0] = ferma if chiuso else None
+        try:
+            return any(w.handle(ev) for w in self.widgets)
+        finally:
+            W.BLOCCO[0] = None
 
     def update(self, dt: float) -> None:
         # serve ai pulsantini dei cursori, che tenuti premuti ripetono
@@ -200,7 +223,7 @@ class GameShell(Scene):
     # -------------------------------------------------------------- costruzione
     def _make_pages(self) -> None:
         from ..pages import (academy_page, core_pages, finance_pages, formulae_page,
-                             officina_page,
+                             officina_page, riunioni_page, rivali_page, tavolo_page,
                              people_pages, testing_page, wec_page, workforce_page,
                              world_pages)
         self.pages = {
@@ -208,6 +231,9 @@ class GameShell(Scene):
             "car": core_pages.CarPage(self),
             "officina": officina_page.OfficinaPage(self),
             "dev": core_pages.DevPage(self),
+            "rivali": rivali_page.RivaliPage(self),
+            "tavolo": tavolo_page.TavoloPage(self),
+            "riunioni": riunioni_page.RiunioniPage(self),
             "powerunit": core_pages.PowerUnitPage(self),
             "engineers": core_pages.EngineersPage(self),
             "testing": testing_page.TestingPage(self),
@@ -352,6 +378,10 @@ class GameShell(Scene):
 
     def goto_weekend(self) -> None:
         gs = self.app.gs
+        if gs.accordo.get("esonerato"):
+            from .esonero import EsoneroScene
+            self.app.push(EsoneroScene(self.app))
+            return
         evento = SEASON.prossimo_evento(gs)
         if evento is None:
             from .offseason import OffseasonScene
@@ -405,6 +435,10 @@ class GameShell(Scene):
             self.race_btn.label = "FINE STAGIONE"
         else:
             self.race_btn.label = f"{ev['sigla']}: {ev['flag']}"
+        if self.app.gs.accordo.get("esonerato"):
+            from .esonero import EsoneroScene
+            self.app.push(EsoneroScene(self.app))
+            return
         if GUIDA.attiva(self.app.gs) != (self.guida_btn is not None):
             self.build()                 # l'hanno chiusa o riaperta dal menu
         self.pages[self.page_id].refresh()
@@ -524,6 +558,8 @@ class GameShell(Scene):
         titolo.set_alpha(int(255 * q))
         surf.blit(titolo, (x, r.y + 16))
         desc = DESCRIZIONI.get(self.page_id, "")
+        if not ruoli.decide(self.app.gs, self.page_id):
+            desc = ruoli.chi_decide(self.app.gs, self.page_id) + ": tu puoi guardare"
         spazio = r.right - (x + titolo.get_width() + 40)
         if desc and spazio > 160:
             T.text(surf, desc, (r.right, r.y + 22), 15, T.DIM, align="right", maxw=spazio)

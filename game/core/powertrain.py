@@ -593,8 +593,12 @@ def integration(gs, team) -> float:
         if parent is not None and parent.engine == team.engine:
             return INTEGRATION_SISTER
         return INTEGRATION_CUSTOMER
+    # e farselo in casa non basta: il vantaggio c'e' se i due reparti hanno
+    # disegnato la stessa macchina (vedi `intesa.integrazione_di`)
+    from . import intesa
+    insieme = min(1.0, 0.72 + 0.33 * intesa.integrazione_di(team))
     return INTEGRATION_CUSTOMER + (INTEGRATION_WORKS - INTEGRATION_CUSTOMER) * min(
-        1.0, team.pu_strength / 90.0)
+        1.0, team.pu_strength / 90.0) * insieme
 
 
 def partner_integration(team) -> float:

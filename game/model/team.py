@@ -70,6 +70,16 @@ class Team:
     dati: dict = None            # quanto sappiamo di ogni pezzo, da 0 a 1
     dati_grezzi: float = 0.0     # weekend di dati raccolti e non ancora letti
     dati_priorita: str = ""      # il pezzo che gli analisti guardano per primo
+    intesa: dict = None          # quanto si capiscono, coppia per coppia (core.intesa)
+    autorita: float = 70.0       # quanto pesa la parola del team principal
+    integrazione: float = None   # motore e telaio disegnati insieme, chi li fa in casa
+    tavolo: dict = None          # le questioni fra reparti (core.tavolo)
+    tavolo_auto: bool = False    # e le decide il team principal senza chiedere
+    riunione: dict = None        # la riunione tecnica della settimana (core.riunione)
+    osservati: dict = None       # quanto si sa delle macchine degli altri, 0..1
+    consegne: int = 0            # gare prima che la squadra si fidi del nuovo capo
+    osserva_chi: str = ""        # chi si segue per primo nei weekend
+    spunti_usati: list = None    # le idee gia' prese quest'anno
     auto_setup: bool = True      # gli ingegneri di pista preparano l'assetto da soli
     staff: list = field(default_factory=list)        # oggetti Staff
     points: float = 0.0
@@ -233,7 +243,9 @@ class Team:
         mgmt = self._s("team_principal", "management")
         fac = 0.5 * self._fac("factory") + 0.5 * self._fac("design_office")
         raw = 0.45 * td + 0.20 * mgmt + 0.35 * fac
-        return 0.50 + 1.10 * (raw / 100.0)
+        # la bravura di ognuno, e poi quanto si capiscono fra loro
+        from ..core import intesa
+        return (0.50 + 1.10 * (raw / 100.0)) * intesa.resa(self)
 
     @property
     def finance_strength(self) -> float:

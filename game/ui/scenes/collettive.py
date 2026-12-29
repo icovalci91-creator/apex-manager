@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import pygame
 
+from ...core import ruoli
 from ...core import testing as TT
 from ...sim import collettive as K
 from .. import trackdraw
@@ -79,6 +80,10 @@ class CollettiveScene(WeekendScene):
             Button((w - 742, h - 62, 230, 42), "Fa tutto la squadra", self.tutto, "ghost")]
         self.widgets[-1].enabled = self.widgets[-2].enabled = not self.da_solo
         self.widgets[1].enabled = not self.da_solo
+        if not ruoli.decide(self.gs, "gara"):
+            # il programma dei test lo fa chi guida la squadra: il proprietario
+            # viene a vedere com'e' andata
+            self.widgets[1].enabled = self.widgets[2].enabled = False
         sx, _dx = self._riquadri(w, h)
         bw = (sx.w - 32 - 24) / 4
         for i, (k, meta) in enumerate(K.PROGRAMMI.items()):
@@ -86,6 +91,7 @@ class CollettiveScene(WeekendScene):
             b.on_click = (lambda k=k: self._scegli(k))
             b.active = k == self.programma
             self.widgets.append(b)
+            b.enabled = ruoli.decide(self.gs, "gara")
         chi = self._chi_sale()
         piloti = self.gs.lineup_of(self.gs.player_team)
         pw = (sx.w - 32 - 8 * max(0, len(piloti) - 1)) / max(1, len(piloti))
@@ -93,6 +99,7 @@ class CollettiveScene(WeekendScene):
             b = Button((sx.x + 16 + i * (pw + 8), sx.y + 190, pw, 34), d.name, style="tab")
             b.on_click = (lambda d=d: self._sale(d.id))
             b.active = chi is not None and d.id == chi.id
+            b.enabled = ruoli.decide(self.gs, "gara")
             self.widgets.append(b)
 
     def _chi_sale(self):

@@ -260,6 +260,14 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
     # una specifica nuova non puo' essere giudicata dalla gara appena corsa
     from . import officina
     msgs += officina.dopo_gara(gs)
+    # e il lunedi' delle persone: chi si e' avvicinato, chi ha litigato, cosa
+    # si e' visto sulle macchine degli altri, cosa ne pensa il proprietario
+    from . import intesa, osservazione, passaggio, riunione, ruoli, tavolo
+    msgs += tavolo.dopo_gara(gs)
+    intesa.dopo_gara(gs)
+    msgs += osservazione.dopo_gara(gs)
+    msgs += ruoli.dopo_gara(gs)
+    msgs += passaggio.dopo_gara(gs)
     msgs += development.check_trials(gs, player)
     msgs += development.advance_projects(gs, player)
     development.ai_development(gs)
@@ -288,6 +296,8 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
         gs.push(m, "tecnico")
     gs.round += 1
     gs.weekend = None
+    for m in tavolo.lunedi(gs) + riunione.lunedi(gs):
+        gs.push(m, "tecnico")
     # a tre quarti di stagione si comincia a parlare dell'anno dopo
     if gs.round in (len(gs.tracks) * 3 // 4, len(gs.tracks) - 2):
         for d in market.in_scadenza(gs, player):
@@ -469,6 +479,10 @@ def end_season(gs) -> dict:
     report["market"] += departments.ai_plan(gs)
     departments.new_season(gs)
     testing.end_season(gs)
+    from . import intesa, osservazione, tavolo
+    tavolo.fine_stagione(gs)
+    intesa.inverno(gs)
+    osservazione.anno_nuovo(gs)
     development.new_car_season(gs)
     report["rules"] += powertrain.end_season(gs)
     # la vettura dell'anno prossimo: quello che il reparto ha preparato durante
@@ -519,6 +533,8 @@ def end_season(gs) -> dict:
     gs.round = 0
     gs.phase = "preseason"
     gs.results = [r for r in gs.results if r.season >= gs.season - 3]
+    from . import ruoli
+    report["progress"] += ruoli.stagione_nuova(gs)
     return report
 
 

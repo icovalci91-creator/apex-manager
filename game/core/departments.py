@@ -205,9 +205,10 @@ def ai_plan(gs) -> list:
     E' la storia del tetto di spesa: chi ha soldi assume, chi non ne ha taglia,
     e i tagli si vedono in pista due anni dopo.
     """
+    from . import ruoli
     news = []
     for team in gs.teams.values():
-        if team.is_player:
+        if not ruoli.gestita(gs, team):
             continue
         avanzo = economy.season_room(gs, team)
         fame = economy.spending_appetite(gs, team)

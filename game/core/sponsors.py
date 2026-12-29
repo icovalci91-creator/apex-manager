@@ -287,8 +287,9 @@ def roll_season(gs, team) -> list:
 
 def ai_fill(gs) -> None:
     """Le squadre gestite dal computer tengono pieni i propri spazi."""
+    from . import ruoli
     ordine = [t for t in sorted(gs.teams.values(), key=lambda x: -team_appeal(gs, x))
-              if not t.is_player]
+              if ruoli.gestita(gs, t)]
     for tier in ("title", "primary", "secondary", "technical"):
         for _ in range(SLOTS[tier]):
             _fill_round(gs, ordine, tier)

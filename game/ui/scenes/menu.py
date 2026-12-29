@@ -6,7 +6,7 @@ import pygame
 
 from ... import config as C
 from ... import storage
-from ...core import difficolta as DIFF, guida as GUIDA
+from ...core import difficolta as DIFF, guida as GUIDA, ruoli
 from ...core.state import GameState
 from .. import fx, pannello_audio
 from .. import theme as T
@@ -184,6 +184,8 @@ class TeamSelectScene(Scene):
         self.widgets.append(Button((40, h - 110, 150, 46), "Indietro", self.app.pop, "ghost"))
         self.diff_btn = _bottone_difficolta((w // 2 - 300, h - 54, 260, 36), self)
         self.widgets.append(self.diff_btn)
+        self.ruolo_btn = _bottone_ruolo((w // 2 + 110, h - 54, 260, 36))
+        self.widgets.append(self.ruolo_btn)
 
     def on_resize(self) -> None:
         self.build()
@@ -286,7 +288,7 @@ class TeamSelectScene(Scene):
         else:
             note = "Comprerai la power unit da un motorista: meno costi fissi, prestazione non tua."
         T.text(surf, note, (w // 2, h - 135), 14, colour, align="center", maxw=w - 160)
-        _spiega_difficolta(surf, self.diff_btn.rect)
+        _spiega_scelte(surf, self.diff_btn.rect, self.ruolo_btn.rect)
         super().draw(surf)
 
 
@@ -479,15 +481,35 @@ def _bottone_difficolta(rect, scena) -> Button:
     return b
 
 
-def _spiega_difficolta(surf, r) -> None:
-    T.text(surf, DIFF.spiega(_SCELTA[0]) + ". Si cambia anche dopo, dal Menu.",
-           (r.right + 16, r.y + 9), 13, T.DIM)
+def _spiega_scelte(surf, diff, ruolo) -> None:
+    larga = ruolo.x - diff.right - 28
+    T.paragraph(surf, DIFF.spiega(_SCELTA[0]) + ".", (diff.right + 14, diff.y + 2), 12, T.DIM,
+                larga)
+    T.paragraph(surf, ruoli.RUOLI[_RUOLO[0]][1] + ".", (ruolo.right + 14, ruolo.y + 2), 12,
+                T.DIM, max(80, surf.get_width() - ruolo.right - 28))
+
+
+# e chi si e' dentro la squadra: il proprietario, il team principal o tutti e due
+_RUOLO = [ruoli.PREDEFINITO]
+
+
+def _bottone_ruolo(rect) -> Button:
+    b = Button(rect, f"Ruolo: {ruoli.nome(_RUOLO[0]).lower()}", style="normal")
+
+    def cambia():
+        _RUOLO[0] = ruoli.prossimo(_RUOLO[0])
+        b.label = f"Ruolo: {ruoli.nome(_RUOLO[0]).lower()}"
+    b.on_click = cambia
+    return b
 
 
 def _comincia(app, gs) -> None:
     """La carriera nuova: il livello scelto e la guida. A chi non ha ancora
     nessun salvataggio la guida si apre da sola."""
     gs.difficolta = _SCELTA[0]
+    # chi fonda una scuderia la possiede: li' il ruolo da dipendente non c'e'
+    if not ruoli.imposta(gs, _RUOLO[0])[0]:
+        ruoli.imposta(gs, ruoli.PREDEFINITO)
     GUIDA.comincia(gs)
     app.gs = gs
     from .shell import GameShell

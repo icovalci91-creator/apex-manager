@@ -93,6 +93,10 @@ class GameState:
     nome_partita: str = ""         # il nome con cui si salva questa carriera
     difficolta: str = "normale"    # facile | normale | difficile (core.difficolta)
     guida: dict = field(default_factory=dict)      # la guida alla prima stagione (core.guida)
+    ruolo: str = "entrambi"        # proprietario | principal | entrambi (core.ruoli)
+    accordo: dict = field(default_factory=dict)    # obiettivo e fiducia fra i due
+    ricerca: dict = field(default_factory=dict)    # colloqui coi team principal (core.passaggio)
+    persone: int = 2               # quale raccolta di persone vere c'e' dentro
     analisi: dict | None = None    # l'ultima gara giro per giro (sim.analisi.da_gara)
     test_inverno: dict = field(default_factory=dict)   # le prove collettive a meta' (sim.collettive)
     weekend: object = None         # il fine settimana aperto (sim.session.WeekendState)
@@ -530,6 +534,8 @@ class GameState:
             "nome_partita": self.nome_partita,
             "analisi": self.analisi,
             "difficolta": self.difficolta, "guida": self.guida,
+            "ruolo": self.ruolo, "accordo": self.accordo,
+            "ricerca": self.ricerca, "persone": self.persone,
             # il fine settimana a meta': senza, ricaricando dopo la sprint la si
             # rigiocava da capo e i punti si sommavano
             "weekend": self.weekend.to_dict() if self.weekend is not None else None,
@@ -642,6 +648,12 @@ class GameState:
                                       "focus": p.focus, "disegno": p.disegno}
                                   for k, p in t.car.parts.items()},
                     "setup": t.car.setup, "setups": t.setups or {},
+                    "intesa": t.intesa or {}, "autorita": t.autorita,
+                    "integrazione": t.integrazione, "tavolo": t.tavolo or {},
+                    "tavolo_auto": t.tavolo_auto, "riunione": t.riunione or {},
+                    "osservati": t.osservati or {}, "osserva_chi": t.osserva_chi,
+                    "consegne": t.consegne,
+                    "spunti_usati": list(t.spunti_usati or []),
                     "officina_auto": t.officina_auto, "dati": t.dati or {},
                     "dati_grezzi": t.dati_grezzi, "dati_priorita": t.dati_priorita,
                     "auto_dev": t.auto_dev, "auto_setup": t.auto_setup,
@@ -796,6 +808,16 @@ class GameState:
                       for x in (td.get("kits") or [])]
             t.auto_dev = bool(td.get("auto_dev", False))
             t.officina_auto = bool(td.get("officina_auto", False))
+            t.intesa = {k: float(v) for k, v in (td.get("intesa") or {}).items()}
+            t.autorita = float(td.get("autorita", 70.0))
+            t.integrazione = td.get("integrazione")
+            t.tavolo = dict(td.get("tavolo") or {})
+            t.tavolo_auto = bool(td.get("tavolo_auto", False))
+            t.riunione = dict(td.get("riunione") or {})
+            t.osservati = {k: float(v) for k, v in (td.get("osservati") or {}).items()}
+            t.osserva_chi = str(td.get("osserva_chi") or "")
+            t.consegne = int(td.get("consegne", 0))
+            t.spunti_usati = list(td.get("spunti_usati") or [])
             t.dati = {k: float(v) for k, v in (td.get("dati") or {}).items()}
             t.dati_grezzi = float(td.get("dati_grezzi", 0.0))
             t.dati_priorita = str(td.get("dati_priorita") or "")
@@ -834,6 +856,12 @@ class GameState:
         # la guida non gli compare
         gs.difficolta = str(data.get("difficolta") or "normale")
         gs.guida = dict(data.get("guida") or {})
+        gs.ruolo = str(data.get("ruolo") or "entrambi")
+        gs.accordo = dict(data.get("accordo") or {})
+        gs.ricerca = dict(data.get("ricerca") or {})
+        gs.persone = 2
+        if int(data.get("persone", 1)) < 2:
+            gs._persone_nuove()
         gs.test_inverno = dict(data.get("test_inverno") or {})
         if data.get("weekend"):
             from ..sim.session import WeekendState
@@ -842,6 +870,32 @@ class GameState:
         # e la partita deve ripartire esattamente dal punto in cui si e' salvata
         _rimetti_rng(gs.rng, data.get("rng"))
         return gs
+
+    def _persone_nuove(self) -> None:
+        """Le persone arrivate dopo che questa carriera era cominciata.
+
+        Entrano solo quelle libere, e solo se non ci sono gia': gli uffici delle
+        squadre restano com'erano. I piloti soltanto nel primo anno, perche' dopo
+        i ragazzi di allora sono cresciuti e la griglia ha preso la sua strada.
+        """
+        anni = self.season - 2026
+        noti = {s.name for t in self.teams.values() for s in t.staff}
+        noti |= {s.name for s in self.free_staff}
+        noti |= {s.name for s in (getattr(self, "fe_staff", None) or [])}
+        for d in _load("staff.json")["free_staff"]:
+            s = Staff.from_dict(d)
+            if s.name in noti or s.age + anni > 72:
+                continue
+            s.age += anni
+            s.contract_until += anni
+            self.free_staff.append(s)
+        if anni == 0:
+            gia = {d.name for d in self.drivers.values()} | {d.name for d in self.free_agents}
+            usati = set(self.drivers) | {d.id for d in self.free_agents}
+            for d in _load("drivers.json")["free_agents"]:
+                p = Driver.from_dict(d)
+                if p.name not in gia and p.id not in usati:
+                    self.free_agents.append(p)
 
     def _sync_to_regulations(self, base_sprints=None) -> None:
         """Riporta vetture e calendario in linea col regolamento caricato.

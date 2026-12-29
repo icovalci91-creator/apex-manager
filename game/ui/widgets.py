@@ -30,7 +30,20 @@ def tocco(rect: pygame.Rect) -> pygame.Rect:
     return rect.inflate(TOCCO_PAD * 2, TOCCO_PAD * 2) if IS_WEB else rect
 
 
+# Chi non decide su una pagina la puo' guardare tutta e non puo' cambiarla (vedi
+# `core.ruoli`). La pagina mette qui una domanda, e ogni comando la fa prima di
+# rispondere al clic: cosi' vale anche per quelli dentro ai pannelli che scorrono.
+BLOCCO = [None]
+
+
+def _fermo(w) -> bool:
+    return BLOCCO[0] is not None and BLOCCO[0](w)
+
+
 class Widget:
+    azione = False           # un comando con l'aspetto di una scheda
+    libero = False           # e il contrario: un pulsante che non cambia niente
+
     def __init__(self, rect):
         self.rect = pygame.Rect(rect)
         self.enabled = True
@@ -66,6 +79,8 @@ class Button(Widget):
                 _sfiorato(self._chiave())
         elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
             if tocco(self.rect).collidepoint(ev.pos):
+                if _fermo(self):
+                    return True
                 _PREMUTI[self._chiave()] = (fx.ora(), ev.pos)
                 audio.suona("clic", 0.55)
                 if self.on_click:
@@ -310,6 +325,9 @@ class Slider(Widget):
             if self.drag:
                 self._set_from_x(ev.pos[0])
                 return True
+        elif (ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1
+              and tocco(self.rect).collidepoint(ev.pos) and _fermo(self)):
+            return True
         elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
             if tocco(self.minus_rect).collidepoint(ev.pos):
                 self._held, self._t = -1, self.DELAY
@@ -329,7 +347,8 @@ class Slider(Widget):
         elif ev.type == pygame.MOUSEWHEEL:
             # la rotellina sopra la barra fa un passo, che e' il modo piu'
             # rapido di aggiustare una cifra senza mirare a un pulsantino
-            if self.rect.collidepoint(pygame.mouse.get_pos()) and ev.y:
+            if (self.rect.collidepoint(pygame.mouse.get_pos()) and ev.y
+                    and not (BLOCCO[0] and not self.libero)):
                 self.nudge(1 if ev.y > 0 else -1)
                 return True
         return False
@@ -525,6 +544,8 @@ class Toggle(Widget):
         if not self.enabled:
             return False
         if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1 and tocco(self.rect).collidepoint(ev.pos):
+            if _fermo(self):
+                return True
             self.value = not self.value
             if self.on_change:
                 self.on_change(self.value)

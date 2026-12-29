@@ -14,24 +14,24 @@ from __future__ import annotations
 import pygame
 
 from ... import config as C
-from ...core import development, economy, engineering
+from ...core import development, economy, engineering, osservazione
 from ...core import officina as OFF
 from ...model import concetti as DIS
-from .. import hd, livree, officina3d
+from .. import officina3d
 from .. import theme as T
 from ..scenes.shell import Page
 from ..widgets import Button, Slider, Tabs, Toggle
+from .riquadro3d import Riquadro3D
 
 VISTE = ("Macchina", "Banco", "Simulatore")
 TAGLIE = ("piccolo", "medio", "grande")
-AUTO_3D = 46.0              # da dove si guarda all'inizio: di tre quarti davanti
 
 
 def _segno(v: float, unita: str = "", cifre: int = 1) -> str:
     return f"{v:+.{cifre}f}{unita}"
 
 
-class OfficinaPage(Page):
+class OfficinaPage(Riquadro3D, Page):
 
     def __init__(self, shell):
         super().__init__(shell)
@@ -42,17 +42,12 @@ class OfficinaPage(Page):
         self.bozze: dict = {}           # quello che si sta disegnando, pezzo per pezzo
         self.esplosa = True
         self.confronto = True
-        self.angolo = AUTO_3D
-        self.gira_da = None             # (x del mouse, angolo) mentre si trascina
-        self.giostra = officina3d.giostra()
-        self.riq3d = pygame.Rect(0, 0, 0, 0)
-        self._tela = (None, None)
-        self._stirata = (None, None)
+        self.prepara_3d()
+        self.spunto = ""                # la squadra da cui viene l'idea sul banco
         self.sim: dict = {}             # {pezzo: punti} messi nel simulatore
         self.sim_bozze = True
         self.esito = None               # ultimo giro del simulatore
         self._conti: dict = {}          # quello che si legge al banco
-        self.in_lavorazione = False
 
     # ------------------------------------------------------------- comodita'
     def _bozza(self, part=None) -> dict:
@@ -66,13 +61,6 @@ class OfficinaPage(Page):
 
     def _disegni(self) -> dict:
         return {k: p.disegno for k, p in self.team.car.parts.items()}
-
-    def _livrea(self):
-        chiave = (id(self.gs), self.team.id, self.gs.season,
-                  tuple(getattr(d, "sponsor", "") for d in self.team.deals))
-        if self._tela[0] != chiave:
-            self._tela = (chiave, livree.disegna(self.gs, self.team))
-        return self._tela[1]
 
     def _posto(self, part: str) -> int:
         mio = self.team.car.parts[part].perf
@@ -126,11 +114,11 @@ class OfficinaPage(Page):
         cy = dx.bottom - 5 * 30 - 60
         meta = (dx.w - 40) / 2
         self._bottone((dx.x + 16, cy, meta, 34), "Portalo al banco",
-                      lambda: self._cambia_vista(1), "primary")
+                      lambda: self._cambia_vista(1), "primary").libero = True
         prima = self.team.dati_priorita == self.part
         self._bottone((dx.x + 24 + meta, cy, meta, 34),
                       "Dati: per primo" if prima else "Prima i suoi dati",
-                      self._priorita, "tab", prima)
+                      self._priorita, "tab", prima).azione = True
         # i cantieri, con quello che si puo' fare a ognuno
         self.riq_cantieri = pygame.Rect(r.x, sx.bottom + 12, r.w, self.alt_cantieri)
         self._schede_cantiere = []
@@ -191,6 +179,7 @@ class OfficinaPage(Page):
             s = Slider((dx.x + 16, yy, dx.w - 32, 26), meta["label"],
                        float(bozza.get(k, 0.0)) * 100.0, -100, 100,
                        on_change=lambda v, k=k: self._muovi(k, v), fmt="{:+.0f}", step=10)
+            s.libero = True      # disegnare per vedere non costa niente a nessuno
             self.widgets.append(s)
             self.righe_scelte.append((yy + 26, meta, s))
             yy += 50
@@ -222,18 +211,21 @@ class OfficinaPage(Page):
         self.riq_sx, self.riq_dx = sx, dx
         yy = sx.y + 58
         for k, meta in C.CAR_PARTS.items():
-            self.widgets.append(Slider((sx.x + 16, yy, sx.w - 32, 28), meta["label"],
-                                       self.sim.get(k, 0.0), -5, 10,
-                                       on_change=lambda v, k=k: self._punti(k, v),
-                                       fmt="{:+.1f}", step=0.5))
+            s = Slider((sx.x + 16, yy, sx.w - 32, 28), meta["label"],
+                       self.sim.get(k, 0.0), -5, 10,
+                       on_change=lambda v, k=k: self._punti(k, v), fmt="{:+.1f}", step=0.5)
+            s.libero = True
+            self.widgets.append(s)
             yy += 34
         self.widgets.append(Toggle((sx.x + 16, yy + 6, sx.w - 32, 30),
                                    "Usa i disegni che sono sul banco", self.sim_bozze,
                                    self._con_bozze))
+        self.widgets[-1].libero = True
         meta = (sx.w - 40) / 2
-        self._bottone((sx.x + 16, sx.bottom - 50, meta, 36), "Azzera", self._azzera, "ghost")
+        self._bottone((sx.x + 16, sx.bottom - 50, meta, 36), "Azzera", self._azzera,
+                      "ghost").libero = True
         self._bottone((sx.x + 24 + meta, sx.bottom - 50, meta, 36), "Simula",
-                      self._simula, "primary")
+                      self._simula, "primary").libero = True
         self.content_h = sx.bottom - r.y + 8
 
     # ------------------------------------------------------------------ azioni
@@ -242,6 +234,8 @@ class OfficinaPage(Page):
         self.build()
 
     def _scegli(self, k: str) -> None:
+        if k != self.part:
+            self.spunto = ""
         self.part = k
         if self.focus not in _domini(k):
             self.focus = ""
@@ -281,7 +275,17 @@ class OfficinaPage(Page):
         self.taglia = t
         self.build()
 
+    def da_spunto(self, tid: str, part: str, disegno: dict) -> None:
+        """Mette sul banco l'idea vista su un'altra macchina."""
+        self._scegli(part)
+        self.bozze[part] = dict(disegno)
+        self.spunto = tid
+        self.vista = 1
+        self.scroll = 0.0
+        self.layout(self.view)
+
     def _consiglia(self) -> None:
+        self.spunto = ""
         self.bozze[self.part] = OFF.consiglia(self.gs, self.team, self.part, self.taglia)
         guad = OFF.attese(self.gs, self.team, self.part, self.taglia, self._bozza())
         self.focus = development.best_focus(self.gs, self.team, self.part,
@@ -291,9 +295,10 @@ class OfficinaPage(Page):
 
     def _avvia(self) -> None:
         ok, msg = development.start_project(self.gs, self.team, self.part, self.taglia,
-                                            self.focus, self._bozza())
+                                            self.focus, self._bozza(), self.spunto)
         self.app.toast(msg)
         if ok:
+            self.spunto = ""
             self.gs.push(msg, "tecnico")
             self.vista = 0
             self.scroll = 0.0
@@ -332,72 +337,15 @@ class OfficinaPage(Page):
         self.esito = None
         self.build()
 
-    def lascia(self) -> None:
-        """Si cambia pagina: le foto pesano decine di MB, e si rifanno in fretta."""
-        self.giostra.libera()
-        self._stirata = (None, None)
-        self.gira_da = None
-        self.in_lavorazione = False
-
     # --------------------------------------------------------------------- 3D
-    def handle(self, ev) -> None:
-        q = self.riq3d
-        if q.w and hasattr(ev, "pos"):
-            if ev.type == pygame.MOUSEMOTION and self.gira_da is not None:
-                x, a = self.gira_da
-                self.angolo = (a + (ev.pos[0] - x) * 0.45) % 360.0
-                return
-            if ev.type == pygame.MOUSEBUTTONUP and self.gira_da is not None:
-                fermo = abs(ev.pos[0] - self.gira_da[0]) < 4
-                self.gira_da = None
-                if fermo and self.vista == 0:
-                    self._tocca(ev.pos)
-                return
-            if (ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1 and q.collidepoint(ev.pos)
-                    and self.view.collidepoint(ev.pos)
-                    and not any(isinstance(w, Button) and w.rect.collidepoint(ev.pos)
-                                for w in self.widgets)):
-                self.gira_da = (ev.pos[0], self.angolo)
-                return
-        super().handle(ev)
-
     def _tocca(self, pos) -> None:
         """Un clic sulla macchina sceglie il pezzo piu' vicino."""
+        if self.vista != 0:
+            return
         vicini = [((x - pos[0]) ** 2 + (y - pos[1]) ** 2, k)
                   for k, (x, y) in getattr(self, "_ancore", {}).items()]
         if vicini and min(vicini)[0] < 90 ** 2:
             self._scegli(min(vicini)[1])
-
-    def _disegna_3d(self, surf, chiave, scena, sguardo) -> bool:
-        """Mette la foto giusta nel riquadro, e ne scatta qualcuna che manca."""
-        q = self.riq3d
-        T.panel(surf, q, T.PANEL, radius=10, border=T.LINE)
-        if not officina3d.disponibile() or self.giostra.guasta:
-            T.paragraph(surf, "Su questo computer l'officina in 3D non parte: i pezzi si "
-                              "scelgono dai pulsanti, e il resto funziona uguale.",
-                        (q.x + 20, q.centery - 16), 13, T.DIM, q.w - 40)
-            self.in_lavorazione = False
-            return False
-        scala = float(getattr(surf, "S", 1.0))
-        dentro = q.inflate(-4, -4)
-        misura = (int(dentro.w * scala), int(dentro.h * scala))
-        tela = self._livrea()
-        self.giostra.prepara((self._tela[0], chiave), scena, tela, misura, sguardo, T.PANEL,
-                             T.squadra())
-        self.giostra.lavora(self.angolo)
-        self.in_lavorazione = self.giostra.manca() > 0 or self.gira_da is not None
-        foto, angolo = self.giostra.foto(self.angolo)
-        if foto is None:
-            return False
-        # la foto si stira una volta per angolo, non a ogni ridisegno
-        segno = (self.giostra.chiave, angolo, misura)
-        if self._stirata[0] != segno:
-            im = foto if foto.get_size() == misura else pygame.transform.smoothscale(
-                foto, misura)
-            self._stirata = (segno, hd.avvolgi(im, scala) if scala != 1.0 else im)
-        surf.blit(self._stirata[1], dentro.topleft)
-        self._angolo_foto = angolo
-        return True
 
     # ---------------------------------------------------------------- disegno
     def draw(self, surf) -> None:
@@ -630,7 +578,14 @@ class OfficinaPage(Page):
         stato, parere = economy.cap_advice(gs, team, costo["totale"])
         y += 19 + T.paragraph(surf, parere, (x, y + 19), 12,
                               {"male": T.BAD, "attento": T.WARN}.get(stato, T.DIM_2), w) + 4
-        for riga, col in c["note"]:
+        note = list(c["note"])
+        if self.spunto in gs.teams:
+            altro = gs.teams[self.spunto]
+            q = osservazione.calza_stimata(gs, team, altro, part)
+            note.insert(0, (f"L'idea viene dalla {altro.short}: per il reparto calza al "
+                            f"{q * 100:.0f}% con la nostra macchina. Quanto rende davvero "
+                            f"si sa solo provandola.", T.ACCENT))
+        for riga, col in note:
             alta = len(T.wrap(riga, 12, w)) * T.line_h(12)
             if y + alta > r.bottom - 56:
                 break

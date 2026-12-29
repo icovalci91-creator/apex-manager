@@ -181,6 +181,7 @@ class Project:
     focus: str = ""          # su che parte del giro e' disegnato
     disegno: dict = field(default_factory=dict)      # concetto e scelte
     interventi: list = field(default_factory=list)   # cosa ci si e' fatto sopra
+    spunto: str = ""         # la squadra da cui e' venuta l'idea
     gare_totali: int = 0     # quante gare dura in tutto, per sapere a che tappa e'
 
     @property
@@ -745,8 +746,12 @@ def standard(gs, part: str) -> bool:
 
 
 def start_project(gs, team, part: str, size: str, focus: str = "",
-                  disegno: dict | None = None) -> tuple:
-    """Apre un pacchetto. Non si paga tutto subito: si paga gara per gara."""
+                  disegno: dict | None = None, spunto: str = "") -> tuple:
+    """Apre un pacchetto. Non si paga tutto subito: si paga gara per gara.
+
+    `spunto` e' la squadra da cui viene l'idea, se ce n'e' una (vedi
+    `osservazione`): puo' far rendere di piu' il pacchetto, o di meno.
+    """
     if standard(gs, part):
         return False, (f"{C.CAR_PARTS[part]['label']} e' di fornitura unica: "
                        f"arriva uguale a tutti e non c'e' niente da sviluppare.")
@@ -754,6 +759,8 @@ def start_project(gs, team, part: str, size: str, focus: str = "",
     races = RACES_OF[size]
     aperti = len(team.dev_projects) + sum(1 for t in team.spec_trials
                                           if t.state == "affinamento")
+    from . import osservazione, tavolo
+    aperti += tavolo.banchi_occupati(team)
     if aperti >= 3:
         return False, ("Il reparto e' saturo: fra progetti aperti e specifiche da "
                        "capire non c'e' un banco libero.")
@@ -779,6 +786,12 @@ def start_project(gs, team, part: str, size: str, focus: str = "",
                  expected=sperato["guadagno"], confidence=sperato["fiducia"],
                  size=size, started_round=gs.round, focus=focus,
                  disegno=disegno, gare_totali=races)
+    if spunto:
+        k = osservazione.resa_spunto(gs, team, spunto, part)
+        if k != 1.0:
+            pr.expected = round(pr.expected * k, 2)
+            pr.spunto = spunto
+            osservazione.usa(gs, team, spunto, part)
     team.dev_projects.append(pr)
     # il conto dei pacchetti grossi dell'anno si tiene qui, che e' l'unico
     # punto da cui un cantiere si apre davvero: cosi' vale anche quando il
@@ -850,8 +863,8 @@ def deliver(gs, team, pr: Project) -> list:
         return []
     assetto = (" Ci vorranno un paio di sessioni per ritrovare la finestra "
                "d'assetto." if quota > 0.18 else "")
-    quanti = "due esemplari" if kit.ready >= 2 else "un esemplare solo"
-    return [f"{nome}: specifica nuova pronta, in fabbrica c'e' {quanti}. In galleria "
+    quanti = "ci sono due esemplari" if kit.ready >= 2 else "c'e' un esemplare solo"
+    return [f"{nome}: specifica nuova pronta, in fabbrica {quanti}. In galleria "
             f"prometteva +{pr.expected:.1f}, i banchi dicono {secondi:+.3f} s al giro "
             f"su {gs.next_track.name if gs.next_track else 'questa pista'}: "
             f"{spiega_dove(dove)}. Si monta dalla pagina della vettura, il verdetto "
@@ -1475,9 +1488,10 @@ def ai_start_package(gs, team, weak: str, headroom: float, avanza: float = 0.0) 
     # il migliore lo prende chi ci vede chiaro; gli altri ogni tanto sbagliano
     size = scelte[0][1] if (gs.rng.random() < lucidita(team) or len(scelte) == 1) \
         else gs.rng.choice(scelte)[1]
-    from . import officina
+    from . import officina, osservazione
     start_project(gs, team, part, size, _ai_focus(gs, team, part, size),
-                  officina.consiglia(gs, team, part, size))
+                  officina.consiglia(gs, team, part, size),
+                  osservazione.scegli_ia(gs, team, part))
 
 
 def new_car_season(gs) -> None:

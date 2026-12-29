@@ -726,11 +726,13 @@ class DevPage(Page):
             b = Button((x, vy, larga, 40), lab, (lambda k=key: self._vista(k)))
             b.active = key == self.vista
             b.style = "tab" if b.active else "ghost"
+            b.libero = True
             self.widgets.append(b)
             x += larga + 8
         alto = self._alto()
         self.widgets.append(Button((r.right - 200, vy, 200, 40), "Vai in officina",
                                    lambda: self.shell.go("officina"), "primary"))
+        self.widgets[-1].libero = True
         if self.vista == "reparto":
             self._build_reparto(r, alto)
 
@@ -1492,8 +1494,10 @@ class PowerUnitPage(Page):
             for i, attr in enumerate(powertrain.PU_ATTRS):
                 yy = self.assi_y + i * 24
                 meno = Button((left.right - 58, yy - 2, 26, 20), "-", style="tab")
+                meno.azione = True
                 meno.on_click = (lambda a=attr: self.sposta_focus(a, -1))
                 piu = Button((left.right - 30, yy - 2, 26, 20), "+", style="tab")
+                piu.azione = True
                 piu.on_click = (lambda a=attr: self.sposta_focus(a, +1))
                 self.b_focus[attr] = (meno, piu)
                 self.widgets += [meno, piu]
@@ -1514,13 +1518,16 @@ class PowerUnitPage(Page):
                 b = Button((int(bx), int(by), int(larga), 30), AR.etichetta(gs, aid),
                            style="tab")
                 b.on_click = (lambda k=aid: self.set_arch(k))
+                b.azione = True
                 b.active = (prog.get("arch") == aid)
                 self.widgets.append(b)
             if prog.get("arch"):
                 b = Button((right.x + 16, y + 130, 40, 28), "-", style="tab")
+                b.azione = True
                 b.on_click = (lambda: self.set_budget(-2.0))
                 self.widgets.append(b)
                 b = Button((right.x + 60, y + 130, 40, 28), "+", style="tab")
+                b.azione = True
                 b.on_click = (lambda: self.set_budget(2.0))
                 self.widgets.append(b)
                 b = Button((right.right - 156, y + 130, 140, 28), "Sospendi", style="ghost")

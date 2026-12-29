@@ -226,10 +226,11 @@ class Staff:
     # Non e' una scuderia di Formula 1 e non sta in `gs.teams`, ma il
     # contratto e' vero e per portarlo via si paga l'indennizzo
     fe_squadra: str = ""
+    nota: str = ""           # chi e', in una riga, per chi non lo conosce
 
     @property
     def name(self) -> str:
-        return f"{self.first} {self.last}"
+        return f"{self.first} {self.last}".strip()
 
     def score(self, weights: dict) -> float:
         tot = sum(weights.values()) or 1.0

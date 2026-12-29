@@ -405,6 +405,8 @@ def indennizzo_staff(gs, person: Staff, team) -> float:
 
 
 def hire_staff(gs, team, person: Staff, salary: float, years: int) -> tuple:
+    if person.role == "team_principal" and team.is_player:
+        return False, "Il team principal si sceglie da Riunioni, nella vista Alla guida."
     ok, why = economy.can_afford(team, salary + indennizzo_staff(gs, person, team), gs)
     if not ok:
         return False, why
@@ -439,6 +441,8 @@ def hire_staff(gs, team, person: Staff, salary: float, years: int) -> tuple:
                 team.staff.remove(s)
                 s.team = None
                 gs.free_staff.append(s)
+    if person.role == "team_principal":
+        team.consegne = 4                # chi comanda e' cambiato, e ci si mette a capirlo
     person.team = team.id
     person.salary = salary
     person.contract_until = gs.season + years
@@ -447,6 +451,8 @@ def hire_staff(gs, team, person: Staff, salary: float, years: int) -> tuple:
 
 
 def fire_staff(gs, team, person: Staff) -> tuple:
+    if person.role == "team_principal" and team.is_player:
+        return False, "Il team principal si cambia da Riunioni, nella vista Alla guida."
     fee = round(person.salary * max(0.5, person.contract_until - gs.season), 2)
     ok, why = economy.can_afford(team, fee, gs, check_cap=False)
     if not ok:
