@@ -190,15 +190,16 @@ def lap_base(gs, team, track, driver=None, cond: Conditions | None = None,
         # i pezzi montati solo su questa macchina valgono solo per lei
         for parte, valore in (kits.deltas(team, driver.id) or {}).items():
             if parte in car.parts:
-                ripristina[parte] = car.parts[parte].perf
-                car.parts[parte].perf = float(valore)
+                p = car.parts[parte]
+                ripristina[parte] = (p.perf, p.disegno)
+                p.perf, p.disegno = float(valore), kits.disegno_per(team, driver.id, parte)
     car.evaluate_setup(track, driver, cond)
     t, _, _ = track.lap_model(car, wet=cond.wet, grip=surface_grip(cond), rho=cond.rho,
                               bias=car.domain_bias)
     effetto = car.apply_setup_effects()
     car.fuel_kg, car.setup = old_fuel, old_setup
     for parte, valore in ripristina.items():
-        car.parts[parte].perf = valore
+        car.parts[parte].perf, car.parts[parte].disegno = valore
 
     t = t / effetto * wind_penalty(cond, track)
     if affinita is None:

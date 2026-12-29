@@ -258,6 +258,8 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
         development.passive_development(gs, player, dev_budget)
     # prima il verdetto su quello che gia' gira, poi quello che arriva adesso:
     # una specifica nuova non puo' essere giudicata dalla gara appena corsa
+    from . import officina
+    msgs += officina.dopo_gara(gs)
     msgs += development.check_trials(gs, player)
     msgs += development.advance_projects(gs, player)
     development.ai_development(gs)

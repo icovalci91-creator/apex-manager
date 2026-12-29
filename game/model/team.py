@@ -66,6 +66,10 @@ class Team:
     part_delta: dict = None      # specifiche montate su una macchina sola
     last_spec: dict = None       # la specifica precedente, se un pezzo si distrugge
     auto_dev: bool = False       # il reparto tecnico decide da solo gli aggiornamenti
+    officina_auto: bool = False  # sui pacchetti aperti interviene il reparto da solo
+    dati: dict = None            # quanto sappiamo di ogni pezzo, da 0 a 1
+    dati_grezzi: float = 0.0     # weekend di dati raccolti e non ancora letti
+    dati_priorita: str = ""      # il pezzo che gli analisti guardano per primo
     auto_setup: bool = True      # gli ingegneri di pista preparano l'assetto da soli
     staff: list = field(default_factory=list)        # oggetti Staff
     points: float = 0.0

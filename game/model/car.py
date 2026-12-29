@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .. import config as C
+from . import disegno as DIS
 
 # Le grandezze fisiche derivate sono scritte come "centro + scala * qualita'":
 # il centro e' la macchina media della griglia, la scala dice quanto separa la
@@ -35,6 +36,11 @@ PENA_GRIP_RIGIDEZZA = 0.012
 PENA_GRIP_CAMPANATURA = 0.015
 PENA_FRENI_RIPARTIZIONE = 0.085
 PENA_FRENI_ALTEZZA = 0.025
+
+# Quanta affidabilita' costa un pezzo disegnato al limite, per ogni punto di
+# delicatezza: con quattro o cinque pezzi tirati sono tre o quattro ritiri in
+# piu' ogni cento gare.
+PENA_DELICATO = 0.008
 
 SETUP_KEYS = {
     "wing":        "Carico alare",
@@ -98,6 +104,9 @@ class Part:
     # su cosa e' stata disegnata questa specifica: un fondo puo' nascere per le
     # curve veloci o per la trazione, e non e' la stessa cosa
     focus: str = ""
+    # il concetto e le scelte con cui e' nato (vedi disegno.py); vuoto vuol dire
+    # la strada di mezzo su tutto
+    disegno: dict = field(default_factory=dict)
 
     @property
     def effective(self) -> float:
@@ -139,7 +148,14 @@ class Car:
     potenza_max_w: float = C.POWER_W              # il tetto del regolamento, in watt
     deploy: float = 1.0          # quanta spinta elettrica la centralina mette a terra
     consumo_rel: float = 1.0     # quanta benzina serve, in quote di quella di riferimento
+    # dove lavora meglio ogni scelta di disegno su questa macchina (disegno.py):
+    # e' la verita', e a schermo ci arriva solo la stima che ne fa il reparto
+    strada: dict = field(default_factory=dict)
     balance: float = 0.0     # -1 macchina piantata dietro, +1 nervosa davanti
+
+    # tratti messi a mano per misurare quanto vale un punto di ognuno: li usa
+    # l'officina sulla vettura di riferimento, in gara e' sempre vuoto
+    prova_tratti = None
 
     # ------------------------------------------------------------------ init
     @classmethod
@@ -195,8 +211,16 @@ class Car:
 
     # --------------------------------------------------------- derivate base
     @property
+    def tratti(self) -> dict:
+        """Quello che le scelte di disegno aggiungono e tolgono, tutte insieme."""
+        if self.prova_tratti is not None:
+            return {"carico": 0.0, "resistenza": 0.0, "peso": 0.0, **self.prova_tratti}
+        return DIS.somma({k: p.disegno for k, p in self.parts.items() if p.disegno},
+                         self.strada)
+
+    @property
     def mass_extra(self) -> float:
-        return self.fuel_kg
+        return self.fuel_kg + self.tratti["peso"]
 
     @property
     def downforce(self) -> float:
@@ -214,7 +238,8 @@ class Car:
         # e' di una decina di punti percentuali, non di venticinque: adesso che
         # il carico paga quanto paga davvero nelle curve veloci, una forbice
         # larga il doppio spalancava i distacchi a Spa e in Catalogna.
-        return (0.698 + 0.700 * base) * wing * idx * (1.0 + 0.07 * aa)
+        return ((0.698 + 0.700 * base) * wing * idx * (1.0 + 0.07 * aa)
+                * (1.0 + 0.01 * self.tratti["carico"]))
 
     @property
     def drag(self) -> float:
@@ -227,7 +252,8 @@ class Car:
         aa = 0.94 if self.active_aero_allowed else 1.0
         # e lo impacchetta piu' stretto, con meno resistenza all'avanzamento
         integ = 1.0 - 0.018 * self.pu_integration
-        return wing * (1.214 - 0.315 * eff) * aa * integ
+        return (wing * (1.214 - 0.315 * eff) * aa * integ
+                * (1.0 + 0.01 * self.tratti["resistenza"]))
 
     @property
     def power(self) -> float:
@@ -293,6 +319,11 @@ class Car:
                 b[dom] = b.get(dom, 0.0) + w * scarto
         if not b:
             return {}
+        # e poi come sono disegnati: qui il segno e' quello della scelta, che il
+        # pezzo sia meglio o peggio del resto della macchina
+        for dom, v in self.tratti.items():
+            if dom in QUOTA_DOMINIO:
+                b[dom] = b.get(dom, 0.0) + v / 100.0
         # il carattere e' una forma, non un livello: si centra su quanto pesa
         # ogni dominio in un giro medio, cosi' un pezzo migliore sposta dove si
         # e' forti senza regalare o togliere velocita' in assoluto
@@ -311,7 +342,11 @@ class Car:
         """
         mech = sum(self.parts[k].condition for k in self.parts) / (100.0 * max(1, len(self.parts)))
         eng = self.engine.get("reliability", 85) / 100.0
-        return max(0.30, min(0.995, 0.22 + 0.46 * mech + 0.32 * eng))
+        # chi ha disegnato tutto al limite rompe di piu', chi ha scelto comodo meno
+        fragile = sum(DIS.tratti_di(k, p.disegno)["delicato"]
+                      for k, p in self.parts.items() if p.disegno)
+        return max(0.30, min(0.995, 0.22 + 0.46 * mech + 0.32 * eng
+                             - PENA_DELICATO * max(-4.0, min(6.0, fragile))))
 
     @property
     def rating(self) -> float:
@@ -470,7 +505,10 @@ class Car:
     def wear(self, amount: float, track) -> None:
         rough = 0.6 + 0.8 * track.traits.get("bumpiness", 0.4)
         for k, part in self.parts.items():
-            part.condition = max(0.0, part.condition - amount * rough * (0.6 + 0.8 * _wear_bias(k)))
+            # un pezzo disegnato al limite si consuma prima di uno disegnato comodo
+            fragile = 1.0 + 0.45 * max(-1.4, min(1.6, DIS.tratti_di(k, part.disegno)["delicato"]))
+            part.condition = max(0.0, part.condition - amount * rough * fragile
+                                 * (0.6 + 0.8 * _wear_bias(k)))
 
     def damage(self, key: str, amount: float) -> None:
         if key in self.parts:

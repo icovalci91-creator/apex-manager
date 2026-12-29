@@ -15,7 +15,7 @@ Qui cambia chi scende in pista, cosa ci va a fare e cosa si porta a casa.
 """
 from __future__ import annotations
 
-from ..core import driving, testing
+from ..core import driving, officina, testing
 from . import pace
 from .hotlap import LapSession
 from .session import WeekendState
@@ -65,6 +65,7 @@ PROGRAMMI = {
 # avrebbe regalato affidabilita' a tutta la griglia.
 CAPIRE_TOTALE = 0.33
 CORRELAZIONE_TOTALE = 0.21
+DATI_TOTALE = 5.0            # weekend di dati raccolti in tutte le collettive
 CIRCUITO_TURNO = 0.09        # del circuito, per mezza giornata
 PEZZI_TURNO = 2.7            # punti di condizione, col programma dei chilometri
 FIDUCIA_TURNO = 0.10
@@ -262,6 +263,10 @@ class TurnoTest(LapSession):
         sapere = float(team.setup_knowledge.get(tid, 0.0))
         team.setup_knowledge[tid] = min(1.0, sapere + CIRCUITO_TURNO * prog["circuito"]
                                         * quota * (1.0 - 0.6 * sapere))
+        # e i dati, che adesso qualcuno deve mettersi a leggere: prima della
+        # stagione gli analisti non hanno altro da fare
+        officina.raccogli(team, DATI_TOTALE * prog["correlazione"] * parte)
+        officina.analizza(gs, team)
         if prog["pezzi"]:
             for p in team.car.parts.values():
                 p.condition = min(100.0, p.condition + PEZZI_TURNO * prog["pezzi"] * quota)

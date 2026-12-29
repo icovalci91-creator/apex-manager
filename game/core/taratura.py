@@ -25,7 +25,8 @@ from .. import config as C
 
 # i moduli da cui dipende il giro calcolato: se ne cambia il codice, le
 # tarature vecchie non valgono piu'
-_MODULI = ("model/track.py", "model/car.py", "sim/pace.py", "sim/gomme.py",
+_MODULI = ("model/track.py", "model/car.py", "model/disegno.py",
+           "sim/pace.py", "sim/gomme.py",
            "sim/benzina.py", "sim/energia.py", "config.py")
 _MEMORIA: dict = {}
 _FIRMA: list = []

@@ -179,6 +179,9 @@ class Project:
     size: str = "medio"
     started_round: int = 0
     focus: str = ""          # su che parte del giro e' disegnato
+    disegno: dict = field(default_factory=dict)      # concetto e scelte
+    interventi: list = field(default_factory=list)   # cosa ci si e' fatto sopra
+    gare_totali: int = 0     # quante gare dura in tutto, per sapere a che tappa e'
 
     @property
     def progress(self) -> float:
@@ -212,6 +215,7 @@ class Trial:
     focus: str = ""          # su che parte del giro era disegnata
     secondi: float = 0.0     # quanto vale al giro sulla pista di adesso
     dove: dict = field(default_factory=dict)   # e in che parte del giro
+    old_disegno: dict = field(default_factory=dict)   # com'era fatta la vecchia
 
 
 def next_era(gs):
@@ -625,6 +629,9 @@ def project_confidence(gs, team, part: str, size: str) -> float:
          + 0.16 * _n(td) + 0.14 * atr)
     c += 0.22 * max(0.0, min(1.0, team.correlation))
     c += 0.10 * max(0.0, min(1.0, team.car_understanding))
+    # e quanto si sa di quel pezzo: i dati letti, non quelli raccolti
+    from . import officina
+    c += officina.bonus_dati(team, part)
     c -= {"piccolo": 0.0, "medio": 0.06, "grande": 0.14}[size]
     return max(0.03, min(0.97, c))
 
@@ -737,7 +744,8 @@ def standard(gs, part: str) -> bool:
     return bool(gs.regulations.get("standard_parts")) and part in PEZZI_STANDARD
 
 
-def start_project(gs, team, part: str, size: str, focus: str = "") -> tuple:
+def start_project(gs, team, part: str, size: str, focus: str = "",
+                  disegno: dict | None = None) -> tuple:
     """Apre un pacchetto. Non si paga tutto subito: si paga gara per gara."""
     if standard(gs, part):
         return False, (f"{C.CAR_PARTS[part]['label']} e' di fornitura unica: "
@@ -761,11 +769,16 @@ def start_project(gs, team, part: str, size: str, focus: str = "") -> tuple:
     from ..model.car import DOMINI_PEZZO
     if focus and focus not in DOMINI_PEZZO.get(part, {}):
         focus = ""
+    from . import officina
+    from ..model import disegno as DIS
+    disegno = DIS.pulito(part, disegno)
+    officina.strada(gs, team)
+    sperato = officina.attese(gs, team, part, size, disegno)
     pr = Project(part=part, label=f"{C.CAR_PARTS[part]['label']} - pacchetto {size}",
                  invested=0.0, budget=cost, races_left=races,
-                 expected=expected_gain(gs, team, part, size),
-                 confidence=project_confidence(gs, team, part, size),
-                 size=size, started_round=gs.round, focus=focus)
+                 expected=sperato["guadagno"], confidence=sperato["fiducia"],
+                 size=size, started_round=gs.round, focus=focus,
+                 disegno=disegno, gare_totali=races)
     team.dev_projects.append(pr)
     # il conto dei pacchetti grossi dell'anno si tiene qui, che e' l'unico
     # punto da cui un cantiere si apre davvero: cosi' vale anche quando il
@@ -802,7 +815,13 @@ def deliver(gs, team, pr: Project) -> list:
     # dalla fabbrica non escono due esemplari: ne esce uno, e su quale macchina
     # va lo decide il muretto. Finche' non c'e' il secondo, le due monoposto
     # sono diverse
-    kit = kits.add(gs, team, pr.part, nuova, prima, pr.size, pr.budget, focus=pr.focus)
+    vecchio = dict(team.car.parts[pr.part].disegno)
+    kit = kits.add(gs, team, pr.part, nuova, prima, pr.size, pr.budget, focus=pr.focus,
+                   disegno=pr.disegno)
+    # del pezzo nuovo si sa meno che di quello vecchio, anche se gli somiglia
+    if team.dati:
+        from . import officina
+        team.dati[pr.part] = round(officina.dati(team, pr.part) * officina.DATI_SPECIFICA, 4)
     if not team.is_player or team.auto_dev:
         kits.ai_fit(gs, team)
     # ogni pacchetto ha un suo carattere: c'e' quello che pianta la macchina e
@@ -825,7 +844,7 @@ def deliver(gs, team, pr: Project) -> list:
         part=pr.part, label=nome, old_perf=prima, expected=pr.expected,
         size=pr.size, cost=pr.budget, gain=round(gain, 2),
         carattere=carattere, band=band, new_perf=round(nuova, 2),
-        focus=pr.focus, secondi=round(secondi, 3),
+        focus=pr.focus, secondi=round(secondi, 3), old_disegno=vecchio,
         dove={k: round(v, 3) for k, v in dove.items()}))
     if not team.is_player:
         return []
@@ -996,6 +1015,7 @@ def revert_spec(gs, team, tr: Trial) -> tuple:
                      in_cap=True, category="sviluppo")
     from . import kits
     team.car.parts[tr.part].perf = tr.old_perf
+    team.car.parts[tr.part].disegno = dict(tr.old_disegno or {})
     for k in list(team.kits or []):
         if k.part == tr.part:
             for d in list(k.fitted):
@@ -1400,8 +1420,10 @@ def _major_stagionale(gs, team, part: str, gare_restanti: int, avanza: float) ->
     # e il conto si segna solo se il cantiere si apre davvero: se il reparto non
     # ha le persone libere il pacchetto dell'anno non e' stato speso, e' stato
     # rimandato
+    from . import officina
     fatto, _ = start_project(gs, team, part, "grande",
-                             _ai_focus(gs, team, part, "grande"))
+                             _ai_focus(gs, team, part, "grande"),
+                             officina.consiglia(gs, team, part, "grande"))
     return bool(fatto)
 
 
@@ -1453,7 +1475,9 @@ def ai_start_package(gs, team, weak: str, headroom: float, avanza: float = 0.0) 
     # il migliore lo prende chi ci vede chiaro; gli altri ogni tanto sbagliano
     size = scelte[0][1] if (gs.rng.random() < lucidita(team) or len(scelte) == 1) \
         else gs.rng.choice(scelte)[1]
-    start_project(gs, team, part, size, _ai_focus(gs, team, part, size))
+    from . import officina
+    start_project(gs, team, part, size, _ai_focus(gs, team, part, size),
+                  officina.consiglia(gs, team, part, size))
 
 
 def new_car_season(gs) -> None:
@@ -1469,6 +1493,9 @@ def new_car_season(gs) -> None:
         # le specifiche in verifica muoiono con la macchina su cui erano nate:
         # quello che si e' recuperato resta, il resto e' storia
         team.spec_trials = []
+    # e i dati dell'anno scorso raccontano un'altra macchina
+    from . import officina
+    officina.invecchia(gs, officina.DATI_ANNO)
 
 
 def technological_decay(gs) -> float:
@@ -1604,6 +1631,8 @@ def regulation_reset(gs, strength: float, era: dict | None = None) -> list:
             bonus = (quality - 0.75) * 14.0 * strength
             p.perf = max(45.0, base + bonus + prep_bonus + gs.rng.gauss(0, 2.4))
             p.condition = 100.0
+            # il concetto del ciclo vecchio non sopravvive alle regole nuove
+            p.disegno = {}
         if team.is_player:
             dopo = sum(x.perf for x in team.car.parts.values()) / len(team.car.parts)
             news.append(f"Regolamento nuovo: la vettura riparte {prima - dopo:.1f} punti "
@@ -1617,4 +1646,8 @@ def regulation_reset(gs, strength: float, era: dict | None = None) -> list:
         team.next_cycle_share = 0.0
         # concetto nuovo, tutto da riscoprire: e' il caos del primo anno
         team.car_understanding *= 0.15
+    from . import officina
+    officina.invecchia(gs, officina.DATI_CICLO / officina.DATI_ANNO)
+    for team in gs.teams.values():
+        team.car.strada = {}          # e la strada buona e' un'altra
     return news

@@ -30,6 +30,7 @@ class Kit:
     round_ready: int = 0     # da che gara si conta il lavoro della fabbrica
     cost: float = 0.0
     reason: str = "nuovo"    # "nuovo" dalla progettazione, "danno" da rifare
+    disegno: dict = field(default_factory=dict)  # il concetto e le scelte
     focus: str = ""          # la parte del giro su cui e' stata disegnata
 
     @property
@@ -83,6 +84,14 @@ def perf_for(team, driver_id: str, part: str) -> float:
     return team.car.parts[part].perf
 
 
+def disegno_per(team, driver_id: str, part: str) -> dict:
+    """Come e' disegnato quel componente su quella macchina."""
+    for k in team.kits or []:
+        if k.part == part and k.reason == "nuovo" and driver_id in k.fitted:
+            return k.disegno
+    return team.car.parts[part].disegno
+
+
 def best_perf(team, part: str) -> float:
     """La specifica piu' avanti che esiste per quel componente, montata o no."""
     valori = [team.car.parts[part].perf]
@@ -95,7 +104,7 @@ def open_kits(team) -> list:
 
 
 def add(gs, team, part: str, new_perf: float, old_perf: float, size: str,
-        cost: float = 0.0, focus: str = "") -> Kit:
+        cost: float = 0.0, focus: str = "", disegno: dict | None = None) -> Kit:
     """Registra un pezzo nuovo appena uscito dalla fabbrica."""
     if team.kits is None:
         team.kits = []
@@ -106,7 +115,8 @@ def add(gs, team, part: str, new_perf: float, old_perf: float, size: str,
         team.kits.remove(vecchio)
     k = Kit(part=part, label=C.CAR_PARTS[part]["label"], perf=round(new_perf, 2),
             old_perf=round(old_perf, 2), size=size,
-            ready=first_batch(team, size), round_ready=gs.round, cost=cost, focus=focus)
+            ready=first_batch(team, size), round_ready=gs.round, cost=cost, focus=focus,
+            disegno=dict(disegno or {}))
     team.kits.append(k)
     return k
 
@@ -161,6 +171,8 @@ def _promote(team, kit: Kit) -> None:
     if kit.reason == "nuovo" and kit.gain > 0:
         team.last_spec[kit.part] = kit.old_perf
     team.car.parts[kit.part].perf = kit.perf
+    if kit.reason == "nuovo":
+        team.car.parts[kit.part].disegno = dict(kit.disegno)
     if kit.focus:
         team.car.parts[kit.part].focus = kit.focus
     for d in (team.part_delta or {}).values():

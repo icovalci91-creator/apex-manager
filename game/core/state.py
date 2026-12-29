@@ -639,15 +639,17 @@ class GameState:
                     "dev_projects": [asdict(p) for p in t.dev_projects],
                     "spec_trials": [asdict(x) for x in t.spec_trials],
                     "car_parts": {k: {"perf": p.perf, "condition": p.condition,
-                                      "focus": p.focus}
+                                      "focus": p.focus, "disegno": p.disegno}
                                   for k, p in t.car.parts.items()},
                     "setup": t.car.setup, "setups": t.setups or {},
+                    "officina_auto": t.officina_auto, "dati": t.dati or {},
+                    "dati_grezzi": t.dati_grezzi, "dati_priorita": t.dati_priorita,
                     "auto_dev": t.auto_dev, "auto_setup": t.auto_setup,
                     "vivaio_auto": t.vivaio_auto, "contratti_auto": t.contratti_auto,
                     "part_delta": t.part_delta or {},
                     "last_spec": t.last_spec or {},
                     "kits": [asdict(k) for k in (t.kits or [])],
-                    "balance": t.car.balance,
+                    "balance": t.car.balance, "strada": t.car.strada or {},
                 } for t in self.teams.values()
             },
         }
@@ -782,8 +784,10 @@ class GameState:
                     t.car.parts[k].perf = p["perf"]
                     t.car.parts[k].condition = p["condition"]
                     t.car.parts[k].focus = p.get("focus", "")
+                    t.car.parts[k].disegno = dict(p.get("disegno") or {})
             t.car.setup = td.get("setup", t.car.setup)
             t.car.balance = float(td.get("balance", 0.0))
+            t.car.strada = {k: float(v) for k, v in (td.get("strada") or {}).items()}
             from .kits import Kit
             t.part_delta = {k: dict(v) for k, v in (td.get("part_delta") or {}).items()}
             t.last_spec = dict(td.get("last_spec") or {})
@@ -791,6 +795,10 @@ class GameState:
             t.kits = [Kit(**{k: v for k, v in x.items() if k in campi_k})
                       for x in (td.get("kits") or [])]
             t.auto_dev = bool(td.get("auto_dev", False))
+            t.officina_auto = bool(td.get("officina_auto", False))
+            t.dati = {k: float(v) for k, v in (td.get("dati") or {}).items()}
+            t.dati_grezzi = float(td.get("dati_grezzi", 0.0))
+            t.dati_priorita = str(td.get("dati_priorita") or "")
             t.auto_setup = bool(td.get("auto_setup", True))
             t.vivaio_auto = bool(td.get("vivaio_auto", True))
             t.contratti_auto = bool(td.get("contratti_auto", True))
