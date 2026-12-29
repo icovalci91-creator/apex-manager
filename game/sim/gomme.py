@@ -124,7 +124,8 @@ def asse_pista(track) -> float:
 
 def assali(track, asse_auto: float) -> tuple:
     """Quanto consuma davanti e quanto dietro, contro una macchina in pari."""
-    s = ASSE_PISTA * asse_pista(track) + ASSE_MACCHINA * max(-1.0, min(1.0, asse_auto))
+    s = ASSE_PISTA * (asse_pista(track) + 0.5 * getattr(track, "gomma_asse", 0.0))
+    s += ASSE_MACCHINA * max(-1.0, min(1.0, asse_auto))
     return 1.0 + s, 1.0 - s
 
 
@@ -146,7 +147,10 @@ def carattere(team, track, piloti_assetto: dict, ottimo: dict, media: float) -> 
             + 0.030 * abs(fuori["stiffness"]) + 0.015 * rigida)
     asse = (-0.6 * float(getattr(car, "balance", 0.0) or 0.0)
             + 0.8 * fuori["brake_bias"] + 0.4 * fuori["camber"])
-    return max(0.88, min(1.12, cura)), max(-1.0, min(1.0, asse))
+    # e chi la gomma di quest'anno non la conosce ancora la consuma di piu'
+    from ..core.gomme_nuove import NON_ADATTA
+    ignota = 1.0 + NON_ADATTA * (1.0 - float(getattr(team, "gomme_adatta", 1.0)))
+    return max(0.88, min(1.12, cura)) * ignota, max(-1.0, min(1.0, asse))
 
 
 def dolcezza(car) -> float:
@@ -209,7 +213,8 @@ def calore(sim, e) -> float:
     oltre = e.carcassa_t - e.finestra_t - CARCASSA_SOGLIA
     if oltre <= 0.0:
         return 0.0
-    return CALORE_S * oltre * float(getattr(sim.track, "grip_rel", 1.0)) * sim.tyre_deg
+    return (CALORE_S * oltre * float(getattr(sim.track, "grip_rel", 1.0)) * sim.tyre_deg
+            * getattr(sim.track, "gomma_calore", 1.0))
 
 
 def fuori(e) -> float:

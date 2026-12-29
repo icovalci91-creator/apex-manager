@@ -83,6 +83,7 @@ class Team:
     osservati: dict = None       # quanto si sa delle macchine degli altri, 0..1
     consegne: int = 0            # gare prima che la squadra si fidi del nuovo capo
     osserva_chi: str = ""        # chi si segue per primo nei weekend
+    gomme_adatta: float = 1.0    # quanto la macchina conosce le gomme di quest'anno
     spunti_usati: list = None    # le idee gia' prese quest'anno
     auto_setup: bool = True      # gli ingegneri di pista preparano l'assetto da soli
     staff: list = field(default_factory=list)        # oggetti Staff

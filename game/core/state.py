@@ -102,6 +102,7 @@ class GameState:
     weekend: object = None         # il fine settimana aperto (sim.session.WeekendState)
     track_history: dict = field(default_factory=dict)   # albo d'oro per circuito
     nomine: dict = field(default_factory=dict)       # track_id -> mescole portate, se cambiate
+    gomme: dict = field(default_factory=dict)        # la gamma di quest'anno e quella dopo (core.gomme_nuove)
     soste_viste: dict = field(default_factory=dict)  # track_id -> soste medie dell'ultima gara
 
     tracks: list = field(default_factory=list)
@@ -310,6 +311,8 @@ class GameState:
                     f"nuovo ciclo tecnico.", "team")
         from .setup import new_weekend
         new_weekend(gs)
+        from . import gomme_nuove
+        gomme_nuove.applica(gs)
         return gs
 
     def _restore_calendar(self, calendario, candidati) -> None:
@@ -545,6 +548,7 @@ class GameState:
             "track_history": self.track_history,
             "nomine": self.nomine,
             "soste_viste": self.soste_viste,
+            "gomme": self.gomme,
             "race_distance": self.race_distance,
             "founding": getattr(self, "founding", None),
             "pu_program": getattr(self, "pu_program", {}),
@@ -662,6 +666,7 @@ class GameState:
                     "osservati": t.osservati or {}, "osserva_chi": t.osserva_chi,
                     "consegne": t.consegne,
                     "spunti_usati": list(t.spunti_usati or []),
+                    "gomme_adatta": t.gomme_adatta,
                     "officina_auto": t.officina_auto, "dati": t.dati or {},
                     "dati_grezzi": t.dati_grezzi, "dati_priorita": t.dati_priorita,
                     "auto_dev": t.auto_dev, "auto_setup": t.auto_setup,
@@ -832,6 +837,7 @@ class GameState:
             t.osserva_chi = str(td.get("osserva_chi") or "")
             t.consegne = int(td.get("consegne", 0))
             t.spunti_usati = list(td.get("spunti_usati") or [])
+            t.gomme_adatta = float(td.get("gomme_adatta", 1.0))
             t.dati = {k: float(v) for k, v in (td.get("dati") or {}).items()}
             t.dati_grezzi = float(td.get("dati_grezzi", 0.0))
             t.dati_priorita = str(td.get("dati_priorita") or "")
@@ -881,8 +887,9 @@ class GameState:
         gs.test_inverno = dict(data.get("test_inverno") or {})
         gs.nomine = {k: [int(x) for x in v] for k, v in (data.get("nomine") or {}).items()}
         gs.soste_viste = dict(data.get("soste_viste") or {})
-        for t in list(gs.tracks) + list(gs.candidates):
-            t.nomina = gs.nomine.get(t.id)
+        from . import gomme_nuove
+        gs.gomme = gomme_nuove.carica(data.get("gomme"))
+        gomme_nuove.applica(gs)
         if data.get("weekend"):
             from ..sim.session import WeekendState
             gs.weekend = WeekendState.from_dict(data["weekend"], gs)

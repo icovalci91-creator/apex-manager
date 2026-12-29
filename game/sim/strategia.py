@@ -97,7 +97,7 @@ def costo_giri(track, e, laps: int, temp: float, quota: float, deg: float,
                      else W.PERDITA_GOMMA + W.CADUTA_GOMMA * (x - 1.0))
             dentro += (superficie - dentro) * GO.CARCASSA
             giri.append(grip * (tyres.distacco_gara(track, m) + persa * W.GOMMA_S
-                                + GO.CALORE_S * deg * max(0.0, dentro - soglia)))
+                                + GO.CALORE_S * deg * getattr(track, "gomma_calore", 1.0) * max(0.0, dentro - soglia)))
         if limite:
             # oltre il limite del fornitore non si gira: un treno usato ci arriva prima
             nuovo = e.stock is None or e.stock.get(m, 0) > 0

@@ -697,7 +697,7 @@ Tornando su una voce si ritrova l'ultima scheda aperta.
 | Sede e tecnologie | La sede in 3D con le tecnologie di ogni edificio e i cantieri; dieci strutture da potenziare o costruire, budget capitale a parte dal cap, obsolescenza, confronto con gli avversari |
 | Test privati | Otto giornate l'anno (dieci con una pista di proprieta') (le prove collettive stanno in calendario): dove girare, con chi, per quale programma |
 | Finanze e sponsor | Bilancio per mese e per anno, trattative con gli sponsor |
-| Regolamento | Tre schede: **In vigore** (il libro delle regole con i numeri veri: motore, energia, componenti, telaio, aero, gomme, punti, soldi, scala ATR e le norme straordinarie che una Commissione ha votato), **Il ciclo che verrà** (a che punto è il tavolo, la bozza sul motore, la spinta verso l'elettrico, il nostro programma e le architetture a confronto con quanto siamo attrezzati per ognuna), **Commissione** (chi vota, cosa è già passato, cosa si vota adesso) |
+| Regolamento | Quattro schede: **In vigore** (il libro delle regole con i numeri veri: motore, energia, componenti, telaio, aero, gomme, punti, soldi, scala ATR e le norme straordinarie che una Commissione ha votato), **Il ciclo che verrà** (a che punto è il tavolo, la bozza sul motore, la spinta verso l'elettrico, il nostro programma e le architetture a confronto con quanto siamo attrezzati per ognuna), **Gomme** (la gamma di quest'anno e il cantiere di quella dopo), **Commissione** (chi vota, cosa è già passato, cosa si vota adesso) |
 | Classifiche / Calendario / Storico | Mondiali, i tracciati con la scheda di ogni gran premio, cicli tecnici e albo d'oro |
 
 ### La scheda di un gran premio
@@ -1212,6 +1212,17 @@ contano anche quelli delle prove, e in gara fanno due soste per tutti. Altrove l
 il venerdì le gomme tornano rovinate. E a fine stagione guarda com'è andata: dove si sono fermati
 tutti una volta sola può portare gomme più morbide o saltare un gradino, dove le soste sono state
 troppe torna sul duro.
+
+**Le gomme dell'anno dopo.** Cambiano ogni inverno, e il calendario è quello vero. Fra maggio e
+ottobre il fornitore prova i prototipi quattro volte, con tre squadre per volta: quando tocca a
+noi l'invito arriva nell'agenda della settimana. Due giorni in pista costano poco meno di mezzo
+milione e meccanici stanchi per le soste di domenica, e in cambio la macchina nuova nasce sapendo
+per che gomma è disegnata. Il **1 settembre** si congela la costruzione, il **15 dicembre** le
+mescole. Da quel momento conta quanto si è pronti: i giorni coi prototipi, quanto si è chiesta al
+reparto una macchina gentile con le gomme, la mano di chi la regola. Chi arriva impreparato
+consuma di più e recupera correndo, in mezza stagione. Nel 2027 torna la C6, le gomme soffrono di
+più il calore e le intermedie diventano due (quale montare lo decide il muretto); dal 2028 il
+fornitore decide guardando quante soste si sono fatte. Tutto sta in **Regolamento > Gomme**.
 
 Quanto sposta questa scelta va detto com'è: rimisurata su ventiquattro gare ad Albert Park,
 con la stessa macchina e gli stessi piloti, fra otto morbide e tre morbide cambiano tre decimi

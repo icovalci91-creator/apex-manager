@@ -713,6 +713,7 @@ class RaceSim:
         # degrado imposto dal regolamento in vigore: fisso per tutta la gara
         reg = getattr(gs, "regulations", None) or {}
         self.tyre_deg = float(reg.get("tyres", {}).get("deg_multiplier", 1.0))
+        self.due_inter = bool(reg.get("tyres", {}).get("due_intermedie"))
         # gare accorciate: gomme e soglie di strategia si accorciano con loro,
         # altrimenti una gara al 50% si correrebbe senza mai fermarsi
         self.distance = float(getattr(gs, "race_distance", 1.0))
@@ -879,11 +880,13 @@ class RaceSim:
             # quando si monta la slick su una pista che si sta asciugando
             mismatch = 0.0
             if acqua > 0.45 and e.tyre != "wet":
-                mismatch = 12.0 if e.tyre in ("soft", "medium", "hard") else 2.5
+                # con due intermedie quella per l'acqua vera arriva piu' in la'
+                mismatch = (12.0 if e.tyre in ("soft", "medium", "hard")
+                            else 1.2 if self.due_inter else 2.5)
             elif 0.15 < acqua <= 0.45 and e.tyre not in ("inter", "wet"):
                 mismatch = 7.0
             elif acqua <= 0.15 and e.tyre in ("inter", "wet"):
-                mismatch = 4.0
+                mismatch = 2.8 if self.due_inter and e.tyre == "inter" else 4.0
             t += mismatch
             t += (85.0 - e.wet_skill) * 0.06 * acqua * 4.0
             # e con l'acqua alta non e' piu' una questione di aderenza: e'

@@ -100,6 +100,12 @@ def nomine_nuove(gs, piu_morbida: int = 5) -> list:
     import random
     righe = []
     for t in list(gs.tracks) + list(gs.candidates):
+        if (piu_morbida > 5 and t.id not in gs.nomine and nomination(t)["soft"] == 5
+                and float(t.traits.get("tyre_wear", 0.6)) <= 0.40):
+            # la prima volta che c'e' la C6 la si porta dove si consuma meno
+            gs.nomine[t.id] = t.nomina = [4, 5, 6]
+            righe.append(f"{t.gp}: {nomination_label(t)}")
+            continue
         storia = (gs.soste_viste or {}).get(t.id)
         if not storia:
             continue
@@ -125,7 +131,7 @@ def nomine_nuove(gs, piu_morbida: int = 5) -> list:
 
 def specifica(track, mescola: str) -> dict:
     """Che gomma c'e' sotto quel colore, su questo circuito."""
-    return SPECIFICA[nomination(track)[mescola]]
+    return (getattr(track, "gamma", None) or SPECIFICA)[nomination(track)[mescola]]
 
 
 def distacco(track, mescola: str) -> float:

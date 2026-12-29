@@ -279,6 +279,9 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
     msgs += passaggio.dopo_gara(gs)
     msgs += tecnologie.dopo_gara(gs)
     msgs += settimana.dopo_gara(gs)
+    from . import gomme_nuove
+    for m in gomme_nuove.dopo_gara(gs):
+        gs.push(m, "regole")
     msgs += development.check_trials(gs, player)
     msgs += development.advance_projects(gs, player)
     development.ai_development(gs)
@@ -501,6 +504,10 @@ def end_season(gs) -> dict:
     report["rules"] += powertrain.end_season(gs)
     # la vettura dell'anno prossimo: quello che il reparto ha preparato durante
     # la stagione scende in pista adesso
+    # le gomme prima della macchina: si guarda cosa si era chiesto al reparto, e
+    # subito dopo quelle indicazioni diventano la vettura e si azzerano
+    from . import gomme_nuove, tyres
+    report["rules"] += gomme_nuove.fine_stagione(gs)
     report["progress"] += nextcar.end_season(gs)
     # e poi c'e' l'inverno vero e proprio: quattro mesi in cui non si corre e
     # tutti i reparti lavorano insieme su quello che l'anno appena finito ha
@@ -542,11 +549,11 @@ def end_season(gs) -> dict:
     # quello che era stato votato per quest'anno entra in vigore adesso, non
     # il giorno in cui e' stato approvato
     report["rules"] += rules.apply_pending(gs)
-    from . import tyres
     righe = tyres.nomine_nuove(gs, tyres.piu_morbida(gs))
     if righe:
         gs.push("Il fornitore cambia le mescole su " + str(len(righe)) + " piste: "
                 + "; ".join(righe[:6]) + ".", "regole")
+    gomme_nuove.applica(gs)
     for t in gs.teams.values():          # anno nuovo: si riparte da gennaio
         t.set_clock(gs.season, 1, 0)
     gs.round = 0
