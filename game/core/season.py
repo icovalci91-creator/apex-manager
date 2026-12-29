@@ -246,6 +246,9 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
     """Sviluppo, notizie e avanzamento del calendario."""
     msgs = []
     player = gs.player
+    # chi arriva alla gara senza essere passato dall'agenda se la ritrova chiusa
+    from . import settimana
+    settimana.chiudi(gs)
     if dev_budget is None or pu_budget is None:
         auto_dev, auto_pu = player_budgets(gs)
         dev_budget = auto_dev if dev_budget is None else dev_budget
@@ -269,6 +272,7 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
     msgs += ruoli.dopo_gara(gs)
     msgs += passaggio.dopo_gara(gs)
     msgs += tecnologie.dopo_gara(gs)
+    msgs += settimana.dopo_gara(gs)
     msgs += development.check_trials(gs, player)
     msgs += development.advance_projects(gs, player)
     development.ai_development(gs)
@@ -313,6 +317,7 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
     # nuovo appuntamento, foglio bianco: l'assetto di domenica scorsa non dice
     # niente sulla pista di domenica prossima
     setup.new_weekend(gs)
+    settimana.lunedi(gs)
     return msgs
 
 

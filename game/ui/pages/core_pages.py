@@ -22,16 +22,20 @@ class HQPage(Page):
     def build(self) -> None:
         r = self.rect
         self.widgets = []
-        self.news = ScrollList((r.x + r.w * 0.68, r.y + 190, r.w * 0.32 - 4, r.h - 200),
+        self.news = ScrollList((r.x + r.w * 0.68, r.y + 190, r.w * 0.32 - 4, self._alto() - 200),
                                row_h=54, draw_row=self._draw_news)
         self.widgets.append(self.news)
+
+    def _alto(self) -> int:
+        """Sotto questa misura le schede non si stringono piu': si scorre."""
+        return max(self.rect.h, 540)
 
     def refresh(self) -> None:
         self.build()
         self.news.items = list(self.gs.inbox)
 
     def _draw_news(self, surf, rect, i, item) -> None:
-        colours = {"tecnico": T.ACCENT, "gara": T.GOLD, "team": T.OK,
+        colours = {"tecnico": T.ACCENT, "settimana": T.WARN, "gara": T.GOLD, "team": T.OK,
                    "mercato": (200, 140, 255), "regole": T.WARN}
         c = colours.get(item.get("kind"), T.DIM)
         pygame.draw.rect(surf, c, (rect.x + 4, rect.y + 8, 3, rect.h - 16))
@@ -53,6 +57,7 @@ class HQPage(Page):
         r, gs, team = self.rect, self.gs, self.team
         col = T.hex_rgb(team.colour)
         cw = (r.w - 48) / 4
+        self.content_h = self._alto()
         # sotto la liquidita' c'e' di chi e' la squadra: decide da dove
         # arrivano i soldi, dove vanno quelli che avanzano e quanto si e'
         # disposti a perdere prima di tirare il freno
@@ -77,7 +82,7 @@ class HQPage(Page):
              ev["titolo"] if ev else "stagione conclusa", accent=T.ACCENT)
 
         # prossima gara con tracciato
-        left = pygame.Rect(r.x, r.y + 92, r.w * 0.33, r.h - 100)
+        left = pygame.Rect(r.x, r.y + 92, r.w * 0.33, self._alto() - 100)
         T.panel(surf, left, T.PANEL, radius=10, border=T.LINE)
         prova = bool(ev) and ev["serie"] == "test"
         testa = f"PROSSIMA GARA - {ev['sigla']}" if ev else "PROSSIMA GARA"
@@ -134,7 +139,7 @@ class HQPage(Page):
                         (left.x + 16, y), 12, T.DIM_2, left.w - 32)
 
         # piloti e reparti
-        mid = pygame.Rect(r.x + r.w * 0.34, r.y + 92, r.w * 0.32, r.h - 100)
+        mid = pygame.Rect(r.x + r.w * 0.34, r.y + 92, r.w * 0.32, self._alto() - 100)
         T.panel(surf, mid, T.PANEL, radius=10, border=T.LINE)
         T.text(surf, "I NOSTRI PILOTI", (mid.x + 16, mid.y + 12), 12, T.DIM_2, bold=True)
         # le medie della griglia, una volta sola per fotogramma invece che una
@@ -213,7 +218,7 @@ class HQPage(Page):
                      riferimento=media)
             y += passo_rep
 
-        right = pygame.Rect(r.x + r.w * 0.68, r.y + 92, r.w * 0.32 - 4, r.h - 100)
+        right = pygame.Rect(r.x + r.w * 0.68, r.y + 92, r.w * 0.32 - 4, self._alto() - 100)
         T.panel(surf, right, T.PANEL, radius=10, border=T.LINE)
         T.text(surf, "NOTIZIE DALLA SQUADRA", (right.x + 16, right.y + 12), 12, T.DIM_2, bold=True)
         super().draw(surf)

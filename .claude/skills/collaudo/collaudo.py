@@ -358,6 +358,8 @@ class Collaudo:
 
     def weekend_f1(self, tr) -> dict:
         """Lo stesso ordine della scena del weekend, un passo dopo l'altro."""
+        from game.core import settimana
+        settimana.chiudi(self.gs)
         gs, S = self.gs, self.S
         ws = S.WeekendState(track=tr, weather=self.Weather.generate(tr, gs.rng))
         # le gomme si consegnano prima di scendere in pista: il giocatore prende

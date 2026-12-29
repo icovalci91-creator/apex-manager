@@ -668,7 +668,7 @@ La barra a sinistra ha sette voci; ognuna apre le sue schede, in cima alla pagin
 
 | Voce | Schede |
 |---|---|
-| Home | Quartier generale |
+| Home | Quartier generale, La settimana |
 | Vettura | Assetto e pezzi, Officina, Sviluppo, Power unit, Test privati |
 | Piloti | Piloti e mercato, Vivaio |
 | Staff | Staff tecnico, Ingegneri, Organico reparti |
@@ -2058,6 +2058,26 @@ tecnici, progettisti, aerodinamici, motoristi, strateghi, ingegneri di pista, pi
 di liberi. Fra i piloti ci sono i ragazzi di Formula 2 e Formula 3. Valori, ingaggi ed eta' sono
 stime di gioco. Le carriere gia' cominciate ricevono i nomi nuovi fra i liberi.
 
+### La settimana fra una gara e l'altra
+
+Nella Home, scheda **La settimana**: sette giorni in fila, dalla riunione del lunedi' alla gara.
+Si va avanti un giorno per volta, o si preme il prossimo evento e si parte subito.
+
+**Le mezze giornate.** Tre, e in ognuna si fa una cosa sola: la galleria (il pacchetto in arrivo,
+i dati di gara, la taratura), il simulatore (i titolari, la riserva, il pezzo nuovo), i meccanici
+(prove di sosta, riposo, una mano in fabbrica). Se non scegli vale la proposta del reparto.
+
+**Quello che capita.** Da una a tre questioni per settimana, prese da sedici tipi e legate a come
+sta la squadra: lo sponsor che vuole un pilota a cena, i cassoni fermi in aeroporto, una partita di
+carbonio venuta male, un tecnico che ha ricevuto una telefonata, la FIA che vuole i conti, due
+compagni che non si parlano. Ogni strada dice quanto costa e cosa ci si aspetta; dove c'e' un
+rischio lo dice, senza dire come va a finire. Certe risposte tornano indietro dopo tre gare.
+
+**Le scadenze e la delega.** Una questione non decisa in tempo la decide chi ne risponde, e se e'
+uno bravo di solito sceglie bene. Con **Ci pensano i responsabili** fanno tutto loro. Il
+proprietario decide su soldi e sponsor, il team principal sul resto. Alle squadre del computer
+capitano le stesse cose, con le stesse conseguenze.
+
 ### Prima del via: le strategie a confronto
 
 Dalla schermata del weekend, **Confronta le strategie** mette in fila sette piani. Ognuno lo
@@ -2956,7 +2976,7 @@ game/model/          track (geometria + modello di giro), car, people, team,
                      disegno (il progettista dei circuiti inventati)
 game/core/           state (mondo e salvataggi), economy, development,
                      officina (tappe dei pacchetti, dati, simulatore), tecnologie
-                     (gli alberi e i cantieri), galleria (carico pezzo per pezzo),
+                     (gli alberi e i cantieri), settimana (l'agenda), galleria (carico pezzo per pezzo),
                      powertrain, engineering, market, rules, season,
                      serie (le categorie minori), formulae (il mondiale
                      elettrico), wec (il mondiale endurance)

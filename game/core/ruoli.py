@@ -270,7 +270,7 @@ def cambia_squadra(gs, tid: str) -> str:
     vecchia.pu_building = False
     vecchia.inverno_aperto = False
     for campo in ("auto_dev", "officina_auto", "auto_setup", "vivaio_auto",
-                  "contratti_auto", "tavolo_auto"):
+                  "contratti_auto", "tavolo_auto", "settimana_auto"):
         setattr(nuova, campo, bool(getattr(vecchia, campo)))
     gs.weekend = None
     gs.analisi = None

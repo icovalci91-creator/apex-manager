@@ -17,7 +17,8 @@ from ..widgets import Button, ScrollList
 # guardare, dalle schede in cima alla pagina.
 # (id, etichetta, icona, [(pagina, scheda), ...])
 SEZIONI = [
-    ("home",       "Home",       "hq",        [("hq", "Quartier generale")]),
+    ("home",       "Home",       "hq",        [("hq", "Quartier generale"),
+                                               ("settimana", "La settimana")]),
     ("vettura",    "Vettura",    "car",       [("car", "Assetto e pezzi"),
                                                ("officina", "Officina"),
                                                ("dev", "Sviluppo"),
@@ -60,6 +61,7 @@ TESTA_H = 70
 SCHEDE_H = 50
 DESCRIZIONI = {
     "hq": "La squadra a colpo d'occhio: soldi, macchina, piloti, prossima gara",
+    "settimana": "Quello che succede fra una gara e l'altra",
     "car": "I pezzi, le prestazioni e l'assetto per il prossimo weekend",
     "officina": "La macchina pezzo per pezzo: si disegna, si simula, si segue",
     "dev": "Il lavoro di reparto, i vincoli e il regolamento che arriva",
@@ -223,11 +225,13 @@ class GameShell(Scene):
     # -------------------------------------------------------------- costruzione
     def _make_pages(self) -> None:
         from ..pages import (academy_page, core_pages, finance_pages, formulae_page,
-                             officina_page, riunioni_page, rivali_page, sede_page, tavolo_page,
+                             officina_page, riunioni_page, rivali_page, sede_page, settimana_page,
+                             tavolo_page,
                              people_pages, testing_page, wec_page, workforce_page,
                              world_pages)
         self.pages = {
             "hq": core_pages.HQPage(self),
+            "settimana": settimana_page.SettimanaPage(self),
             "car": core_pages.CarPage(self),
             "officina": officina_page.OfficinaPage(self),
             "dev": core_pages.DevPage(self),

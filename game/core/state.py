@@ -652,6 +652,8 @@ class GameState:
                     "intesa": t.intesa or {}, "autorita": t.autorita,
                     "integrazione": t.integrazione, "tavolo": t.tavolo or {},
                     "tavolo_auto": t.tavolo_auto, "riunione": t.riunione or {},
+                    "settimana": t.settimana or {},
+                    "settimana_auto": t.settimana_auto,
                     "osservati": t.osservati or {}, "osserva_chi": t.osserva_chi,
                     "consegne": t.consegne,
                     "spunti_usati": list(t.spunti_usati or []),
@@ -819,6 +821,8 @@ class GameState:
             t.tavolo = dict(td.get("tavolo") or {})
             t.tavolo_auto = bool(td.get("tavolo_auto", False))
             t.riunione = dict(td.get("riunione") or {})
+            t.settimana = dict(td.get("settimana") or {})
+            t.settimana_auto = bool(td.get("settimana_auto", False))
             t.osservati = {k: float(v) for k, v in (td.get("osservati") or {}).items()}
             t.osserva_chi = str(td.get("osserva_chi") or "")
             t.consegne = int(td.get("consegne", 0))

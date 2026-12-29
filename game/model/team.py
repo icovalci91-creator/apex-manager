@@ -78,6 +78,8 @@ class Team:
     tavolo: dict = None          # le questioni fra reparti (core.tavolo)
     tavolo_auto: bool = False    # e le decide il team principal senza chiedere
     riunione: dict = None        # la riunione tecnica della settimana (core.riunione)
+    settimana: dict = None       # l'agenda fra una gara e l'altra (core.settimana)
+    settimana_auto: bool = False # e la manda avanti chi risponde di ogni cosa
     osservati: dict = None       # quanto si sa delle macchine degli altri, 0..1
     consegne: int = 0            # gare prima che la squadra si fidi del nuovo capo
     osserva_chi: str = ""        # chi si segue per primo nei weekend
@@ -225,7 +227,7 @@ class Team:
     @property
     def pit_strength(self) -> float:
         return 0.55 * self._fac("pit_crew") + 0.45 * self._s("chief_mechanic", "reliability") \
-            + self._tec("soste")
+            + self._tec("soste") + float((self.settimana or {}).get("soste", 0.0))
 
     @property
     def reliability_strength(self) -> float:

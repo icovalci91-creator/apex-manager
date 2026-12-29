@@ -6,7 +6,7 @@ import time
 import pygame
 
 from ... import config as C
-from ...core import ruoli, season as SEASON
+from ...core import ruoli, season as SEASON, settimana
 from ...core import tyres as TY
 from ...sim import session as S
 from ...sim import hotlap as HOT
@@ -54,6 +54,8 @@ class WeekendScene(Mappa3D, Scene):
         if (ripreso is None or ripreso.track is not self.track
                 or ripreso.gara != gs.round):
             ripreso = None
+            # si parte: quello che in agenda era rimasto aperto si chiude adesso
+            settimana.chiudi(gs)
             gs.weekend = S.WeekendState(track=self.track, gara=gs.round,
                                         weather=Weather.generate(self.track, gs.rng))
         self.ws = gs.weekend
