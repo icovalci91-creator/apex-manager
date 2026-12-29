@@ -5,7 +5,7 @@ import pygame
 
 from ...core import wec as WEC
 from ...sim import endurance as EN
-from .. import fx, trackdraw
+from .. import fx, segnali, trackdraw
 from .. import theme as T
 from ..app import Scene
 from ..widgets import Button, Toggle
@@ -219,7 +219,8 @@ class EnduranceScene(Scene):
                      "treno di gomme due turni, il secondo a fatica.",
                      "Un pilota rende il suo per un paio d'ore, poi cala e sbaglia di piu'; a "
                      "quattro ore deve scendere.",
-                     "Fermarsi con la bandiera gialla costa meno: gli altri intanto vanno piano.",
+                     "Con la safety car fermarsi costa meno, e i box sono aperti. Con la Full "
+                     "Course Yellow la corsia e' chiusa: si entra solo in emergenza.",
                      "Al volante della strategia ci sei tu. Se vuoi, in qualunque momento lasci "
                      "fare al capo del muretto."):
             y += T.paragraph(surf, riga, (sx.x + 18, y), 14, T.DIM, sx.w - 36) + 8
@@ -262,7 +263,9 @@ class EnduranceScene(Scene):
             T.text(surf, str(i), (r.x + 32, ty), 14, T.DIM, align="right")
             pygame.draw.rect(surf, self._colore(v), (r.x + 38, y + 5, 3, rh - 12))
             T.text(surf, v.nome, (r.x + 46, ty), 14, T.DIM_2 if fuori else T.TEXT, bold=v.nostra,
-                   maxw=140)
+                   maxw=122 if v.bandiera else 140)
+            if v.bandiera and not fuori:
+                segnali.disegna(surf, v.bandiera, (col_pil - 26, ty + 4), 12, mossa=False)
             # con le gomme da pioggia il nome e' azzurro
             T.text(surf, v.pilota.nome, (col_pil, ty), 12,
                    (110, 180, 250) if v.mescola == "pioggia" else T.DIM,
@@ -291,8 +294,9 @@ class EnduranceScene(Scene):
         T.text(surf, _ore(sim.resta), (w - 28, 8), 28, T.TEXT, bold=True, align="right")
         T.text(surf, "ore alla fine", (w - 28, 44), 12, T.DIM, align="right")
         x = w - 150
-        for vero, scritta, fondo in ((sim.gialla > 0, "FULL COURSE YELLOW", (120, 96, 20)),
-                                     (sim.pioggia > 0, "PIOGGIA", (24, 70, 130)),
+        larga = segnali.cartello(surf, sim.stato_pista(), x, 17)
+        x -= larga + 8 if larga else 0
+        for vero, scritta, fondo in ((sim.pioggia > 0, "PIOGGIA", (24, 70, 130)),
                                      (sim.notte, "NOTTE", (40, 36, 84))):
             if vero:
                 larga = T.width(scritta, 14, True) + 28
@@ -323,7 +327,9 @@ class EnduranceScene(Scene):
     def _cronaca(self, surf, r) -> None:
         T.panel(surf, r, T.PANEL, radius=10, border=T.LINE)
         quante = max(1, int((r.h - 16) // 19))
-        tinte = {"warn": T.WARN, "dnf": T.BAD, "sc": T.GOLD, "flag": T.OK, "pit": T.ACCENT}
+        tinte = {"warn": T.WARN, "dnf": T.BAD, "sc": T.GOLD, "flag": T.OK, "pit": T.ACCENT,
+                 "gialla": T.GOLD, "verde": T.OK, "rossa": T.BAD, "arancio": segnali.ARANCIO,
+                 "bianconera": T.TEXT, "pen": T.WARN}
         for i, (t, testo, tipo) in enumerate(reversed(self.sim.cronaca[-quante:])):
             y = r.y + 8 + i * 19
             T.text(surf, _ore(t), (r.x + 48, y), 12, T.DIM_2, align="right")
@@ -382,11 +388,15 @@ class EnduranceScene(Scene):
         if v.in_box > 0:
             messaggio, col = f"Ai box, ancora {v.in_box:.0f} s", T.WARN
         elif (sim.pioggia > 0) != (v.mescola == "pioggia"):
-            messaggio, col = "Le gomme sono sbagliate per questa pista: conviene fermarsi", T.BAD
+            messaggio, col = "Gomme sbagliate per questa pista: conviene fermarsi", T.BAD
         elif sim.autonomia_s(v) < AVVISO_S < sim.resta and not v.delegata:
             messaggio, col = "Fra poco ci si ferma: scegli gomme e pilota", T.GOLD
-        elif sim.gialla > 0 and v.energia < 0.7 and not v.delegata:
-            messaggio, col = "Con la gialla la sosta costa quasi la meta'", T.GOLD
+        elif v.bandiera == "arancio":
+            messaggio, col = "Nera e arancione: a fine giro si rientra a riparare", T.BAD
+        elif not sim.box_aperti:
+            messaggio, col = "Corsia dei box chiusa", T.WARN
+        elif sim.neutra == "sc" and v.energia < 0.7 and not v.delegata:
+            messaggio, col = "Safety car: adesso la sosta costa quasi la meta'", T.GOLD
         T.text(surf, messaggio, (r.x + 16, y + 2), 13, col, bold=True, maxw=r.w - 32)
 
     def _fine(self, surf, w: int, h: int) -> None:

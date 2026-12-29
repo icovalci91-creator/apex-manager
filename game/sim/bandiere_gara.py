@@ -10,7 +10,7 @@ La rossa: un incidente che lascia le barriere da rifare, o troppa acqua per
 girare. Ci si ferma tutti alla fine del giro del primo, i distacchi spariscono,
 le gomme si cambiano senza pagare la sosta, e si riparte da fermi. E' la cosa
 che piu' di tutte puo' rovesciare una domenica, e per questo e' rara: una gara
-ogni sei o sette.
+ogni dieci, piu' o meno.
 """
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ def blu(sim) -> None:
             continue
         sim.doppiati[(e.driver_id, davanti.driver_id)] = indietro
         davanti.da_perdere += sim.rng.uniform(*BLU_PERSI)
+        sim.mostra(davanti, "blu", 5.0)
         e.da_perdere += sim.rng.uniform(0.3, 1.7) * (BLU_ATTESA + BLU_ATTESA_STRETTA
                                                      * max(0.0, 0.75 - ot))
         if davanti.is_player:
@@ -69,8 +70,8 @@ GIRI_MINIMI = 5               # con meno giri da correre non si ferma piu' la ga
 
 
 def puo(sim) -> bool:
-    return (not sim.rosse and not sim.rossa_chiesta and sim.kind == "gp"
-            and sim.leader_lap >= 1 and sim.laps - sim.leader_lap > GIRI_MINIMI)
+    return (not sim.rosse and not sim.rossa_chiesta and sim.kind in ("gp", "eprix")
+            and sim.leader_lap >= 1 and sim.giri_mancanti() > GIRI_MINIMI)
 
 
 def chiedi(sim, motivo: str) -> None:
@@ -78,7 +79,7 @@ def chiedi(sim, motivo: str) -> None:
     sim.rossa_chiesta, sim.rossa_giro = True, sim.leader_lap
     sim.vsc = False
     sim.safety_car = max(sim.safety_car, 600.0)
-    sim.log(f"BANDIERA ROSSA: {motivo}", "sc")
+    sim.log(f"BANDIERA ROSSA: {motivo}", "rossa")
 
 
 def esponi(sim) -> None:
@@ -107,10 +108,15 @@ def esponi(sim) -> None:
         MV.azzera(e)
         e.da_perdere = 0.0
         e.damage *= 0.35                      # con le macchine ferme si ripara
-        cambia(sim, e)
+        e.nera_arancio, e.bandiera, e.bandiera_t = False, "", 0.0
+        if sim.kind == "gp":
+            cambia(sim, e)                    # in Formula E le gomme sono quelle
+    sim.segnali = []
     sim.doppiati.clear()
     sim._coda = fila
-    sim.log("Gara sospesa: si puo' lavorare sulle macchine e cambiare gomme", "sc")
+    sim.log("Gara sospesa: si puo' lavorare sulle macchine e cambiare gomme"
+            if sim.kind == "gp" else "Gara sospesa: tutti in corsia box, il tempo si ferma",
+            "rossa")
 
 
 def cambia(sim, e, mescola: str = "") -> None:
@@ -157,11 +163,13 @@ def riparti(sim) -> None:
     w = sim.weather
     if w.wet > ACQUA_RIPARTE:
         w.wet = ACQUA_RIPARTE
-        sim.meteo_target = min(sim.meteo_target, ACQUA_RIPARTE)
+        if hasattr(sim, "meteo_target"):
+            sim.meteo_target = min(sim.meteo_target, ACQUA_RIPARTE)
     for e in sim.entrants:
         # chi alla radio ha chiesto un'altra gomma la trova montata
-        if e.status == "running" and e.box_richiesto:
+        if e.status == "running" and getattr(e, "box_richiesto", ""):
             voluta, e.box_richiesto = e.box_richiesto, ""
             if voluta != e.tyre:
                 cambia(sim, e, voluta)
-    sim.log("Si riparte da fermi!", "flag")
+    sim.verde_t = 6.0
+    sim.log("Si riparte da fermi!", "verde")

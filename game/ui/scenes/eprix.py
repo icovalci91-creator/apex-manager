@@ -26,7 +26,7 @@ from ...sim import muretto as MU
 from ...sim.weekend import Weather
 from .. import grafica_gara as GG
 from .. import theme as T
-from .. import bandiere, fx, trackdraw
+from .. import bandiere, fx, segnali, trackdraw
 from ..app import Scene
 from ..mappa3d import Mappa3D
 from .analisi import apri_analisi
@@ -722,11 +722,8 @@ class EPrixScene(Mappa3D, Scene):
             T.text(surf, f"{sim.best_lap_by}  {T.fmt_time(sim.best_lap)}",
                    (destra, 24), 14, T.TEXT, mono=True, align="right")
             destra -= 200
-        if sim.safety_car > 0:
-            nome = "FULL COURSE YELLOW" if sim.vsc else "SAFETY CAR"
-            T.text(surf, nome, (destra, 8), 13, T.WARN, bold=True, align="right")
-            T.text(surf, "si perde energia", (destra, 26), 12, T.WARN, align="right")
-            destra -= 180
+        larga = segnali.cartello(surf, sim.stato_pista(), destra, 12)
+        destra -= larga + 16 if larga else 0
         T.text(surf, f"{self.track.name.upper()}  -  {etichetta}", (x0, 10), 20,
                T.GOLD if sim.ultimo_giro else T.TEXT, bold=True,
                maxw=max(120, destra - x0 - 16))
@@ -775,6 +772,7 @@ class EPrixScene(Mappa3D, Scene):
             self.pts = trackdraw.fit_points(self.track, vista.inflate(-30, -30))
             self.pts_rect = tuple(vista)
         trackdraw.draw_track(surf, self.track, vista, width=14, pts=self.pts)
+        segnali.sulla_pista(surf, sim, self.track, lambda q: trackdraw.car_pos(self.pts, q, 0.0))
         self._etichette = []
         mezzo = max(0.0, trackdraw.nastro_px(self.track, vista, 14) / 2 - 1.0)
         lat = self._laterali(list(quote.items()), self._forzati_2d(quote, vista, mezzo))
@@ -838,6 +836,7 @@ class EPrixScene(Mappa3D, Scene):
                           T.WHITE)
             righe.append({"code": e.code, "colour": e.colour, "fuori": fuori, "tag": tag,
                           "mio": e.is_player, "viola": e.code == sim.best_lap_by and not fuori,
+                          "bandiera": "" if fuori else e.bandiera,
                           "valore": valore, "icona": ("batteria", q, cq)})
         resta = sim.tempo_restante()
         testa = (("ULTIMO", "GIRO", "") if sim.ultimo_giro
