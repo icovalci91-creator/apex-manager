@@ -780,7 +780,6 @@ class WeekendScene(Mappa3D, Scene):
         T.text(surf, "LA NOSTRA SCELTA", (left.x + 20, left.y + 16), 12, T.DIM_2, bold=True)
         liberi = TY.free_sets(tr)
         messi = sum(self.tyre_pick.values())
-        nom = TY.nomination(tr)
         T.text(surf, f"{liberi} set liberi, piu' i {sum(TY.OBBLIGATORI.values())} "
                      f"del regolamento", (left.x + 20, left.y + 44), 13, T.DIM,
                maxw=left.w - 170)

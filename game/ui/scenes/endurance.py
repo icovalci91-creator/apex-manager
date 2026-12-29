@@ -5,28 +5,26 @@ import pygame
 
 from ...core import wec as WEC
 from ...sim import endurance as EN
-from .. import fx, segnali, trackdraw
+from .. import fx
+from .. import muretto_base as M
+from .. import muretto_wec as MW
 from .. import theme as T
 from ..app import Scene
-from ..widgets import Button, Toggle
+from ..widgets import Button
 
 # quanti secondi di gara passano in uno dei nostri
 SPEEDS = [0, 60, 240, 900, 3600]
 SPEED_LABELS = ["II", "1 min/s", "4 min/s", "15 min/s", "1 h/s"]
 SALTO = 7200.0
+VERSO_LA_SOSTA = 1800.0
 # le tappe che corrono su un circuito che il gioco ha gia' disegnato. Le Mans e
-# il Fuji non ci sono, e al loro posto c'e' un anello: serve a vedere chi e'
-# vicino a chi, non dove sono le curve
+# il Fuji non ci sono, e al loro posto il giro si stende in una riga: serve a
+# vedere chi e' vicino a chi, non dove sono le curve
 SEDI = {"qatar": "lusail", "imola": "imola", "spa": "spa", "saopaulo": "interlagos",
         "cota": "cota", "bahrain": "bahrain"}
 AVVISO_S = 420.0            # quanto prima della sosta il muretto chiede cosa fare
 COLORI = ((230, 60, 60), (240, 200, 60), (90, 170, 250), (120, 220, 130), (200, 120, 240),
           (250, 150, 70), (120, 220, 220), (220, 220, 230), (180, 140, 100), (150, 160, 180))
-
-
-def _ore(s: float) -> str:
-    s = int(max(0.0, s))
-    return f"{s // 3600}:{s % 3600 // 60:02d}"
 
 
 class EnduranceScene(Scene):
@@ -41,7 +39,14 @@ class EnduranceScene(Scene):
         self.racconto = ""
         self.speed_idx = 2
         self.salto = False
+        # il tempo che corre fino alla prossima sosta: quando ci si arriva si ferma
+        self.alla_sosta = False
+        self._da_fare = False
+        self._com_era = None
         self._chiave = None
+        # quello che e' gia' successo, per il nastro in alto
+        self.storia = {"stint": [], "neutre": [], "pioggia": []}
+        self.vetrina = M.Vetrina()
         tutte = list(self.gs.tracks) + list(self.gs.candidates)
         self.track = next((t for t in tutte if t.id == SEDI.get(tappa.get("id"))), None)
         self.build()
@@ -66,55 +71,7 @@ class EnduranceScene(Scene):
             self.widgets.append(Button((w - 300, h - 62, 260, 42), "Torna al quartier generale",
                                        self.app.pop, "primary"))
         else:
-            self._build_gara(w, h)
-
-    def _pannello(self) -> pygame.Rect:
-        w, h = self.app.screen.get_size()
-        return pygame.Rect(w - 28 - 470, 84, 470, h - 84 - 72)
-
-    def _build_gara(self, w: int, h: int) -> None:
-        for i, lab in enumerate(SPEED_LABELS):
-            b = Button((28 + i * 88, h - 56, 82, 36), lab, style="tab")
-            b.on_click = (lambda i=i: self.velocita(i))
-            b.active = i == self.speed_idx and not self.salto
-            self.widgets.append(b)
-        self.widgets.append(Button((28 + 5 * 88 + 10, h - 56, 170, 36), "Simula fino alla fine",
-                                   self.fino_in_fondo, "ghost"))
-        v, r = self.noi, self._pannello()
-        self.widgets.append(Toggle((r.x, h - 54, r.w, 32), "Ci pensa il capo del muretto",
-                                   v.delegata, on_change=self.delega))
-        if v.stato != "gira" or v.delegata:
-            return
-        y = r.bottom - 176
-        bw = (r.w - 32 - 16) / 3
-        for k, ritmo in enumerate((-1, 0, 1)):
-            b = Button((r.x + 16 + k * (bw + 8), y, bw, 30), EN.RITMO_NOMI[ritmo], style="tab")
-            b.on_click = (lambda q=ritmo: self.ritmo(q))
-            b.active = v.ritmo == ritmo
-            self.widgets.append(b)
-        # la prossima sosta: chi sale, le gomme, le riparazioni
-        y += 56
-        bw = (r.w - 32 - 24) / 4
-        for k in range(-1, 3):
-            if k == v.volante:
-                continue
-            posto = [-1] + [i for i in range(3) if i != v.volante]
-            lab = "Resta lui" if k < 0 else v.equipaggio[k].nome
-            b = Button((r.x + 16 + posto.index(k) * (bw * 4 / 3 + 8), y, bw * 4 / 3, 28), lab,
-                       style="tab")
-            b.on_click = (lambda k=k: self.sale(k))
-            b.active = v.sale == k
-            self.widgets.append(b)
-        y += 34
-        meta = (r.w - 40) / 2
-        self.widgets.append(Button((r.x + 16, y, meta, 28), self._gomma_scelta(),
-                                   self.gira_gomma, "normal",
-                                   tip="Cosa si monta alla prossima sosta: un clic per cambiare"))
-        self.widgets.append(Toggle((r.x + 24 + meta, y, meta, 28), "Riparazioni", v.ripara,
-                                   on_change=lambda x: setattr(self.noi, "ripara", bool(x))))
-        self.widgets.append(Button((r.x + 16, y + 36, r.w - 32, 36),
-                                   "Annulla la sosta" if v.box_ora else "BOX A FINE GIRO",
-                                   self.box, "danger" if v.box_ora else "primary"))
+            MW.costruisci_gara(self, w, h)
 
     def on_resize(self) -> None:
         self.build()
@@ -133,12 +90,42 @@ class EnduranceScene(Scene):
         self.app.scene.enter()
 
     def velocita(self, i: int) -> None:
-        self.speed_idx, self.salto = i, False
+        self.speed_idx, self.salto, self.alla_sosta = i, False, False
         self.build()
+
+    def vai_alla_sosta(self) -> None:
+        """Avanti veloce fino a poco prima di fermarsi, poi il tempo si ferma.
+
+        Se la sosta e' gia' li' la si fa con quello che si e' scelto e si va alla
+        prossima. Ci si ferma anche prima, se succede qualcosa che cambia i conti.
+        """
+        self.alla_sosta, self.salto = not self.alla_sosta, False
+        self._da_fare = self.sim.autonomia_s(self.noi) < AVVISO_S or self.noi.box_ora
+        self._com_era = self._imprevisti()
+        self.build()
+
+    def _imprevisti(self) -> tuple:
+        v = self.noi
+        return (self.sim.neutra == "sc", self.sim.pioggia > 0, v.bandiera == "arancio", v.stato)
+
+    def _arrivati(self) -> bool:
+        """Il muretto e' da chiamare adesso?"""
+        ora = self._imprevisti()
+        # quello che finisce non chiama nessuno: la safety car che rientra, per dire
+        nuovo = any(a and not b for a, b in zip(ora[:1] + ora[2:3],
+                                                self._com_era[:1] + self._com_era[2:3]))
+        if nuovo or ora[1] != self._com_era[1] or ora[3] != self._com_era[3]:
+            return True
+        self._com_era = ora
+        poca = self.sim.autonomia_s(self.noi) < AVVISO_S
+        if self._da_fare:
+            self._da_fare = poca or self.noi.box_ora
+            return False
+        return poca and self.sim.resta > AVVISO_S
 
     def fino_in_fondo(self) -> None:
         self.noi.delegata = True         # chi salta avanti lascia fare al muretto
-        self.salto = True
+        self.salto, self.alla_sosta = True, False
         self.build()
 
     def delega(self, x) -> None:
@@ -153,26 +140,26 @@ class EnduranceScene(Scene):
         self.noi.sale = k
         self.build()
 
-    def _gomma_scelta(self) -> str:
-        """Cosa succede alle gomme alla prossima sosta, in tre parole."""
-        v, sim = self.noi, self.sim
-        if not v.gomme_nuove:
-            return "Gomme: restano queste"
-        if sim.pioggia > 0:
-            return "Gomme: da pioggia"
-        if v.treni <= 0:
-            return "Gomme: le meno usate"
-        return f"Gomme: {EN.SLICK[v.prossima]['nome'].lower()}"
+    def ripara(self, x: bool) -> None:
+        self.noi.ripara = x
+        self.build()
 
-    def gira_gomma(self) -> None:
-        """Le mescole che ci sono, una dopo l'altra, e poi tenere quelle montate."""
+    def gomme_possibili(self) -> list:
+        """Cosa si puo' montare alla prossima sosta: (mescola, scritta, aiuto)."""
         v, sim = self.noi, self.sim
-        voci = [""] + (list(sim.mescole) if sim.pioggia <= 0 and v.treni > 0
-                       else [v.prossima])
-        ora = voci.index(v.prossima) if v.gomme_nuove and v.prossima in voci else 0
-        nuova = voci[(ora + 1) % len(voci)]
-        v.gomme_nuove = bool(nuova)
-        v.prossima = nuova or v.prossima
+        if sim.pioggia > 0:
+            return [("pioggia", "Da pioggia", "Le sole che tengono sul bagnato")]
+        if v.treni <= 0:
+            return [("usata", "Meno usate", "I treni nuovi sono finiti: si riprende il migliore")]
+        return [(m, EN.SLICK[m]["nome"],
+                 f"Un treno nuovo: ne restano {v.treni}") for m in sim.mescole]
+
+    def gomma(self, m: str) -> None:
+        """La mescola della prossima sosta. Vuota: restano quelle montate."""
+        v = self.noi
+        v.gomme_nuove = bool(m)
+        if m in EN.SLICK:
+            v.prossima = m
         self.build()
 
     def box(self) -> None:
@@ -183,15 +170,41 @@ class EnduranceScene(Scene):
         super().update(dt)
         if self.sim is None or self.sim.finita:
             return
-        self.sim.update(SALTO * dt if self.salto else SPEEDS[self.speed_idx] * dt)
-        v = self.noi
+        if self.salto:
+            passa = SALTO
+        else:
+            passa = VERSO_LA_SOSTA if self.alla_sosta else SPEEDS[self.speed_idx]
+        self.sim.update(passa * dt)
+        self._ricorda()
+        if self.alla_sosta and self._arrivati():
+            self.alla_sosta, self.speed_idx = False, 0
+            self._chiave = None
         # i comandi si rifanno quando cambia quello che mostrano, non sempre
-        chiave = (v.stato, v.delegata, v.volante, v.box_ora, v.soste, self.sim.pioggia > 0)
+        v, sim = self.noi, self.sim
+        chiave = (v.stato, v.delegata, v.volante, v.box_ora, v.soste, v.ritmo, v.sale,
+                  v.gomme_nuove, v.prossima, v.ripara, v.treni, v.in_box > 0,
+                  sim.pioggia > 0, sim.box_aperti)
         if chiave != self._chiave:
             self._chiave = chiave
             self.build()
         if self.sim.finita:
             self._arrivo()
+
+    def _ricorda(self) -> None:
+        """Allunga gli stint, le neutralizzazioni e la pioggia fino a adesso."""
+        sim, v, st = self.sim, self.noi, self.storia
+        if v.stato == "gira":
+            if not st["stint"] or st["stint"][-1][2:] != [v.volante, v.soste]:
+                st["stint"].append([st["stint"][-1][1] if st["stint"] else 0.0, sim.tempo, v.volante,
+                                    v.soste])
+            st["stint"][-1][1] = sim.tempo
+        for nome, cosa in (("neutre", sim.neutra), ("pioggia", "si" if sim.pioggia > 0 else "")):
+            aperta = getattr(self, "_aperta_" + nome, "")
+            if cosa and cosa != aperta:
+                st[nome].append([sim.tempo, sim.tempo] + ([cosa] if nome == "neutre" else []))
+            if cosa:
+                st[nome][-1][1] = sim.tempo
+            setattr(self, "_aperta_" + nome, cosa)
 
     def _arrivo(self) -> None:
         if self.fatto:
@@ -207,16 +220,12 @@ class EnduranceScene(Scene):
     # ----------------------------------------------------------------- disegno
     def draw(self, surf) -> None:
         w, h = surf.get_size()
-        T.panel(surf, (0, 0, w, 68), T.PANEL_2, radius=0)
-        T.text(surf, self.tappa.get("nome", "Endurance").upper(), (28, 10), 24, T.TEXT, bold=True)
-        T.text(surf, f"{self.tappa.get('circuito', '')} - {WEC.scheda(self.cl).get('nome', '')}",
-               (28, 42), 14, T.DIM)
-        if self.sim is None:
-            self._prima(surf, w, h)
-        elif self.sim.finita:
-            self._fine(surf, w, h)
+        if self.sim is not None and not self.sim.finita:
+            MW.disegna_gara(surf, self, w, h)
         else:
-            self._gara(surf, w, h)
+            MW.sfondo(surf, self.sim)
+            MW.testata(surf, self, w)
+            (self._prima if self.sim is None else self._fine)(surf, w, h)
         super().draw(surf)
 
     def _gomme_della_tappa(self) -> str:
@@ -228,11 +237,10 @@ class EnduranceScene(Scene):
                 "giro si va piano, e di piu' con la dura.")
 
     def _prima(self, surf, w: int, h: int) -> None:
-        sx = pygame.Rect(28, 88, int((w - 72) * 0.5), h - 88 - 84)
-        dx = pygame.Rect(sx.right + 16, 88, w - 28 - sx.right - 16, sx.h)
+        sx = pygame.Rect(28, 62, int((w - 72) * 0.5), h - 62 - 84)
+        dx = pygame.Rect(sx.right + 16, 62, w - 28 - sx.right - 16, sx.h)
         for r, titolo in ((sx, "LA NOSTRA MACCHINA"), (dx, "GLI AVVERSARI")):
-            T.panel(surf, r, T.PANEL, radius=10, border=T.LINE)
-            T.text(surf, titolo, (r.x + 18, r.y + 14), 12, T.DIM_2, bold=True)
+            M.pannello(surf, r, MW.TEMA, titolo)
         eq = WEC.piloti(self.gs, self.team)
         y = sx.y + 42
         T.text(surf, self.team.wec_nome or self.team.short, (sx.x + 18, y), 20, T.TEXT, bold=True)
@@ -274,171 +282,13 @@ class EnduranceScene(Scene):
             return T.squadra_viva()
         return COLORI[self.sim.vetture.index(v) % len(COLORI)]
 
-    def _torre(self, surf, r, righe_max: int = 99) -> None:
-        sim = self.sim
-        T.panel(surf, r, T.PANEL, radius=10, border=T.LINE)
-        ordine = sim.ordine()
-        primo = ordine[0]
-        rh = min(32.0, (r.h - 40) / max(1, len(ordine)))
-        larga = r.w >= 600
-        col_pil, col_en, col_so = r.x + 196, r.right - 132, r.right - 16
-        for x, lab, al in ((r.x + 46, "SQUADRA", "left"), (col_pil, "AL VOLANTE", "left"),
-                           (col_en - 22, "DISTACCO", "right"), (col_en, "ENERGIA", "left"),
-                           (col_so, "SOSTE", "right")):
-            T.text(surf, lab, (x, r.y + 12), 10, T.DIM_2, bold=True, align=al)
-        y = r.y + 32
-        for i, v in enumerate(ordine, 1):
-            if v.nostra:
-                pygame.draw.rect(surf, T.PANEL_3, (r.x + 8, y, r.w - 16, rh - 2), border_radius=5)
-            ty = y + rh / 2 - 10
-            fuori = v.stato == "ritirata"
-            T.text(surf, str(i), (r.x + 32, ty), 14, T.DIM, align="right")
-            pygame.draw.rect(surf, self._colore(v), (r.x + 38, y + 5, 3, rh - 12))
-            T.text(surf, v.nome, (r.x + 46, ty), 14, T.DIM_2 if fuori else T.TEXT, bold=v.nostra,
-                   maxw=122 if v.bandiera else 140)
-            if v.bandiera and not fuori:
-                segnali.disegna(surf, v.bandiera, (col_pil - 26, ty + 4), 12, mossa=False)
-            # con le gomme da pioggia il nome e' azzurro
-            T.text(surf, v.pilota.nome, (col_pil, ty), 12,
-                   (110, 180, 250) if v.mescola == "pioggia" else T.DIM,
-                   maxw=110 if larga else 86)
-            if fuori:
-                testo, col = f"RIT {v.motivo}", T.BAD
-            elif v.in_box > 0:
-                testo, col = "AI BOX", T.WARN
-            elif v is primo:
-                testo, col = f"{int(max(0, v.giri))} giri", T.TEXT
-            else:
-                giri = int(primo.giri - v.giri)
-                testo = f"+{giri} giri" if giri > 1 else (
-                    "+1 giro" if giri else f"+{sim.distacco(primo, v):.1f}")
-                col = T.TEXT
-            T.text(surf, testo, (col_en - 22, ty), 13, col, align="right", maxw=130)
-            if not fuori:
-                T.bar(surf, (col_en, y + rh / 2 - 5, 64, 8), v.energia * 100, 100,
-                      T.stat_colour(v.energia * 100, 15, 40))
-            T.text(surf, str(v.soste), (col_so, ty), 13, T.DIM, align="right")
-            y += rh
-
-    def _gara(self, surf, w: int, h: int) -> None:
-        sim = self.sim
-        # il tempo che resta, grande, e in che condizioni si corre
-        T.text(surf, _ore(sim.resta), (w - 28, 8), 28, T.TEXT, bold=True, align="right")
-        T.text(surf, "ore alla fine", (w - 28, 44), 12, T.DIM, align="right")
-        x = w - 150
-        larga = segnali.cartello(surf, sim.stato_pista(), x, 17)
-        x -= larga + 8 if larga else 0
-        for vero, scritta, fondo in ((sim.pioggia > 0, "PIOGGIA", (24, 70, 130)),
-                                     (sim.notte, "NOTTE", (40, 36, 84))):
-            if vero:
-                larga = T.width(scritta, 14, True) + 28
-                x -= larga + 8
-                T.panel(surf, (x, 18, larga, 32), fondo, radius=8, rilievo=False)
-                T.text(surf, scritta, (x + larga // 2, 25), 14, T.WHITE, bold=True,
-                       align="center")
-        pan = self._pannello()
-        sx = pygame.Rect(28, 84, pan.x - 28 - 16, 0)
-        righe = len(sim.vetture)
-        sx.h = int(min(40 + righe * 32, (h - 84 - 72) * 0.66))
-        self._torre(surf, sx)
-        cr = pygame.Rect(sx.x, sx.bottom + 12, sx.w, pan.bottom - sx.bottom - 12)
-        self._cronaca(surf, cr)
-        T.panel(surf, pan, T.PANEL, radius=10, border=T.LINE)
-        comandi = 0 if self.noi.delegata or self.noi.stato != "gira" else 196
-        stato_h = 150
-        mappa = pygame.Rect(pan.x + 8, pan.y + 8, pan.w - 16, pan.h - comandi - stato_h - 12)
-        if mappa.h >= 70:
-            self._mappa(surf, mappa)
-        self._nostra(surf, pygame.Rect(pan.x, mappa.bottom, pan.w, stato_h))
-        if comandi:
-            y = pan.bottom - 196
-            T.text(surf, "RITMO", (pan.x + 16, y + 2), 10, T.DIM_2, bold=True)
-            T.text(surf, f"ALLA PROSSIMA SOSTA SALE  (ferma {sim.costo_sosta(self.noi):.0f} s)",
-                   (pan.x + 16, y + 58), 10, T.DIM_2, bold=True)
-
-    def _cronaca(self, surf, r) -> None:
-        T.panel(surf, r, T.PANEL, radius=10, border=T.LINE)
-        quante = max(1, int((r.h - 16) // 19))
-        tinte = {"warn": T.WARN, "dnf": T.BAD, "sc": T.GOLD, "flag": T.OK, "pit": T.ACCENT,
-                 "gialla": T.GOLD, "verde": T.OK, "rossa": T.BAD, "arancio": segnali.ARANCIO,
-                 "bianconera": T.TEXT, "pen": T.WARN}
-        for i, (t, testo, tipo) in enumerate(reversed(self.sim.cronaca[-quante:])):
-            y = r.y + 8 + i * 19
-            T.text(surf, _ore(t), (r.x + 48, y), 12, T.DIM_2, align="right")
-            T.text(surf, testo, (r.x + 58, y), 13, tinte.get(tipo, T.DIM), maxw=r.w - 74)
-
-    def _mappa(self, surf, r) -> None:
-        if self.track is not None:
-            trackdraw.draw_track(surf, self.track, r, width=7, kerb=False)
-            pts = trackdraw.fit_points(self.track, r)
-            dove = lambda f: trackdraw.car_pos(pts, f)
-        else:
-            import math
-            c, rx, ry = r.center, r.w * 0.40, r.h * 0.36
-            giro = [(c[0] + rx * math.cos(a / 60 * math.tau), c[1] + ry * math.sin(a / 60 * math.tau))
-                    for a in range(60)]
-            pygame.draw.lines(surf, trackdraw.ASFALTO, True, giro, 7)
-            dove = lambda f: (c[0] + rx * math.cos(f * math.tau - math.pi / 2),
-                              c[1] + ry * math.sin(f * math.tau - math.pi / 2))
-        for v in sorted(self.sim.vetture, key=lambda v: v.nostra):
-            if v.stato != "gira":
-                continue
-            x, y = dove(v.giri % 1.0)
-            raggio = 6 if v.nostra else 4
-            pygame.draw.circle(surf, T.BG, (x, y), raggio + 2)
-            pygame.draw.circle(surf, self._colore(v), (x, y), raggio)
-
-    def _nostra(self, surf, r) -> None:
-        sim, v = self.sim, self.noi
-        T.text(surf, f"{v.posto}o  {v.nome}", (r.x + 16, r.y + 4), 19, T.TEXT, bold=True,
-               maxw=r.w - 200)
-        if v.stato == "ritirata":
-            T.text(surf, f"Ritirata: {v.motivo}", (r.x + 16, r.y + 34), 15, T.BAD)
-            return
-        ordine = sim.ordine()
-        i = ordine.index(v)
-        vicini = []
-        if i:
-            vicini.append(f"davanti {sim.distacco(ordine[i - 1], v):.0f} s")
-        if i + 1 < len(ordine) and ordine[i + 1].stato == "gira":
-            vicini.append(f"dietro {sim.distacco(v, ordine[i + 1]):.0f} s")
-        T.text(surf, ", ".join(vicini), (r.right - 16, r.y + 9), 13, T.DIM, align="right")
-        turno = v.turno_h
-        T.text(surf, f"Al volante {v.pilota.nome}, da {_ore(turno * 3600)}", (r.x + 16, r.y + 32),
-               14, T.WARN if turno > EN.FRESCO_H else T.DIM)
-        y = r.y + 58
-        for lab, val, nota in (
-                ("Energia", v.energia, f"{sim.autonomia_s(v) / 60:.0f} min"),
-                (EN.NOMI_GOMMA[v.mescola], v.gomma,
-                 f"{v.gomma * 100:.0f}%, {v.treni} nuov{'o' if v.treni == 1 else 'i'}"),
-                ("Carrozzeria", 1.0 - v.danno, f"{(1.0 - v.danno) * 100:.0f}%")):
-            T.text(surf, lab, (r.x + 16, y), 13, T.DIM)
-            T.bar(surf, (r.x + 110, y + 5, r.w - 224, 9), val * 100, 100,
-                  T.stat_colour(val * 100, 15, 45))
-            T.text(surf, nota, (r.right - 16, y), 13, T.TEXT, align="right")
-            y += 21
-        messaggio, col = "", T.DIM
-        if v.in_box > 0:
-            messaggio, col = f"Ai box, ancora {v.in_box:.0f} s", T.WARN
-        elif (sim.pioggia > 0) != (v.mescola == "pioggia"):
-            messaggio, col = "Gomme sbagliate per questa pista: conviene fermarsi", T.BAD
-        elif sim.autonomia_s(v) < AVVISO_S < sim.resta and not v.delegata:
-            messaggio, col = "Fra poco ci si ferma: scegli gomme e pilota", T.GOLD
-        elif v.bandiera == "arancio":
-            messaggio, col = "Nera e arancione: a fine giro si rientra a riparare", T.BAD
-        elif not sim.box_aperti:
-            messaggio, col = "Corsia dei box chiusa", T.WARN
-        elif v.freddo > 0:
-            messaggio, col = f"Gomme fredde: questo giro costa {v.freddo:.0f} secondi", T.WARN
-        elif sim.neutra == "sc" and v.energia < 0.7 and not v.delegata:
-            messaggio, col = "Safety car: adesso la sosta costa quasi la meta'", T.GOLD
-        T.text(surf, messaggio, (r.x + 16, y + 2), 13, col, bold=True, maxw=r.w - 32)
-
     def _fine(self, surf, w: int, h: int) -> None:
-        r = pygame.Rect(28, 84, int((w - 72) * 0.58), h - 84 - 84)
-        self._torre(surf, r)
+        n = pygame.Rect(28, 56, w - 56, 98)
+        self.vetrina.mostra(surf, "nastro", n, lambda s, r: MW.nastro(s, self, r), 1.0)
+        r = pygame.Rect(28, 164, int((w - 72) * 0.58), h - 164 - 76)
+        MW.classifica(surf, self, r)
         dx = pygame.Rect(r.right + 16, r.y, w - 28 - r.right - 16, r.h)
-        T.panel(surf, dx, T.PANEL, radius=10, border=T.LINE)
+        M.lastra(surf, dx, MW.TEMA)
         v = self.noi
         fx.splendi(surf, (dx.x + 80, dx.y + 60), 120, T.squadra_viva(), 0.2)
         T.text(surf, "RITIRATI" if v.stato == "ritirata" else f"{v.posto}o DI CLASSE",
@@ -451,7 +301,7 @@ class EnduranceScene(Scene):
         y += 20
         for p in v.equipaggio:
             T.text(surf, p.nome, (dx.x + 20, y), 14, T.TEXT, maxw=dx.w - 100)
-            T.text(surf, _ore(p.guidate_h * 3600), (dx.right - 20, y), 14, T.TEXT, align="right")
+            T.text(surf, MW.ore(p.guidate_h * 3600), (dx.right - 20, y), 14, T.TEXT, align="right")
             y += 22
         y += 14
         y += T.paragraph(surf, self.racconto, (dx.x + 20, y), 14, T.DIM, dx.w - 40) + 14

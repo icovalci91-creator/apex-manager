@@ -132,25 +132,39 @@ e' acceso) e il distacco dal primo, o BOX.
 
 I pulsanti in alto a sinistra sulla mappa sono quattro: **2D**, **PLASTICO**, **3D** e **TV**.
 
-### La schermata di gara
+### I tre muretti
 
-La mappa prende tutto lo schermo fra la testata e i pannelli delle nostre macchine, e sopra
-ci stanno le grafiche della televisione (`game/ui/grafica_gara.py`, uguali in Formula 1 e in
-Formula E):
+Prove, qualifica e gara hanno una schermata diversa per ogni categoria, perché ogni categoria si
+decide su una cosa diversa. I materiali sono gli stessi (`game/ui/muretto_base.py`), le tinte, le
+forme e le domande a cui rispondono no.
 
-- **il tabellone** a sinistra, stretto come quello della F1 in TV: la testata con la striscia
-  rossa e il giro (in Formula E il tempo che manca), i primi tre nel riquadro bianco, il colore
-  della squadra, la sigla, le pastiglie per chi ha qualcosa in corso (OVR, CLIP, penalita',
-  ATTACK), il quadratino viola del giro veloce e, a destra, la gomma montata (in Formula E la
-  batteria). Il numero e' l'**intervallo** da chi sta davanti; un clic sulla testata lo passa
-  al **distacco** dal primo e alle **gomme** (in Formula E all'**energia**). Le nostre righe
-  sono accese nel colore della squadra, e un clic su una riga fa seguire quella macchina;
-- **la cronaca** in una riga sola in fondo alla mappa: l'ultimo fatto, che entra da sinistra
-  con l'etichetta del suo colore (SORPASSO, BOX, SAFETY CAR, PENALITA'...);
-- **i pannelli** delle nostre due macchine: il blocco inclinato della posizione nel colore della
-  squadra, il cognome in grande, il tachimetro ad arco, la gomma con la sua vita e la benzina a
-  tacche, i parziali in pastiglie colorate (viola, verde, giallo), la batteria a tacche con lo
-  stato (CLIPPING, OVERRIDE...), e sotto i comandi di sempre.
+**Formula 1** (`game/ui/muretto_f1.py`), nera e rossa: la sosta e i distacchi.
+
+- **In gara** a sinistra c'è la classifica, con l'intervallo, la gomma, da quanti giri è montata e
+  le soste; un clic sulla testata passa dall'intervallo al distacco e all'ultimo giro, e un clic su
+  una riga fa seguire quella macchina. Intorno alla mappa, **Se ti fermi adesso** dice dove si
+  rientrerebbe, in mezzo a chi e se nel traffico; **Gomme e piani** mette in fila gli stint fatti
+  e le soste previste; **Chi guadagna e chi perde** disegna i distacchi degli ultimi giri. In basso
+  le nostre due, con lo stato a sinistra, i comandi a destra e la radio in fondo.
+- **In qualifica** c'è la riga del taglio, quanto manca per passare, chi è sul giro lanciato, il
+  traffico in pista e i treni che restano.
+- **Nelle prove** c'è il programma della sessione, il passo dei giri lunghi e quanto durano le gomme.
+
+**Formula E** (`game/ui/muretto_fe.py`), blu notte e ciano con gli angoli tagliati: l'energia.
+
+- **In gara** al centro del pannello di ogni macchina c'è l'anello della batteria, con la tacca di
+  quanta ne servirebbe a questo punto. **Il piano dell'energia** è un grafico, con la finestra del
+  Pit Boost, e **Chi può attaccare chi** mette in fila le macchine vicine con i punti di energia
+  in più o in meno di noi.
+- **La qualifica** si racconta un duello alla volta, col tabellone che si riempie solo quando il
+  duello è finito.
+
+**Endurance** (`game/ui/muretto_wec.py`), grafite e ambra: gli stint. Se ne parla nel capitolo sul
+mondiale endurance.
+
+Il tasto **Analisi**, in Formula 1 e in Formula E, toglie e rimette i pannelli intorno alla mappa:
+spento, la mappa prende tutto lo spazio, ed è il modo giusto di guardare il 3D. Sotto alla mappa
+una riga racconta l'ultimo fatto, con l'etichetta del suo colore (SORPASSO, BOX, SAFETY CAR...).
 
 ### La regia televisiva
 
@@ -1168,6 +1182,15 @@ di notte lo fa anche di domenica pomeriggio. Quanto ne arriva dipende dalla clas
 si gestisce la propria macchina contro quelle della sua classe. Il sorpasso non lo decide
 nessuno staccando più tardi: lo decidono le soste, e su quelle si mette le mani.
 
+In alto c'è **la gara intera in una riga**: il cielo ora per ora a Le Mans, le neutralizzazioni e la
+pioggia, chi ha guidato e quando ci si è fermati, e più tenue quello che verrà andando avanti
+così. A destra c'è **la prossima sosta**: quanta energia resta, il ritmo, chi sale, che gomme si
+montano, se si ripara, quanto si sta fermi e in che posizione si uscirebbe adesso. Il tasto **Vai
+alla prossima sosta** fa correre il tempo fino a sette minuti prima di doversi fermare e poi lo
+mette in pausa; si ferma anche se esce la safety car, se cambia il tempo o se la direzione gara ci
+chiama ai box. Premuto di nuovo fa la sosta scelta e va alla successiva.
+
+
 - **L'energia** di un pieno dura circa cinquantacinque minuti, meno se si spinge.
 - **Le gomme** fanno due turni, il secondo a fatica: tenerle fa risparmiare quattordici secondi
   di sosta e il giro di uscita, e ne costa di più in pista, quindi dipende da quanto manca. Le
@@ -1193,7 +1216,7 @@ nuovi e si tiene la mescola del via anche quando l'asfalto cambia. Chi conta i t
 safety car e spinge solo nella seconda metà arriva in media 4,4, ma vince una volta su cinque
 invece di una su otto.
 Le Mans e il Fuji non hanno un tracciato disegnato: la mappa lì è
-un anello, che dice chi è vicino a chi e non dove sono le curve.
+il giro steso in una riga, che dice chi è vicino a chi e non dove sono le curve.
 
 Misurato su otto stagioni: si parte ultimi e si risale in cinque o sei anni. Una Hypercar
 brucia **21 M$ l'anno** finché è in fondo, va vicino al pareggio quando arriva sul podio, e
@@ -3107,7 +3130,9 @@ game/ui/             app, theme, widgets, trackdraw, scenes/, pages/,
                      Formula 1 2026 e la GEN4 della Formula E),
                      programmi3d (la GEN4 e la hypercar aperte, per l'officina),
                      sintesi e audio (il suono: i motori, i fondi, la musica),
-                     grafica_gara (tabellone, cronaca e pannelli in stile TV),
+                     muretto_base, muretto_f1, muretto_fe, muretto_wec (le
+                     schermate del weekend, una per categoria),
+                     grafica_gara (cognomi, distacchi e colori della cronaca),
                      dintorni (i dintorni da OSM),
                      fx (luci, ombre, semaforo, bandiera, coriandoli, passaggi)
 data/                database JSON (regulations.json, formulae.json e wec.json
