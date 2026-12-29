@@ -156,7 +156,8 @@ def rossa(dt: float) -> list:
 
     def guarda(s):
         vivi = [e for e in s.order() if e.status != "retired"]
-        if s.leader_lap == 10 and not chiesta[0]:
+        # se ne e' gia' uscita una vera vale quella: ce ne sta una sola a gara
+        if s.leader_lap == 10 and not chiesta[0] and not s.rosse and not s.rossa_chiesta:
             chiesta[0] = True
             BG.chiedi(s, "prova")
         elif s.sospesa_t > 0 and not dopo:
@@ -176,6 +177,72 @@ def rossa(dt: float) -> list:
     if len(set(dopo)) != len(dopo):
         guai.append("la griglia della ripartenza ha un doppione")
     return guai
+
+
+def _bandiere(sim, dt: float, nome: str) -> list:
+    """Le bandiere messe a mano una per volta, e quello che deve succedere."""
+    guai, visto = [], {"orologio": None, "rossa": False, "sorpassi": 0}
+    fatti = set()
+    vero = sim.log
+
+    def log(testo, tipo="info", **dati):
+        if tipo == "pass" and visto.get("tutta_gialla"):
+            visto["sorpassi"] += 1
+        vero(testo, tipo, **dati)
+    sim.log = log
+
+    def guarda(s):
+        vive = [e for e in s.entrants if e.status == "running"]
+        if s.leader_lap >= 4 and "danno" not in fatti:
+            fatti.add("danno")
+            visto["rotta"] = vive[-1]
+            vive[-1].damage = 60.0
+        if s.leader_lap >= 8 and "gialla" not in fatti:
+            # doppia gialla dappertutto: per due minuti non deve passare nessuno
+            fatti.add("gialla")
+            s.safety_car = 0.0
+            from game.sim.direzione import Segnale
+            s.segnali = [Segnale("doppia", k / 14, s.time + 120.0) for k in range(14)]
+            visto["fine_gialla"] = s.time + 120.0
+        if "gialla" in fatti:
+            # chi stava gia' passando finisce la manovra
+            visto["tutta_gialla"] = (visto["fine_gialla"] - 105.0 < s.time
+                                     < visto["fine_gialla"] - 1.0)
+        if s.leader_lap >= 14 and "rossa" not in fatti:
+            fatti.add("rossa")
+            from game.sim import bandiere_gara as BG
+            if not s.rosse:
+                BG.chiedi(s, "prova")
+        if s.sospesa_t > 0:
+            visto["rossa"] = True
+            if visto["orologio"] is None and hasattr(s, "tempo_restante"):
+                visto["orologio"] = s.tempo_restante()
+            elif visto["orologio"] and abs(s.tempo_restante() - visto["orologio"]) > dt + 1e-6:
+                guai.append(f"{nome}: con la rossa l'orologio va avanti")
+                visto["orologio"] = 0
+    _corri(sim, dt, guarda)
+    rotta = visto["rotta"]
+    if rotta.status == "finished" and (rotta.nera_arancio or rotta.damage > 45 or not rotta.stops):
+        guai.append(f"{nome}: la macchina rotta non e' rientrata a riparare")
+    if visto["sorpassi"]:
+        guai.append(f"{nome}: {visto['sorpassi']} sorpassi sotto doppia gialla")
+    if not visto["rossa"]:
+        guai.append(f"{nome}: la bandiera rossa non ha fermato la gara")
+    if sum(e.status == "finished" for e in sim.entrants) < 8:
+        guai.append(f"{nome}: quasi nessuno arriva")
+    return guai
+
+
+def bandiere(dt: float) -> list:
+    """Nera e arancione, doppia gialla e rossa, in Formula 1 e in Formula E."""
+    from game.core import formulae as FE
+    from game.core.state import GameState
+    from game.sim import eprix as EP
+    guai = _bandiere(_gara("spa", 8), dt, "Formula 1")
+    gs = GameState.new_game("ferrari", True, seed=4)
+    gs.player.cash += 300
+    FE.apri(gs, gs.player, "Prova")
+    return guai + _bandiere(EP.make_eprix(gs, gs.fe_tracks[1], gs.player), dt, "Formula E")
 
 
 def endurance(dt: float) -> list:
@@ -209,6 +276,7 @@ def endurance(dt: float) -> list:
 PROVE = {"pioggia": (pioggia, PASSI), "tabellone": (tabellone, PASSI),
          "eprix": (eprix, (1 / 3, 2.0)), "costanza": (costanza, (0.2, 1.0)),
          "mescole": (mescole, (0.2, 1.0)), "rossa": (rossa, (0.2, 1.0)),
+         "bandiere": (bandiere, (0.2, 1.0)),
          "endurance": (endurance, (1.0, 60.0))}
 
 

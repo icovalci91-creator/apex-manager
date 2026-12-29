@@ -12,7 +12,7 @@ import math
 
 import pygame
 
-from . import fx
+from . import fx, segnali
 from . import theme as T
 
 VIOLA = (183, 96, 255)
@@ -110,8 +110,13 @@ def torre(surf, tower, testa: tuple, modo: str, righe: list) -> tuple:
         if r.get("viola"):
             pygame.draw.rect(surf, VIOLA, (x_info, y + 4, 10, int(rh) - 8), border_radius=2)
             x_info += 16
+        if r.get("bandiera"):
+            # quella che i commissari stanno mostrando a lui
+            alta = max(8, int(rh) - 11)
+            x_info += segnali.disegna(surf, r["bandiera"], (x_info, y + (rh - alta) / 2), alta,
+                                      mossa=False) + 6
         tag = r.get("tag")
-        if tag and rh >= 16:
+        if tag and rh >= 16 and not r.get("bandiera"):
             lw = T.width(tag[0], 10, bold=True) + 8
             pygame.draw.rect(surf, tag[1], (x_info, y + 4, lw, int(rh) - 8), border_radius=3)
             T.text(surf, tag[0], (x_info + lw // 2, y + (rh - 10) / 2 - 1), 10, (10, 12, 18),
@@ -149,7 +154,11 @@ TIPI = {"pass": ("SORPASSO", (53, 196, 106)), "team": ("SQUADRA", (0, 200, 255))
         "dnf": ("RITIRO", (229, 72, 77)), "pit": ("BOX", (0, 200, 255)),
         "sc": ("SAFETY CAR", (245, 196, 80)), "warn": ("ATTENZIONE", (255, 150, 60)),
         "flag": ("BANDIERA", (240, 244, 250)), "pen": ("PENALITA'", (255, 120, 90)),
-        "attack": ("ATTACK MODE", VIOLA)}
+        "attack": ("ATTACK MODE", VIOLA), "gialla": ("GIALLA", segnali.GIALLO),
+        "olio": ("SCIVOLOSA", segnali.ARANCIO), "verde": ("VERDE", (60, 210, 120)),
+        "rossa": ("BANDIERA ROSSA", (255, 90, 90)), "nera": ("NERA", (200, 204, 214)),
+        "bianconera": ("BIANCONERA", (226, 230, 238)), "arancio": ("NERA E ARANCIO",
+                                                                 segnali.ARANCIO)}
 
 
 def riga_cronaca(surf, riga, eventi, stato) -> None:

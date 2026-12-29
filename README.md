@@ -744,9 +744,12 @@ senza fermarsi finisce in `diario.txt`, accanto ai salvataggi: se qualcosa non t
 file da mandare.
 
 **La difficoltà.** Facile, normale, difficile, scelta alla nuova carriera e cambiabile dal
-menu. Tocca due cose sole, e solo per noi: quanto rende lo sviluppo (+18%, pari, −12%) e
-quanto pagano gli sponsor (+12%, pari, −8%). In pista le regole restano uguali per tutti: gli
-avversari non vanno più forte perché abbiamo scelto difficile.
+menu. Tocca una cosa sola: **quanto in fretta crescono gli avversari**. A facile le squadre del
+computer ricavano dal loro sviluppo il 18% in meno, a difficile il 15% in più; il nostro lavoro
+e i nostri soldi rendono sempre uguale. In pista non cambia niente, perché chi va forte lo
+decide la macchina: la prima gara è la stessa a ogni livello, e la differenza cresce con le
+stagioni. Misurato con una Williams lasciata al reparto, dopo tre anni la distanza dalla media
+degli altri va da 3,1 punti a 2,3 a facile, 3,9 a normale e 6,0 a difficile.
 
 **La guida alla prima stagione.** Nove cose da fare nell'ordine in cui servono, con il perché
 e il pulsante che porta alla pagina giusta. Un passo si spunta da solo quando la cosa è stata
@@ -1178,16 +1181,18 @@ nessuno staccando più tardi: lo decidono le soste, e su quelle si mette le mani
   professionista ingaggiato per la gara.
 - **Il ritmo** è conserva, normale o spingi: spingere vale tre decimi e mezzo ogni cento
   secondi di giro, e costa energia, gomme e il 60% di rischio in più.
-- **La full course yellow** quasi dimezza il prezzo di una sosta. La **pioggia** arriva senza
-  chiedere, e con le gomme sbagliate si va a passeggio. A Le Mans c'è anche la notte.
+- **La safety car** quasi dimezza il prezzo di una sosta; con la **Full Course Yellow** invece i
+  box sono chiusi (vedi *Le bandiere*). La **pioggia** arriva senza chiedere, e con le gomme
+  sbagliate si va a passeggio. A Le Mans c'è anche la notte.
 - **Il capo del muretto** prende tutto in mano quando si vuole, e lo rende quando si vuole.
 
 Il conto è tarato perché lasciar fare a lui valga in media quanto simulare la tappa. Misurato
-su cento e più 6 Ore di Imola con la quarta macchina del gruppo: il capo del muretto arriva in media
-4,6, chi spinge dall'inizio alla fine 6,2, chi non tocca niente fra sesto e settimo, perché
-finisce i treni nuovi e si tiene la mescola del via anche quando l'asfalto cambia. Chi conta i
-treni, usa le gialle e spinge solo nella seconda metà arriva 4,8 e sul podio una volta su tre;
-chi fa lo stesso cambiando le gomme a ogni sosta scende a 5,6. Le Mans e il Fuji non hanno un tracciato disegnato: la mappa lì è
+su centoventi 6 Ore di Imola con la quarta macchina del gruppo: il capo del muretto arriva in media
+quarto, chi spinge dall'inizio alla fine 6,4, chi non tocca niente 6,5, perché finisce i treni
+nuovi e si tiene la mescola del via anche quando l'asfalto cambia. Chi conta i treni, usa le
+safety car e spinge solo nella seconda metà arriva in media 4,4, ma vince una volta su cinque
+invece di una su otto.
+Le Mans e il Fuji non hanno un tracciato disegnato: la mappa lì è
 un anello, che dice chi è vicino a chi e non dove sono le curve.
 
 Misurato su otto stagioni: si parte ultimi e si risale in cinque o sei anni. Una Hypercar
@@ -1454,13 +1459,7 @@ l'ultimo giro buono lo si comincia con la bandiera che sta gia' cadendo.
 - **Due mescole diverse, sull'asciutto, sono obbligatorie**: chi finisce la gara con una sola
   prende **trenta secondi**. Se la pista è stata bagnata la regola non vale. I muretti lo
   sanno e programmano le soste di conseguenza.
-- **Le bandiere blu**: chi viene doppiato si fa da parte e ci lascia fra i sei decimi e il
-  secondo e due. Chi lo doppia perde qualcosa anche lui, poco dove passare è facile e fino a
-  otto decimi dove non si passa: a Monaco il traffico adesso esiste.
-- **La bandiera rossa**: un incidente che lascia le barriere da rifare, o troppa acqua per
-  girare. I distacchi spariscono, le gomme si cambiano senza pagare la sosta, i danni si
-  riparano in parte e **si riparte da fermi**. Capita circa una gara ogni sei o sette, solo
-  nei gran premi.
+- **Le bandiere** ci sono tutte, e cambiano la gara: vedi *Le bandiere*, qui sotto.
 - **`TEAM PRINCIPAL`**: la gara la gestisce lui — ordini, soste, passo, energia, mappature —
   e i comandi si spengono, perché o la gara è tua o è sua: mezzo delegare vuol dire non
   capire più di chi è la colpa. Quanto la gestisce bene **dipende da chi hai messo lì**: il
@@ -2156,6 +2155,39 @@ rischio lo dice, senza dire come va a finire. Certe risposte tornano indietro do
 uno bravo di solito sceglie bene. Con **Ci pensano i responsabili** fanno tutto loro. Il
 proprietario decide su soldi e sponsor, il team principal sul resto. Alle squadre del computer
 capitano le stesse cose, con le stesse conseguenze.
+
+### Le bandiere
+
+Sono quelle dell'Appendice H del Codice sportivo FIA, e valgono in tutte e tre le categorie.
+Quella che riguarda la pista sta in alto al centro, il pezzo di pista interessato si accende
+sulla mappa 2D, e quella che riguarda una macchina sola compare nel tabellone accanto al nome.
+
+| Bandiera | Quando esce | Cosa cambia |
+|---|---|---|
+| Gialla | un'uscita, una macchina ferma di lato | in quel punto si rallenta e non si sorpassa |
+| Doppia gialla | c'è una macchina in mezzo, o i commissari | si rallenta molto; chi non alza il piede rischia dieci secondi |
+| Gialla a strisce rosse | olio, pezzi, le prime gocce | si perde aderenza e si sbaglia di più; resta almeno quattro giri |
+| Bianca | una macchina danneggiata gira piano | avviso |
+| Blu | si sta per essere doppiati | chi si sposta ci lascia fra i sei decimi e il secondo e due, chi passa qualcosa anche lui |
+| Bianconera | terzo avviso per i limiti della pista, o una manovra al limite | dalla volta dopo si paga |
+| Nera col disco arancione | la macchina è troppo rovinata | si rientra a fine giro a riparare, volenti o no |
+| Nera | tre contatti gravi puniti nella stessa gara | squalifica |
+| Rossa | barriere da rifare, pista bloccata, troppa acqua | tutti fermi, distacchi azzerati, si riparte |
+| Verde, scacchi | pista libera, fine | |
+
+Le neutralizzazioni non sono uguali dappertutto:
+
+- **Formula 1**: safety car o virtual safety car, box sempre aperti. Con la rossa si cambiano le
+  gomme gratis e si riparte da fermi. Capita circa una gara ogni dieci.
+- **Formula E**: safety car o **Full Course Yellow**, tutti a cinquanta all'ora. Con la rossa
+  l'orologio della gara si ferma. Chi deve riparare perde quasi tutto: qui ai box non ci si va
+  mai.
+- **Endurance**: la **Full Course Yellow** è per i guai che si tolgono in fretta, tutti a ottanta
+  all'ora e **corsia dei box chiusa**: chi è a secco entra solo per il servizio d'emergenza,
+  dieci secondi di energia, e poi deve rifermarsi. La **safety car** è per quelli lunghi:
+  ricompatta il gruppo, i box restano aperti finché non sta per rientrare, ed è lì che una sosta
+  costa quasi la metà. A Le Mans ci sono anche le **slow zone**. Con la rossa l'orologio non si
+  ferma.
 
 ### Prima del via: le strategie a confronto
 

@@ -17,7 +17,7 @@ from ...sim import analisi as AN
 from ...sim import muretto as MU
 from .. import grafica_gara as GG
 from .. import theme as T
-from .. import bandiere, fx, trackdraw
+from .. import bandiere, fx, segnali, trackdraw
 from ..app import Scene
 from ..mappa3d import Mappa3D
 from .analisi import apri_analisi
@@ -1505,14 +1505,7 @@ class WeekendScene(Mappa3D, Scene):
                        bold=grasso, align="right")
                 T.text(surf, lab, (destra - larga - 12, 22 + i * 20), 11, T.DIM_2,
                        bold=True, align="right")
-        if sim.sospesa_t > 0 or sim.rossa_chiesta:
-            T.panel(surf, (w // 2 - 130, 12, 260, 34), (150, 20, 24), radius=6)
-            T.text(surf, "GARA SOSPESA" if sim.sospesa_t > 0 else "BANDIERA ROSSA",
-                   (w // 2, 20), 16, T.WHITE, bold=True, align="center")
-        elif sim.safety_car > 0:
-            lab = "VIRTUAL SAFETY CAR" if sim.vsc else "SAFETY CAR"
-            T.panel(surf, (w // 2 - 110, 12, 220, 34), (120, 96, 20), radius=6)
-            T.text(surf, lab, (w // 2, 20), 16, (255, 235, 120), bold=True, align="center")
+        segnali.cartello(surf, sim.stato_pista(), w // 2, 12, centro=True)
 
     def _entranti_3d(self) -> list:
         if self.sim:
@@ -1610,6 +1603,7 @@ class WeekendScene(Mappa3D, Scene):
             self.pts_rect = tuple(vista)
         trackdraw.draw_track(surf, self.track, vista, width=14, pts=self.pts)
         self._marca_zone(surf)
+        segnali.sulla_pista(surf, sim, self.track, lambda q: trackdraw.car_pos(self.pts, q, 0.0))
         # le sigle sul disegno si danno fastidio quando le macchine sono
         # incollate: chi non ha spazio resta senza nome, il pallino basta
         self._etichette = []
@@ -1724,6 +1718,7 @@ class WeekendScene(Mappa3D, Scene):
             righe.append({"code": e.code, "colour": e.colour, "fuori": fuori, "tag": tag,
                           "mio": e.team_id == gs.player_team,
                           "viola": e.code == migliore and not fuori, "valore": valore,
+                          "bandiera": "" if fuori else e.bandiera,
                           "icona": ("gomma", C.COMPOUNDS[e.tyre]["colour"],
                                     e.tyre[:1].upper())})
         giro = min(sim.leader_lap + 1, sim.laps)

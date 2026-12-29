@@ -74,6 +74,9 @@ errore vero. README.md descrive ogni funzione del gioco.
   in `.claude/skills/collaudo/soglie.json`. Se un collaudo non passa si
   corregge il gioco, non la soglia.
 
+- Bandiere: `game/sim/direzione.py` (Formula 1 e Formula E insieme),
+  `bandiere_gara.py` (rossa e blu) ed `endurance.py`; il disegno e' uno solo,
+  `game/ui/segnali.py`. `game/ui/bandiere.py` invece sono quelle dei paesi.
 - Gli errori che la partita salta per non fermarsi finiscono in `diario.txt`,
   accanto ai salvataggi (`game/core/diario.py`): e' il file da farsi mandare.
 - Pagine a riposo: una scena che non si muove da' `riposa()` vero e si ridisegna

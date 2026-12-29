@@ -12,8 +12,8 @@ from dataclasses import dataclass, field
 from .. import config as C
 
 from ..core import tyres
-from ..core.penalties import INFRAZIONI as PENALTY_RULES
 from . import bandiere_gara as BG
+from . import direzione as DG
 from . import energia as EN
 from . import analisi as AN
 from . import freni as FR
@@ -23,7 +23,6 @@ from . import lunghi
 from . import manovre as MV
 from . import muretto as MU
 
-PENALTY_LABELS = {k: v["label"] for k, v in PENALTY_RULES.items()}
 
 # Quanto pesano, sul giro, le cose che cambiano da un giro all'altro. Sono i
 # livelli: tarati su quello che si vede nel mondo vero, e uguali per tutti. La
@@ -624,6 +623,10 @@ class Entrant:
     scarto_giro: float | None = None  # quanto questo giro viene diverso dal solito
     avviso_mescole: int = 0          # quante ne mancavano all'ultimo avviso
     track_warnings: int = 0
+    # la bandiera che gli stanno mostrando (vedi `direzione`), e per quanto
+    bandiera: str = ""
+    bandiera_t: float = 0.0
+    nera_arancio: bool = False       # deve rientrare a riparare
 
     def lap_fraction(self, track_len: float) -> float:
         """A che punto del giro si e', contato sul cronometro."""
@@ -660,7 +663,9 @@ class Entrant:
 
 
 # ------------------------------------------------------------------ simulazione
-class RaceSim:
+class RaceSim(DG.Commissari):
+    NOME_VIRTUALE = "VIRTUAL SAFETY CAR"
+
     def __init__(self, gs, track, entrants: list, weather: Weather, laps: int,
                  kind: str = "gp", rng: random.Random | None = None, cond=None,
                  vita_vera: dict | None = None, limite_giri: int = 0):
@@ -691,6 +696,7 @@ class RaceSim:
         self.via_t = 0.0                   # quando e' stato l'ultimo via da fermi
         # quando il primo ha tagliato il traguardo: da li' chi passa ha finito
         self.bandiera_t: float | None = None
+        self._apri_direzione()
         from . import pace
         self.cond = cond if cond is not None else pace.from_weather(track, weather)
         # l'asfalto che si sono trovati - freddo o caldo, verde o gommato - sta
@@ -765,6 +771,9 @@ class RaceSim:
         self._coda = list(entrants)
 
     # ------------------------------------------------------------ utilita'
+    def giri_mancanti(self, e=None) -> int:
+        return self.laps - (e.lap if e is not None else self.leader_lap)
+
     def log(self, text: str, kind: str = "info", **dati) -> None:
         # t e i dati in piu' (chi ha passato chi) servono alla regia per i replay
         self.events.insert(0, {"lap": self.leader_lap + 1, "text": text, "kind": kind,
@@ -933,9 +942,12 @@ class RaceSim:
         if self.safety_car > 0:
             self.safety_car = max(0.0, self.safety_car - dt)
             if self.safety_car == 0.0:
-                self.log("Safety car rientrata: si riparte!", "sc")
+                self.log("Virtual finita: si riparte!" if self.vsc
+                         else "Safety car rientrata: si riparte!", "verde")
                 self.vsc = False
+                self.verde_t = DG.VERDE_S
 
+        self._direzione(dt)
         self._aria()
         # sotto safety car il gruppo si mette in fila dietro a lei
         rincorsa = MV.rincorsa_sc(self._coda) if self.safety_car > 0 and not self.vsc else {}
@@ -957,7 +969,8 @@ class RaceSim:
             v = self.track_len / lt * (1.0 + e.aria)
             # al via si parte da fermi, ognuno col suo scatto
             v *= (MV.lancio(e, self.time - self.via_t, self.rng)
-                  * rincorsa.get(e.driver_id, 1.0) * BG.perdi(e, dt))
+                  * rincorsa.get(e.driver_id, 1.0) * BG.perdi(e, dt)
+                  * self.passo_bandiere(e, dt))
             e.dist += v * dt
             # e le manovre: chi si affianca, chi rientra, chi perde l'uscita
             for testo, tipo, dati in MV.avanza(e, dt):
@@ -1236,6 +1249,7 @@ class RaceSim:
                 "problema idraulico", "cedimento power unit", "surriscaldamento",
                 "guasto al cambio", "perdita di pressione olio", "rottura sospensione"])
             self.log(f"RITIRO: {e.name} - {e.dnf_reason}", "dnf")
+            self.ferma(e, e.dnf_reason)
             # una macchina che si spegne la si parcheggia: la bandiera
             # gialla basta quasi sempre
             self._maybe_safety_car(0.12)
@@ -1247,6 +1261,7 @@ class RaceSim:
             err *= 0.68        # con l'elettronica che tiene, gli errori calano
         err *= 1.0 + 1.7 * self.bagnato + 0.7 * self.weather.wet
         err *= 1.0 + (1.0 - e.compound_state()) * 1.2
+        err *= self.errore_in_pista(e)
         # chi non si fida di quello che ha sotto sbaglia di piu': non e' che
         # guidi peggio, e' che la macchina lo sorprende
         err *= max(0.60, 1.0 + (65.0 - e.confidence) * 0.008)
@@ -1255,6 +1270,7 @@ class RaceSim:
                 e.status = "retired"
                 e.dnf_reason = "incidente"
                 self.log(f"INCIDENTE: {e.name} finisce contro le barriere!", "dnf")
+                self.ferma(e, "incidente")
                 if BG.puo(self) and self.rng.random() < BG.PROB_INCIDENTE:
                     BG.chiedi(self, "le barriere sono da rifare")
                 else:
@@ -1266,6 +1282,8 @@ class RaceSim:
                 MV.fuori(e, loss, self.track_len / lt, self.rng.choice((-1.0, 1.0)))
                 e.damage = min(100.0, e.damage + self.rng.uniform(2, 14))
                 self.log(f"Errore di {e.name}: perde {loss:.1f}s", "warn")
+                if loss > 3.5:
+                    self.segnala("gialla", e, self.rng.uniform(8.0, 18.0))
 
         # il traguardo si taglia dentro al passo di calcolo: il pezzo in piu'
         # si toglie dal tempo. E dopo la bandiera il doppiato non fa i giri che
@@ -1288,6 +1306,8 @@ class RaceSim:
             self.classification.append(e)
             return
 
+        self.giro_lento(e, lt)
+        self.controlla_danni(e)
         self._fuel_check(e)
         self._check_pit(e)
 
@@ -1838,6 +1858,10 @@ class RaceSim:
             comp, e.box_richiesto = e.box_richiesto, ""
             self._fai_sosta(e, comp)
             return
+        if e.nera_arancio:
+            # non e' una scelta del muretto: e' un ordine della direzione gara
+            self._fai_sosta(e, self._pick_compound(e))
+            return
         # l'occasione viene prima di qualunque piano scritto il venerdi': con
         # la safety car in pista la sosta costa un terzo di meno, e chi era
         # nella finestra giusta entra adesso
@@ -1909,6 +1933,9 @@ class RaceSim:
             stop += e.penalty_pending
             self.log(f"{e.name} sconta {e.penalty_pending:.0f}s di penalita' ai box", "pen")
             e.penalty_pending = 0.0
+        if e.nera_arancio:
+            stop += self.ripara(e)
+            self.log(f"{e.name} ripara ai box e torna in regola", "pit")
         if self.rng.random() < 0.035:
             stop += self.rng.uniform(2.0, 9.0)
             self.log(f"Sosta lenta per {e.name}!", "warn")
@@ -2112,7 +2139,7 @@ class RaceSim:
                     continue
             behind.dirty_air = min(1.0, behind.dirty_air + dt * 0.9) * (1.0 - 0.55 * ot_track)
             if (self.safety_car > 0 or behind.overtake_cd > 0
-                    or gap_t > TIRO_S):
+                    or gap_t > TIRO_S or self.niente_sorpassi(behind)):
                 continue
             # chi e' gia' dentro a una manovra la finisce prima di cominciarne un'altra
             if MV.occupato(behind) or MV.occupato(ahead):
@@ -2264,61 +2291,8 @@ class RaceSim:
                             x.status = "retired"
                             x.dnf_reason = "danni da contatto"
                             self.log(f"RITIRO: {x.name} - danni da contatto", "dnf")
+                            self.ferma(x, "incidente")
                 self._maybe_safety_car(0.18)
-
-    # ------------------------------------------------------------ commissari
-    def _investigate(self, e, kind: str) -> None:
-        """Apre un'investigazione. I commissari non decidono subito."""
-        if e.under_review > 0 or e.status != "running":
-            return
-        e.under_review = self.rng.uniform(25.0, 70.0)
-        e.review_kind = kind
-        self.log(f"{e.name} sotto investigazione: "
-                 f"{PENALTY_LABELS.get(kind, kind).lower()}", "warn")
-
-    def _resolve_reviews(self, dt: float) -> None:
-        """Le decisioni arrivano dopo qualche minuto, come in pista."""
-        for e in self.entrants:
-            if e.under_review <= 0:
-                continue
-            e.under_review -= dt
-            if e.under_review > 0:
-                continue
-            kind, e.review_kind = e.review_kind, ""
-            meta = PENALTY_RULES.get(kind, {})
-            # un pilota pulito viene creduto piu' facilmente
-            scusante = 0.10 + 0.35 * (e.consistency / 100.0)
-            if self.rng.random() < scusante:
-                self.log(f"{e.name}: nessun provvedimento", "info")
-                continue
-            secondi = meta.get("secondi", 5.0)
-            if e.status == "finished":
-                # ha gia' tagliato il traguardo: non c'e' piu' una sosta dove
-                # scontarli, e vanno dritti sul tempo finale
-                e.finished_time += secondi
-            else:
-                e.penalty_pending += secondi
-            e.penalty_total += secondi
-            e.penalties_given.append(kind)
-            self.log(f"PENALITA': {secondi:.0f} secondi a {e.name} - "
-                     f"{PENALTY_LABELS.get(kind, kind).lower()}", "pen")
-
-    def _track_limits(self, e, dt: float) -> None:
-        """Uscite di pista ripetute: tre avvertimenti e arriva la penalita'."""
-        if e.status != "running" or self.safety_car > 0:
-            return
-        # Probabilita' al secondo, tarata perche' un pilota medio raccolga circa
-        # un avvertimento a gara: servendone tre per la penalita', ne esce
-        # qualcuna sparsa nell'arco del weekend, non una a ogni curva.
-        rischio = (100.0 - e.consistency) * 0.0000052 * (0.6 + 0.9 * e.push_mode)
-        rischio *= 1.0 + 0.8 * self.track.traits.get("bumpiness", 0.4)
-        if self.rng.random() < rischio * dt:
-            e.track_warnings += 1
-            if e.track_warnings % 3 == 0:
-                self._investigate(e, "limiti_pista")
-            else:
-                self.log(f"{e.name}: avvertimento per i limiti della pista "
-                         f"({e.track_warnings})", "info")
 
     def _update_positions(self) -> None:
         for i, e in enumerate(self.order(), 1):

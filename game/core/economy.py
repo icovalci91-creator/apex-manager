@@ -62,8 +62,7 @@ def sponsor_income(gs, team, race_points: float, position: int) -> float:
     from . import sponsors
     contratti = sponsors.race_income(gs, team)
     minori = team.budget_base * 0.18 / len(gs.tracks) * (0.7 + 0.3 * team.reputation / 100.0)
-    from . import difficolta
-    return round((contratti + minori) * difficolta.incassi(gs, team) + race_points * 0.03, 3)
+    return round(contratti + minori + race_points * 0.03, 3)
 
 
 def cap_limit(gs, team=None) -> float:
