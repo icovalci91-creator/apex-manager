@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .. import config as C
-from . import disegno as DIS
+from . import concetti as DIS
 
 # Le grandezze fisiche derivate sono scritte come "centro + scala * qualita'":
 # il centro e' la macchina media della griglia, la scala dice quanto separa la
@@ -104,7 +104,7 @@ class Part:
     # su cosa e' stata disegnata questa specifica: un fondo puo' nascere per le
     # curve veloci o per la trazione, e non e' la stessa cosa
     focus: str = ""
-    # il concetto e le scelte con cui e' nato (vedi disegno.py); vuoto vuol dire
+    # il concetto e le scelte con cui e' nato (vedi concetti.py); vuoto vuol dire
     # la strada di mezzo su tutto
     disegno: dict = field(default_factory=dict)
 
@@ -148,7 +148,7 @@ class Car:
     potenza_max_w: float = C.POWER_W              # il tetto del regolamento, in watt
     deploy: float = 1.0          # quanta spinta elettrica la centralina mette a terra
     consumo_rel: float = 1.0     # quanta benzina serve, in quote di quella di riferimento
-    # dove lavora meglio ogni scelta di disegno su questa macchina (disegno.py):
+    # dove lavora meglio ogni scelta di disegno su questa macchina (concetti.py):
     # e' la verita', e a schermo ci arriva solo la stima che ne fa il reparto
     strada: dict = field(default_factory=dict)
     balance: float = 0.0     # -1 macchina piantata dietro, +1 nervosa davanti

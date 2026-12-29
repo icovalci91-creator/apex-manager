@@ -112,6 +112,29 @@ def _pezzi(v, misura, secondi: float) -> list:
         vista_viva.PASSO_LENTO, vista_viva.PASSO_VELOCE = prima
 
 
+def _officina(gs) -> list:
+    """L'officina: la macchina intera, montata al volo e girata tutta."""
+    from . import livree, officina3d, theme as T
+    if not officina3d.disponibile():
+        return ["Officina: qui il 3D non parte, restano i pannelli"]
+    g, team = officina3d.Giostra(), gs.player
+    a = time.perf_counter()
+    g.prepara("prova", lambda: officina3d.scena_auto(team.id, {}, "floor", True, T.ACCENT),
+              livree.disegna(gs, team), (860, 558), officina3d.SGUARDO_AUTO, T.PANEL, T.ACCENT)
+    pronta, tempi = time.perf_counter() - a, []
+    while g.manca() and not g.guasta:
+        prima, a = g.manca(), time.perf_counter()
+        g.lavora(0.0, 0.0)
+        tempi.append((time.perf_counter() - a) / max(1, prima - g.manca()))
+    guasta = g.guasta or not tempi
+    g.libera()
+    if guasta:
+        return ["Officina: il 3D si e' fermato, il motivo sta in diario.txt"]
+    tempi.sort()
+    return [f"Officina: pronta in {pronta:.1f} s, {tempi[len(tempi) // 2] * 1000:.0f} ms a foto, "
+            f"giro intero in {sum(tempi):.1f} s. Poi girare la macchina non costa niente."]
+
+
 def misura(secondi: float = SECONDI, misure=MISURE, livelli=None, dice=print) -> str:
     """Il rapporto, una riga per livello e per risoluzione."""
     from ..core.state import GameState
@@ -122,6 +145,8 @@ def misura(secondi: float = SECONDI, misure=MISURE, livelli=None, dice=print) ->
     righe.append(f"Scheda video: {motore_panda.scheda()}")
     gs = GameState.new_game("ferrari", True, seed=1)
     track = next(t for t in gs.tracks if t.id == PISTA)
+    righe += _officina(gs)
+    dice(righe[-1])
     consigliata = "bassa"
     prima, salva = dict(hd.IMPOSTAZIONI), hd.salva
     hd.salva = lambda: None             # le prove non toccano le impostazioni

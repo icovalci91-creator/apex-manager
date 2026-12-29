@@ -23,7 +23,7 @@ PASSI = [
      "car", _visto("car")),
     ("sviluppo", "Avvia il primo pacchetto di sviluppo",
      "Un pacchetto ci mette qualche gara ad arrivare: ogni settimana ferma e' prestazione persa.",
-     "dev", lambda gs: bool(gs.player.dev_projects) or bool(gs.player.spec_trials)),
+     "officina", lambda gs: bool(gs.player.dev_projects) or bool(gs.player.spec_trials)),
     ("soldi", "Leggi il bilancio e il tetto di spesa",
      "Sforare il tetto costa punti e ore di galleria. Gli sponsor si firmano nella stessa pagina.",
      "finance", _visto("finance")),

@@ -669,7 +669,7 @@ La barra a sinistra ha sette voci; ognuna apre le sue schede, in cima alla pagin
 | Voce | Schede |
 |---|---|
 | Home | Quartier generale |
-| Vettura | Assetto e pezzi, Sviluppo, Power unit, Test privati |
+| Vettura | Assetto e pezzi, Officina, Sviluppo, Power unit, Test privati |
 | Piloti | Piloti e mercato, Vivaio |
 | Staff | Staff tecnico, Ingegneri, Organico reparti |
 | Societa' | Finanze e sponsor, Infrastrutture |
@@ -682,7 +682,8 @@ Tornando su una voce si ritrova l'ultima scheda aperta.
 |---|---|
 | Quartier Generale | Cruscotto: cassa, budget cap, piloti, reparti, notizie |
 | Vettura e assetto | La monoposto vista dall'alto: si clicca un pezzo e si vede com'e' messo, cosa c'e' di nuovo in fabbrica e su quale macchina montarlo. Sotto, power unit e cambio da sostituire prima che cedano e un assetto per pilota con il riferimento corretto per il suo stile |
-| Sviluppo | La scala delle ore di galleria con la nostra posizione e quanti run e calcoli CFD ci restano, i vincoli che tengono fermo il reparto (banchi occupati, persone libere, tetto di spesa, giornate di test, pezzi di fornitura unica, sviluppo power unit congelato) e la conoscenza della vettura. Sotto, due viste a tutta pagina: **Pacchetti di aggiornamento** (costo, tempi e forbice degli esiti) e **Lavoro di reparto** (gli affinamenti per area, le specifiche in verifica da tenere o rimontare, il registro di quello che e' arrivato in pista) |
+| Officina | La monoposto in 3D, montata o aperta, da girare col mouse: si sceglie un pezzo e si seguono i pacchetti in cantiere tappa per tappa. Al **banco** si disegna il pezzo nuovo e si vede come cambia; il **simulatore** rifà il giro su tutto il calendario prima di spendere. Vedi [L'officina](#lofficina) |
+| Sviluppo | La scala delle ore di galleria con la nostra posizione e quanti run e calcoli CFD ci restano, i vincoli che tengono fermo il reparto (banchi occupati, persone libere, tetto di spesa, giornate di test, pezzi di fornitura unica, sviluppo power unit congelato) e la conoscenza della vettura. Sotto, due viste a tutta pagina: **Lavoro di reparto** (gli affinamenti per area, le specifiche in verifica da tenere o rimontare, il registro di quello che e' arrivato in pista) e **Regole che arrivano** (il tavolo tecnico, il prossimo regolamento e quanto siamo pronti). I pacchetti nuovi si aprono in Officina |
 | Power unit | Confronto fra i motoristi, specifica in lavorazione al banco e quando omologarla con i cinque assi su cui si sviluppa (potenza, recupero, software, affidabilità, efficienza) e quanto banco puntare su ognuno, programma per costruirsi la propria unità, e il programma sull'architettura del ciclo che verrà |
 | Ingegneri | Riunione con i tuoi uomini: dove sei rispetto alla griglia, su cosa lavorare, e la linea per la vettura dell'anno prossimo |
 | Vivaio | I ragazzi che crescono in casa, in una tabella con categoria, valore, potenziale e superlicenza; un clic apre la scheda a tutto schermo: a sinistra il ragazzo, a destra **in che categoria corre** — con il costo del posto, cosa insegna e perché una categoria è preclusa — oppure per lasciare la scelta al responsabile del vivaio. Come è finito il loro campionato e a che punto sono con la superlicenza. Quando promuoverlo a terzo pilota o a titolare. Chi il vivaio non ce l'ha può aprirlo, se se lo può permettere |
@@ -1884,7 +1885,7 @@ un'altra.
 
 Da li' escono quattro esiti: *fallito* (da -30% a +15% del previsto), *sottotono*, *in
 linea*, *oltre le attese*. Con un pacchetto grande una squadra di vertice fallisce circa
-una volta su sei, una di coda una volta su tre. La pagina Sviluppo mostra la forbice prima
+una volta su sei, una di coda una volta su tre. Il banco dell'Officina mostra la forbice prima
 di spendere, e gli ingegneri dicono cosa ci sta tradendo.
 
 Un pacchetto sbagliato pero' non si scopre in fabbrica: si scopre in pista. La specifica
@@ -1940,6 +1941,49 @@ Da qui esce il conto vero di un pacchetto grande, ed e' il conto che si fa in pi
 da ricapire. Un terzo di quello che vale arriva alla seconda gara, non alla prima. E' il
 motivo per cui una squadra porta un fondo nuovo, va male un venerdi', e poi sparisce
 davanti.
+
+### L'officina
+
+Un pezzo nuovo non e' solo "+3 punti": qualcuno ha deciso com'e' fatto. Dalla pagina
+**Officina** quelle decisioni si prendono, si vedono e si pagano, e le regole sono le stesse
+per tutte le squadre in griglia.
+
+**La macchina.** La monoposto con la nostra livrea si gira a 360 gradi, montata o aperta nei
+suoi pezzi. Per non pesare sulla scheda video non c'e' un'animazione: il gioco scatta un
+giro di sessanta foto quando la scena cambia, e poi sfoglia quelle. Dove il 3D non parte
+restano i pannelli, e il resto funziona uguale.
+
+**Il banco.** Ogni pezzo ha un *concetto* e due o tre scelte sue:
+
+| Concetto | Resa | Fiducia | Com'e' |
+|---|---|---|---|
+| Prudente | 88% | +8% | si rompe e si usura meno |
+| Equilibrato | 100% | pari | la via di mezzo |
+| Estremo | 118% | -12% | piu' delicato |
+
+Le scelte (la corda dell'ala, i canali e l'altezza del fondo, l'ingombro delle fiancate, la
+rigidezza delle sospensioni...) spostano carico, resistenza, peso e delicatezza, e
+cambiano la forma del modello: il pezzo montato resta in azzurro accanto a quello nuovo. Le
+forme sono accentuate apposta, perche' quelle vere sono differenze di millimetri. I pezzi
+devono anche andare d'accordo fra loro: un'ala davanti carica con una dietro scarica
+rende meno della somma. La strada giusta non e' scritta da nessuna parte: cambia da
+macchina a macchina, e la si scopre coi dati. Chi non vuole decidere preme **Lascia fare al
+reparto**, e i tecnici disegnano con quello che sanno.
+
+**Le tappe.** Un pacchetto passa da idea, CFD, galleria, disegno, officina e pista. Per
+strada si puo' intervenire pagando: un'altra prova alza la fiducia, anticipare accorcia i
+tempi e la abbassa, rifinire alza la resa ma costa una gara in più. Con **Ci pensa il reparto** lo fanno loro.
+
+**I dati.** Ogni weekend e ogni test riempiono l'archivio, ma finche' nessuno li legge non
+servono: quanti se ne smaltiscono dipende da simulazione, strumenti e gente. Si puo' dire
+quale pezzo leggere per primo. Conoscere un pezzo stringe la forbice delle previsioni,
+alza la fiducia e fa capire da che parte va disegnato. Le conoscenze invecchiano, e un
+regolamento nuovo ne cancella buona parte.
+
+**Il simulatore.** Si cambiano piu' pezzi insieme e si rifa' il giro su tutte le piste del
+calendario, con lo stesso modello che decide le gare. Dice i secondi pista per pista, il
+carico, la resistenza, il peso e la punta, sempre con un margine: e' una stima, e con pochi
+dati sbaglia di piu'.
 
 ### Prima del via: le strategie a confronto
 
@@ -2835,8 +2879,10 @@ legge un file che tieni tu e non porta con se' nessun dato altrui.
 main.py              avvio
 game/config.py       costanti fisiche, gomme, componenti, strutture
 game/model/          track (geometria + modello di giro), car, people, team,
+                     concetti (come nasce un pezzo: concetto, scelte, forme),
                      disegno (il progettista dei circuiti inventati)
 game/core/           state (mondo e salvataggi), economy, development,
+                     officina (tappe dei pacchetti, dati, simulatore),
                      powertrain, engineering, market, rules, season,
                      serie (le categorie minori), formulae (il mondiale
                      elettrico), wec (il mondiale endurance)
@@ -2848,7 +2894,8 @@ game/sim/            weekend (motore gara), session (prove, qualifica, griglia),
 game/ui/             app, theme, widgets, trackdraw, scenes/, pages/,
                      pista3d e vista3d (il circuito in 3D), vista_viva con
                      circuito3d, piante3d, cielo3d e shader3d (la vista
-                     realistica), misura3d (il test di velocita'), mappa3d (la mappa
+                     realistica), misura3d (il test di velocita'), officina3d (la
+                     macchina aperta nei suoi pezzi), mappa3d (la mappa
                      3D delle scene di gara), regia (le telecamere della TV e
                      i replay), monoposto e livree (le macchine in 3D: la
                      Formula 1 2026 e la Gen3 della Formula E),

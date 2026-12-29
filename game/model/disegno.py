@@ -1,231 +1,279 @@
-"""Come e' disegnato un pezzo: il concetto, le scelte, e cosa costano.
+"""Il progettista di circuiti: disegna un tracciato pensato per passare.
 
-Quanto vale un pezzo lo dice un numero solo, la prestazione. Ma due fondi da
-ottantacinque non sono lo stesso fondo: uno ha i canali larghi e tira aria come
-un aspirapolvere, l'altro scivola via sul dritto. Qui sta quella differenza, e
-sta in poche grandezze che il modello del giro legge gia': carico, resistenza,
-peso, e in che parte del giro il pezzo lavora meglio.
+Un circuito inventato non puo' essere una fila di curve a caso: da una fila di
+curve a caso esce una gara in cui nessuno supera. Chi disegna le piste vere
+lavora con poche regole, sempre le stesse, e sono quelle che si seguono qui.
 
-La regola che tiene in piedi tutto e' che **una scelta non e' un regalo**. Chi
-prende carico paga resistenza, e i cambi sono fatti in pari sulla media del
-calendario: un punto per cento di carico vale quanto uno e mezzo di resistenza,
-un chilo quanto due decimi di punto di carico, e un pezzo delicato quanto
-quattro centesimi al giro - quelli non li dice il cronometro, li dice il conto
-dei ritiri. Sono misurati sul modello di
-giro, sulle ventiquattro piste. In pari sulla media vuol dire che a Monza e a
-Barcellona non lo e' per niente, ed e' li' che la scelta diventa una scelta.
+  * Un sorpasso si fa in staccata: ci vuole un dritto lungo abbastanza da
+    prendere la scia e, in fondo, una curva lenta - un tornante o un angolo
+    retto - in cui chi sta dietro puo' frenare piu' tardi e infilarsi.
+  * La curva *prima* di quel dritto deve essere lenta anche lei: da una curva
+    lenta si esce attaccati, perche' a bassa velocita' l'aria sporca pesa
+    poco. Da un curvone veloce chi segue esce staccato, e il dritto non basta.
+  * Le staccate buone sono almeno due, e non una dopo l'altra: chi ha chiuso
+    la porta nella prima si deve difendere di nuovo nella seconda.
+  * Il rettilineo del traguardo finisce in una staccata: la prima curva e' il
+    posto dove si decide la partenza.
+  * Nel mezzo il misto - angoli, chicane, esse - fa la differenza fra le
+    macchine, ma non ha curvoni veloci subito prima di una staccata.
 
-Un disegno vuoto e' il pezzo di prima: ne' piu' ne' meno. E' quello che hanno
-le partite salvate prima che i concetti esistessero.
+Il tracciato si compone a blocchi, ognuno un dritto con quello che c'e' in
+fondo. Se ne provano qualche centinaio, si chiudono con `track._chiudi`, si
+scartano quelli che si incrociano, si toccano o vengono lunghi e stretti come
+un ago, e fra quelli buoni si tiene quello con i posti migliori per passare.
+Esce la stringa del layout, la stessa che si scrive a mano in `tracks.json`.
 """
 from __future__ import annotations
 
-# Un concetto dice quanto si osa. `resa` moltiplica quello che il pacchetto
-# promette, `fiducia` e' quanto il reparto se la sente di piu' o di meno,
-# `finestra` quanto si consuma prima chi lavora al limite.
-CONCETTI = {
-    "prudente": {"label": "Prudente", "resa": 0.88, "fiducia": 0.08, "delicato": -0.06},
-    "equilibrato": {"label": "Equilibrato", "resa": 1.0, "fiducia": 0.0, "delicato": 0.0},
-    "estremo": {"label": "Estremo", "resa": 1.18, "fiducia": -0.12, "delicato": 0.08},
-}
+import math
+import random
 
-# E ogni pezzo il suo modo di osare, detto come lo direbbe chi lo disegna.
-FRASI = {
-    "front_wing": ("Flap semplici, che fanno sempre la stessa cosa",
-                   "La strada di quest'anno, portata avanti",
-                   "Paratie e flap al limite, sensibili alla scia"),
-    "rear_wing": ("Profilo classico, piloni robusti",
-                  "Un'ala che va bene quasi dappertutto",
-                  "Profilo scavato, che stalla se sbagli assetto"),
-    "floor": ("Canali dolci, che non stallano mai",
-              "Canali e bordo di quest'anno, affinati",
-              "Tutto sulla gola del diffusore, in una finestra stretta"),
-    "sidepods": ("Pance piene, aria pulita ai radiatori",
-                 "Uno scavo moderato sotto le pance",
-                 "Pance ridotte all'osso, tutto attorno e' stretto"),
-    "suspension": ("Cinematismo conosciuto, facile da regolare",
-                   "Bracci ripensati attorno alla gomma",
-                   "Bracci piegati per l'aria prima che per la ruota"),
-    "gearbox": ("Scatola comoda, che dura",
-                "Scatola di quest'anno, alleggerita",
-                "Scatola minima, il diffusore si prende lo spazio"),
-    "brakes": ("Dischi pieni e raffreddati",
-               "Impianto di quest'anno, rivisto",
-               "Dischi al limite della temperatura"),
-    "chassis": ("Cellula rigida, senza sorprese",
-                "Cellula di quest'anno, rivista",
-                "Muso e cellula scavati fino al minimo"),
-    "active_aero": ("Un movimento solo, sempre uguale",
-                    "Escursione e tempi rivisti",
-                    "Attuatori al limite, tempi cortissimi"),
-    "cooling": ("Radiatori abbondanti",
-                "Radiatori di quest'anno, ridisegnati",
-                "Il minimo che serve, e qualche volta un po' meno"),
-}
+from .. import config as C
+from . import track as TR
 
-
-def _s(label, meno, piu, **t):
-    return {"label": label, "meno": meno, "piu": piu, "tratti": t}
-
-
-# Le scelte vanno da -1 a +1, zero e' la strada di mezzo. I tratti sono quello
-# che succede andando tutto a destra; tutto a sinistra succede il contrario.
-# carico e resistenza in punti per cento, peso in chili, delicato da -1 a 1,
-# e i domini in punti di prestazione, come se quel pezzo ne avesse di piu' li'.
-SCELTE = {
-    "front_wing": {
-        "flap": _s("Corda dei flap", "scorrevole", "piu' carico", carico=0.9, resistenza=1.35),
-        "paratie": _s("Aria delle paratie", "verso dentro", "verso fuori",
-                      veloci=1.6, lente=-0.8),
+# I blocchi: (nome, dritto minimo e massimo in quota della lunghezza, curve).
+# Le curve sono (angolo, classe) con il segno: positivo a destra. Gli angoli
+# dei blocchi "a" si girano dalla parte che serve a chiudere il giro.
+STACCATE = ("staccata_angolo", "staccata_tornante")
+STILI = {
+    # in citta': angoli retti fra i palazzi, chicane, niente curvoni
+    "citta": {
+        "staccata_angolo": 3, "staccata_tornante": 2, "angolo": 5, "chicane": 2,
+        "esse": 1, "curvone": 0.5,
     },
-    "rear_wing": {
-        "corda": _s("Corda dell'ala", "scorrevole", "piu' carico", carico=1.0, resistenza=1.5),
-        "piloni": _s("Piloni", "leggeri", "robusti", peso=1.0, delicato=-0.5),
-    },
-    "floor": {
-        "canali": _s("Larghezza dei canali", "scorrevoli", "piu' carico",
-                     carico=1.3, resistenza=1.95),
-        "altezza": _s("Altezza da terra", "bassa", "alta", carico=-0.5, delicato=-1.3,
-                      lente=1.2, veloci=-1.2),
-        "bordo": _s("Rigidezza del bordo", "leggero", "robusto", peso=1.4, delicato=-0.7,
-                    veloci=0.5),
-    },
-    "sidepods": {
-        "ingombro": _s("Ingombro delle pance", "strette", "larghe", resistenza=1.0,
-                       delicato=-0.8, carico=0.35),
-        "scavo": _s("Scavo sotto le pance", "poco", "profondo", carico=0.8,
-                    resistenza=0.8, peso=1.4),
-    },
-    "suspension": {
-        "rigidezza": _s("Rigidezza", "morbida", "rigida", veloci=1.6, medie=0.4,
-                        lente=-1.0, trazione=-1.0),
-        "bracci": _s("Bracci", "sottili", "robusti", resistenza=0.3, peso=0.4,
-                     delicato=-0.7),
-    },
-    "gearbox": {
-        "scatola": _s("Scatola", "stretta", "comoda", carico=-0.3, delicato=-0.85,
-                      peso=0.3),
-        "innesti": _s("Innesti", "leggeri", "robusti", peso=1.2, delicato=-0.6,
-                      trazione=1.0),
-    },
-    "brakes": {
-        "dischi": _s("Dischi", "piccoli", "grandi", peso=1.4, frenata=1.8, lente=0.4,
-                     delicato=-0.7),
-        "prese": _s("Prese d'aria", "chiuse", "aperte", resistenza=0.4, delicato=-0.7),
-    },
-    "chassis": {
-        "muso": _s("Muso", "sottile", "largo", carico=0.7, resistenza=1.05),
-        "struttura": _s("Struttura", "leggera", "rigida", peso=1.8, delicato=-0.9,
-                        medie=1.0, lente=0.6),
-    },
-    "active_aero": {
-        "escursione": _s("Escursione", "corta", "lunga", resistenza=-0.5, delicato=0.7,
-                         peso=0.4),
-        "tempi": _s("Tempi di chiusura", "dolci", "secchi", frenata=1.4, veloci=-0.6,
-                    delicato=0.1),
-    },
-    "cooling": {
-        "superficie": _s("Massa radiante", "piccola", "grande", resistenza=0.35, peso=0.4,
-                         delicato=-0.8),
-        "uscite": _s("Sfoghi del cofano", "chiusi", "aperti", resistenza=0.45,
-                     delicato=-0.8),
+    # in un autodromo: piu' respiro, curvoni, esse veloci
+    "permanente": {
+        "staccata_angolo": 3, "staccata_tornante": 2, "angolo": 3, "chicane": 1,
+        "esse": 2, "curvone": 2,
     },
 }
-
-# Ogni macchina ha la sua strada. Per ogni scelta c'e' un punto in cui quella
-# monoposto, e solo quella, lavora meglio: dipende da come e' nata, e nessuno lo
-# sa in anticipo. Chi ci si avvicina guadagna, chi va dalla parte sbagliata
-# perde, e chi resta in mezzo non sbaglia e non trova niente. Dove sia lo si
-# capisce leggendo i dati, ed e' il motivo per cui raccoglierli conta: con un
-# archivio vuoto si tira a indovinare. Col ciclo tecnico nuovo si ricomincia.
-RESA_STRADA = 0.26             # punti per cento di carico, trovandola in fondo
-
-# I pezzi che si parlano. Un fondo basso vuole sospensioni rigide, o la
-# macchina striscia; pance strette vogliono radiatori piccoli, o non si chiude
-# il cofano; un'ala davanti carica ne vuole una carica anche dietro. Il segno
-# dice se vanno d'accordo dalla stessa parte o da parti opposte.
-ACCORDI = (
-    ("floor", "altezza", "suspension", "rigidezza", -1.0,
-     "fondo e sospensioni non sono disegnati per la stessa altezza"),
-    ("sidepods", "ingombro", "cooling", "superficie", 1.0,
-     "radiatori e pance non si parlano"),
-    ("front_wing", "flap", "rear_wing", "corda", 1.0,
-     "davanti e dietro il carico non e' in equilibrio"),
-)
-PREZZO_DISACCORDO = 0.55       # punti per cento di carico col massimo disaccordo
-
-DOMINI = ("lente", "medie", "veloci", "trazione", "frenata")
+# quanto deve essere lungo, in metri, un dritto da staccata: in citta' meno,
+# perche' le macchine di citta' vanno piu' piano e i circuiti sono corti
+DRITTO_STACCATA = {"citta": (300.0, 560.0), "permanente": (520.0, 950.0)}
+DRITTO_CORTO = {"citta": (70.0, 170.0), "permanente": (110.0, 260.0)}
+# quanto vale una staccata come posto per passare, dalla classe della curva
+FRENATA = {1: 1.0, 2: 0.85, 3: 0.45, 4: 0.15, 5: 0.05}
+LENTE = (1, 2)
+DISTANZA_MINIMA_M = 38.0     # due pezzi di pista non si avvicinano di piu'
+PROPORZIONE_MAX = 2.6        # e il circuito non e' un ago
 
 
-def pulito(part: str, disegno: dict | None) -> dict:
-    """Un disegno coi soli campi che quel pezzo conosce, dentro i loro limiti."""
-    if not disegno:
-        return {}
-    fuori = {}
-    if disegno.get("concetto") in CONCETTI:
-        fuori["concetto"] = disegno["concetto"]
-    for k in SCELTE.get(part, {}):
-        v = disegno.get(k)
-        if isinstance(v, (int, float)) and v == v:
-            fuori[k] = round(max(-1.0, min(1.0, float(v))), 2)
-    return fuori
+def _blocco(tipo: str, stile: str, rng: random.Random) -> tuple:
+    """Un blocco: (dritto in metri, [(angolo con segno, classe)], staccata?)."""
+    corto = rng.uniform(*DRITTO_CORTO[stile])
+    if tipo == "staccata_angolo":
+        return rng.uniform(*DRITTO_STACCATA[stile]), [(rng.choice((85, 90, 95, 105)), 2)], True
+    if tipo == "staccata_tornante":
+        return rng.uniform(*DRITTO_STACCATA[stile]), [(rng.choice((130, 150, 165, 180)), 1)], True
+    if tipo == "angolo":
+        return corto, [(rng.choice((75, 90, 90, 90, 100)), 2 if stile == "citta" else rng.choice((2, 3)))], False
+    if tipo == "chicane":
+        a = rng.choice((35, 45, 50))
+        return corto, [(-a, 3), (0, 25), (a, 3)], False
+    if tipo == "esse":
+        a = rng.choice((50, 60, 70))
+        return corto, [(a, 3), (0, 50), (-a, 3)], False
+    # il curvone: veloce, e quindi mai subito prima di una staccata
+    return corto, [(rng.choice((25, 35, 45)), rng.choice((4, 5)))], False
 
 
-def tratti_di(part: str, disegno: dict | None) -> dict:
-    """Cosa cambia in macchina per come e' disegnato questo pezzo."""
-    fuori = {"carico": 0.0, "resistenza": 0.0, "peso": 0.0, "delicato": 0.0}
-    if not disegno:
-        return fuori
-    con = CONCETTI.get(disegno.get("concetto", ""), None)
-    if con:
-        fuori["delicato"] += con["delicato"]
-    for k, meta in SCELTE.get(part, {}).items():
-        x = float(disegno.get(k, 0.0) or 0.0)
-        if not x:
+def _componi(stile: str, curve: int, rng: random.Random) -> list | None:
+    """La sequenza dei blocchi, con i versi che fanno un giro intero."""
+    pesi = STILI[stile]
+    staccate = 2 if curve < 16 else 3
+    tipi = [rng.choice(STACCATE) for _ in range(staccate)]
+    altri = [k for k in pesi if k not in STACCATE]
+    conta = sum(1 if t in STACCATE else 0 for t in tipi)
+    riempitivi = []
+    while conta + sum(1 if t in ("angolo", "curvone") else 2 for t in riempitivi) < curve:
+        riempitivi.append(rng.choices(altri, [pesi[k] for k in altri])[0])
+    # le staccate distribuite lungo il giro, la prima subito al via
+    blocchi = []
+    rng.shuffle(riempitivi)
+    pezzi = [[] for _ in range(staccate)]
+    for i, r in enumerate(riempitivi):
+        pezzi[i % staccate].append(r)
+    for s, dopo in zip(tipi, pezzi):
+        blocchi.append(s)
+        blocchi.extend(dopo)
+    # la curva prima di una staccata dev'essere lenta: un curvone li' si toglie
+    for i, t in enumerate(blocchi):
+        if t in STACCATE and blocchi[i - 1] == "curvone":
+            blocchi[i - 1] = "angolo"
+    fatti = [_blocco(t, stile, rng) for t in blocchi]
+    # i versi: le curve con verso libero (tutte tranne quelle delle chicane e
+    # delle esse, che si annullano) si girano finche' il totale fa un giro
+    verso = rng.choice((1, -1))
+    liberi = [(i, j) for i, (_d, cc, _s) in enumerate(fatti) for j, (a, _c) in enumerate(cc)
+              if len(cc) == 1]
+    segni = {k: verso for k in liberi}
+    totale = sum(fatti[i][1][j][0] * segni[(i, j)] for i, j in liberi)
+    meta = 360 * verso
+    ordine = [k for k in liberi]
+    rng.shuffle(ordine)
+    for k in ordine:
+        i, j = k
+        a = fatti[i][1][j][0]
+        # mai girare al contrario una staccata: in fondo al dritto si va dalla
+        # parte del giro, e' li' che c'e' spazio per affiancarsi
+        if fatti[i][2]:
             continue
-        for t, v in meta["tratti"].items():
-            fuori[t] = fuori.get(t, 0.0) + v * x
-    return fuori
+        if abs(totale - 2 * a * segni[k] - meta) < abs(totale - meta):
+            totale -= 2 * a * segni[k]
+            segni[k] = -segni[k]
+    if abs(totale - meta) > 110:
+        return None
+    uscita = []
+    for i, (dritto, cc, staccata) in enumerate(fatti):
+        uscita.append(("S", dritto, 0, staccata))
+        for j, (a, c) in enumerate(cc):
+            if a == 0:
+                uscita.append(("S", float(c), 0, False))
+                continue
+            s = segni.get((i, j), verso if len(cc) == 1 else 1)
+            ang = a * s if len(cc) == 1 else a * verso
+            uscita.append(("R" if ang > 0 else "L", abs(ang), c, staccata and j == 0))
+    return uscita
 
 
-def resa_strada(part: str, disegno: dict | None, strada: dict | None) -> float:
-    """Punti per cento di carico che si trovano, o si perdono, seguendo la strada."""
-    tot = 0.0
-    for k in SCELTE.get(part, {}):
-        x = float((disegno or {}).get(k, 0.0) or 0.0)
-        if x:
-            giusto = float((strada or {}).get(f"{part}.{k}", 0.0))
-            tot += RESA_STRADA * x * (2.0 * giusto - x)
-    return tot
+def _stringa(pezzi: list) -> str:
+    out = []
+    for kind, v, c, _s in pezzi:
+        out.append(f"S{int(round(v))}" if kind == "S" else f"{kind}{int(round(v))}:{c}")
+    return " ".join(out)
 
 
-def disaccordi(disegni: dict) -> list:
-    """Le coppie di pezzi che tirano da parti opposte: (quanto, frase, a, b)."""
-    fuori = []
-    for a, ka, b, kb, segno, frase in ACCORDI:
-        xa = float((disegni.get(a) or {}).get(ka, 0.0) or 0.0)
-        xb = float((disegni.get(b) or {}).get(kb, 0.0) or 0.0)
-        scarto = (xa - segno * xb) / 2.0
-        if abs(scarto) > 0.01:
-            fuori.append((scarto * scarto, frase, a, b))
-    fuori.sort(reverse=True)
-    return fuori
+def _segmenti(layout: str, lunghezza_m: float) -> list:
+    """Il layout come lo legge il gioco, gia' chiuso: None se non si chiude."""
+    t = TR.Track.__new__(TR.Track)
+    t.layout = layout
+    t.length_km = lunghezza_m / 1000.0
+    raw = []
+    for tok in layout.split():
+        if tok[0] == "S":
+            raw.append(TR.Segment("S", float(tok[1:]), 0.0, 0.0))
+        else:
+            body, _, cls_s = tok[1:].partition(":")
+            r = C.CORNER_RADIUS.get(int(cls_s), 90.0)
+            deg = float(body)
+            raw.append(TR.Segment(tok[0], math.radians(deg) * r, r,
+                                  math.radians(deg) * (1 if tok[0] == "R" else -1), int(cls_s)))
+    arco = sum(s.length for s in raw if s.kind != "S")
+    dritti = sum(s.length for s in raw if s.kind == "S")
+    if dritti <= 0 or arco >= lunghezza_m * 0.8:
+        return None
+    k = (lunghezza_m - arco) / dritti
+    for s in raw:
+        if s.kind == "S":
+            s.length *= k
+    return raw if TR._chiudi(raw, lunghezza_m) else None
 
 
-def somma(disegni: dict, strada: dict | None = None) -> dict:
-    """Tutti i pezzi insieme, con quello che costa non andare d'accordo.
+def _pianta(segmenti: list, passo: float = 5.0) -> list:
+    """I punti del tracciato in metri, ogni `passo`, dal traguardo."""
+    x = y = th = 0.0
+    pts = []
+    for s in segmenti:
+        n = max(1, int(round(s.length / passo)))
+        dth = -s.turn / n if s.kind != "S" else 0.0
+        for _ in range(n):
+            th += dth
+            x += math.cos(th) * s.length / n
+            y += math.sin(th) * s.length / n
+            pts.append((x, y))
+    return pts
 
-    `disegni` e' {pezzo: disegno}. Se sono tutti vuoti la somma e' zero, e la
-    macchina e' esattamente quella di prima.
+
+def _troppo_vicino(pts: list, minima: float, passo: float = 5.0) -> bool:
+    """Due pezzi di pista lontani lungo il giro ma vicini sulla carta."""
+    q = pts[::3]
+    n = len(q)
+    salto = int(max(minima * 3.0, 150.0) / (passo * 3))
+    for i in range(n):
+        xi, yi = q[i]
+        for j in range(i + salto, n):
+            if n - (j - i) < salto:
+                break
+            if (q[j][0] - xi) ** 2 + (q[j][1] - yi) ** 2 < minima * minima:
+                return True
+    return False
+
+
+def valuta(segmenti: list, stile: str) -> dict:
+    """Quanto e' buono per passare: le staccate, una per una, e il totale.
+
+    Una staccata vale per quanto e' lungo il dritto che la precede - la scia
+    si prende in metri - per quanto e' lenta la curva in fondo, e per quanto
+    e' lenta quella da cui si esce, che dice quanto si arriva attaccati.
     """
-    tot = {"carico": 0.0, "resistenza": 0.0, "peso": 0.0}
-    for part, dis in disegni.items():
-        if not dis:
+    lungo = DRITTO_STACCATA[stile][0]
+    posti = []
+    n = len(segmenti)
+    for i, s in enumerate(segmenti):
+        if s.kind != "S":
             continue
-        for t, v in tratti_di(part, dis).items():
-            if t != "delicato":
-                tot[t] = tot.get(t, 0.0) + v
-        tot["carico"] += resa_strada(part, dis, strada)
-    for quanto, _f, _a, _b in disaccordi(disegni):
-        tot["carico"] -= PREZZO_DISACCORDO * quanto
-    return tot
+        # il dritto vero: rettilinei e curvoni in fila fino alla prossima curva
+        dritto = s.length
+        j = (i + 1) % n
+        while segmenti[j].kind == "S" or segmenti[j].speed_class >= 5:
+            dritto += segmenti[j].length
+            j = (j + 1) % n
+            if j == i:
+                break
+        fondo = segmenti[j]
+        if fondo.kind == "S":
+            continue
+        k = (i - 1) % n
+        while segmenti[k].kind == "S" and k != i:
+            k = (k - 1) % n
+        prima = segmenti[k].speed_class if segmenti[k].kind != "S" else 3
+        uscita = 1.0 if prima in LENTE else (0.8 if prima == 3 else 0.55)
+        valore = (max(0.0, min(1.0, (dritto - 80.0) / lungo)) * FRENATA.get(fondo.speed_class, 0.3)
+                  * uscita)
+        if valore > 0.05:
+            posti.append(round(valore, 3))
+    posti.sort(reverse=True)
+    punti = sum(v * w for v, w in zip(posti, (1.0, 0.8, 0.6, 0.3)))
+    return {"posti": posti, "punti": round(punti, 3)}
+
+
+def disegna(lunghezza_km: float, curve: int, stile: str = "citta", seme: int = 0,
+            prove: int = 400) -> dict | None:
+    """Il miglior tracciato fra `prove` tentativi: layout, punteggio, pianta."""
+    rng = random.Random(seme)
+    target = lunghezza_km * 1000.0
+    migliore = None
+    for _ in range(prove):
+        pezzi = _componi(stile, curve, rng)
+        if pezzi is None:
+            continue
+        layout = _stringa(pezzi)
+        seg = _segmenti(layout, target)
+        if seg is None:
+            continue
+        pts = _pianta(seg)
+        if TR.incroci(pts) or _troppo_vicino(pts, DISTANZA_MINIMA_M):
+            continue
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        w, h = max(xs) - min(xs), max(ys) - min(ys)
+        proporzione = max(w, h) / max(1.0, min(w, h))
+        if proporzione > PROPORZIONE_MAX:
+            continue
+        voto = valuta(seg, stile)
+        # a parita' di posti, meglio compatto: un circuito cittadino sta in
+        # un quartiere, non lungo un viale di tre chilometri
+        punti = voto["punti"] - 0.05 * (proporzione - 1.0)
+        if migliore is None or punti > migliore["punti"]:
+            migliore = {"layout": layout, "punti": punti, "posti": voto["posti"],
+                        "curve": sum(1 for s in seg if s.kind != "S"),
+                        "proporzione": round(proporzione, 2), "pianta": pts}
+    return migliore
+
+
+def sorpassi_da_voto(punti: float) -> float:
+    """Il carattere 'sorpasso' di un circuito, dal punteggio del progettista.
+
+    Tarato sulle piste vere: una sola staccata buona fa un circuito dove si
+    passa poco, tre staccate buone ne fanno uno dove si passa sempre.
+    """
+    return round(max(0.2, min(0.9, 0.12 + 0.30 * punti)), 2)

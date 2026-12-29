@@ -264,9 +264,6 @@ LARG_NUOVO = 66
 # Lo sanno sia chi disegna sia chi piazza i pulsanti, se no si sovrappongono.
 ALT_VERIFICA = 148
 Y_PULSANTI_VERIFICA = 108
-# Dove sta il pulsante che avvia il pacchetto, sotto costo, fiducia, bande e
-# le due righe di commento: le stesse che sopra vanno a capo da sole.
-Y_AVVIA = 320
 # Quanto si tiene l'intestazione della pagina Ingegneri: titolo, interruttore
 # e le due linguette fra la nostra vettura e tutta la griglia.
 TESTA_TECNICA = 84
@@ -696,7 +693,6 @@ class CarPage(Page):
 
 # ================================================================= SVILUPPO
 class DevPage(Page):
-    SIZES = ["piccolo", "medio", "grande"]
     # Sotto le schede c'e' la striscia con le ore di galleria e i vincoli: da
     # li' in giu' comincia tutto il resto.
     STRISCIA_H = 118
@@ -704,11 +700,10 @@ class DevPage(Page):
     def __init__(self, shell):
         super().__init__(shell)
         self.sel_part = "floor"
-        self.sel_size = "medio"
-        self.sel_focus = ""      # su che parte del giro disegnarlo
-        # una cosa alla volta, a tutta pagina: i pacchetti nuovi, oppure il
-        # lavoro di tutti i giorni del reparto
-        self.vista = "pacchetti"
+        # una cosa alla volta, a tutta pagina: il lavoro di tutti i giorni del
+        # reparto, oppure le regole che arrivano. I pezzi nuovi si disegnano in
+        # Officina
+        self.vista = "reparto"
 
     def _alto(self) -> int:
         """Dove cominciano i pannelli: sotto la striscia e le due viste."""
@@ -723,11 +718,10 @@ class DevPage(Page):
         r = self.rect
         self.widgets = []
         self.alloc_sliders = {}
-        self.part_buttons, self.size_buttons, self.focus_buttons = [], [], []
         vy = r.y + 96 + self.STRISCIA_H
         x = r.x
-        for key, lab in (("pacchetti", "Pacchetti di aggiornamento"),
-                         ("reparto", "Lavoro di reparto")):
+        for key, lab in (("reparto", "Lavoro di reparto"),
+                         ("regole", "Regole che arrivano")):
             larga = T.width(lab, 16, True) + 48
             b = Button((x, vy, larga, 40), lab, (lambda k=key: self._vista(k)))
             b.active = key == self.vista
@@ -735,9 +729,9 @@ class DevPage(Page):
             self.widgets.append(b)
             x += larga + 8
         alto = self._alto()
-        if self.vista == "pacchetti":
-            self._build_pacchetti(r, alto)
-        else:
+        self.widgets.append(Button((r.right - 200, vy, 200, 40), "Vai in officina",
+                                   lambda: self.shell.go("officina"), "primary"))
+        if self.vista == "reparto":
             self._build_reparto(r, alto)
 
     def _build_reparto(self, r, alto) -> None:
@@ -783,48 +777,6 @@ class DevPage(Page):
                                   "Decide il reparto", self.team.auto_dev,
                                   on_change=self._set_auto)
         self.widgets.append(self.auto_toggle)
-
-    def _build_pacchetti(self, r, alto) -> None:
-        right = pygame.Rect(r.x, alto, r.w, max(r.h - (alto - r.y), 720))
-        bx, by = right.x + 16, right.y + 200
-        self.part_buttons = []
-        for i, (k, meta) in enumerate(C.CAR_PARTS.items()):
-            b = Button((bx + (i % 3) * ((right.w - 44) / 3 + 6), by + (i // 3) * 34,
-                        (right.w - 44) / 3, 30), meta["label"], style="tab")
-            b.on_click = (lambda k=k: self._pick_part(k))
-            b.active = (k == self.sel_part)
-            self.part_buttons.append(b)
-            self.widgets.append(b)
-        sy = by + 4 * 34 + 10
-        self.size_buttons = []
-        for i, sz in enumerate(self.SIZES):
-            b = Button((bx + i * ((right.w - 44) / 3 + 6), sy, (right.w - 44) / 3, 30),
-                       sz.capitalize(), style="tab")
-            b.on_click = (lambda s=sz: self._pick_size(s))
-            b.active = (sz == self.sel_size)
-            self.size_buttons.append(b)
-            self.widgets.append(b)
-        # su cosa disegnarlo: un fondo per le veloci non e' un fondo per le
-        # lente, e su un calendario intero la differenza si vede
-        self.focus_buttons = []
-        scelte = [("", "Nessun focus")] + [(d, engineering.NOMI_DOMINIO[d])
-                                           for d in self._domini()]
-        larg = (right.w - 32 - 6 * (len(scelte) - 1)) / max(1, len(scelte))
-        for i, (dom, lab) in enumerate(scelte):
-            b = Button((bx + i * (larg + 6), sy + 36, larg, 28), lab, style="tab")
-            b.on_click = (lambda d=dom: self._pick_focus(d))
-            b.active = (dom == self.sel_focus)
-            self.focus_buttons.append(b)
-            self.widgets.append(b)
-        # sotto tutto quello che c'e' da leggere sul pacchetto: le spiegazioni
-        # vanno a capo, e su una finestra stretta occupano una riga in piu'
-        b = Button((bx, sy + Y_AVVIA, right.w - 32, 40), "Avvia progetto",
-                   self.start_project, "primary")
-        b.enabled = not self.team.auto_dev
-        self.widgets.append(b)
-        # la quota sull'anno prossimo si decide con i propri uomini, nella
-        # pagina Ingegneri: qui si lavora sulla macchina di adesso
-        self.reg_slider = None
 
     def _striscia_vincoli(self, surf, r) -> None:
         """Le ore di galleria e tutto quello che tiene fermo il reparto.
@@ -977,29 +929,6 @@ class DevPage(Page):
         """Quota del budget di sviluppo dirottata sul regolamento che verra'."""
         self.team.next_reg_share = max(0.0, min(0.90, v / 100.0))
 
-    def _domini(self) -> list:
-        from ...model.car import DOMINI_PEZZO
-        return list(DOMINI_PEZZO.get(self.sel_part, {}).keys())
-
-    def _pick_part(self, k) -> None:
-        self.sel_part = k
-        for b, key in zip(self.part_buttons, C.CAR_PARTS.keys()):
-            b.active = (key == k)
-        if self.sel_focus not in self._domini():
-            self.sel_focus = ""
-        self.build()
-
-    def _pick_focus(self, dom) -> None:
-        self.sel_focus = dom
-        for b, (d, _l) in zip(self.focus_buttons,
-                              [("", "")] + [(x, "") for x in self._domini()]):
-            b.active = (d == dom)
-
-    def _pick_size(self, s) -> None:
-        self.sel_size = s
-        for b, sz in zip(self.size_buttons, self.SIZES):
-            b.active = (sz == s)
-
     def balance(self) -> None:
         n = len(C.CAR_PARTS)
         for k in C.CAR_PARTS:
@@ -1029,13 +958,6 @@ class DevPage(Page):
             self.gs.push(msg, "tecnico")
             self.build()
 
-    def start_project(self) -> None:
-        ok, msg = development.start_project(self.gs, self.team, self.sel_part,
-                                            self.sel_size, self.sel_focus)
-        self.app.toast(msg)
-        if ok:
-            self.gs.push(msg, "tecnico")
-
     def refresh(self) -> None:
         self.build()
 
@@ -1064,8 +986,8 @@ class DevPage(Page):
              f"{team.upgrades_done} aggiornamenti portati in pista", accent=T.OK)
 
         self._striscia_vincoli(surf, pygame.Rect(r.x, r.y + 96, r.w, self.STRISCIA_H - 12))
-        if self.vista == "pacchetti":
-            self._draw_pacchetti(surf)
+        if self.vista == "regole":
+            self._draw_regole(surf)
         else:
             self._draw_reparto(surf)
         super().draw(surf)
@@ -1120,142 +1042,52 @@ class DevPage(Page):
                    maxw=left.w - 32)
         self._disegna_registro(surf, left)
 
-    def _draw_pacchetti(self, surf) -> None:
+    def _draw_regole(self, surf) -> None:
+        """Quello che cambia, e quanto siamo pronti."""
         r, gs, team = self.rect, self.gs, self.team
         alto = self._alto()
-        right = pygame.Rect(r.x, alto, r.w, max(r.h - (alto - r.y), 720))
-        T.panel(surf, right, T.PANEL, radius=10, border=T.LINE)
-        T.text(surf, "PROGETTI DI AGGIORNAMENTO", (right.x + 16, right.y + 12), 12,
-               T.DIM_2, bold=True)
-        from ...core import season as SEASON
-        dev_gara, _pu = SEASON.player_budgets(gs)
-        T.text(surf, f"Il reparto lavora con {dev_gara:.2f} M$ a gara: e' quello che "
-                     f"avanza dopo i costi fissi.",
-               (right.x + 16, right.y + 34), 13, T.DIM, maxw=right.w - 32)
-        T.text(surf, f"Restano {economy.room_left(gs, team):.0f} M$ per la stagione, "
-                     f"pacchetti compresi.",
-               (right.x + 16, right.y + 52), 12, T.DIM_2, maxw=right.w - 32)
-        y = right.y + 76
-        if team.dev_projects:
-            for pr in team.dev_projects:
-                T.panel(surf, (right.x + 16, y, right.w - 32, 30), T.PANEL_2, radius=6)
-                T.text(surf, pr.label, (right.x + 26, y + 7), 13, T.TEXT, maxw=right.w - 200)
-                T.bar(surf, (right.right - 170, y + 12, 90, 8), pr.progress * 100)
-                T.text(surf, f"{pr.races_left} gare", (right.right - 26, y + 7), 12, T.DIM,
-                       align="right")
-                y += 34
-        else:
-            T.text(surf, "Nessun progetto in corso.", (right.x + 16, y + 4), 13, T.DIM)
-            y += 34
-        T.text(surf, "NUOVO PACCHETTO", (right.x + 16, right.y + 178), 12, T.DIM_2, bold=True)
-        sy = right.y + 200 + 4 * 34 + 10
+        q = pygame.Rect(r.x, alto, r.w, max(r.h - (alto - r.y), 260))
+        T.panel(surf, q, T.PANEL, radius=10, border=T.LINE)
+        x, w, y = q.x + 16, q.w - 32, q.y + 14
         st = rules.talks(gs)
         if st:
             # il tavolo e' aperto: non si sa ancora la data, ma si sa la direzione
             dom = max(st["aree"], key=st["aree"].get)
-            ry = sy + 368
-            T.text(surf, f"TAVOLO TECNICO  -  RIUNIONE {st['riunioni']} DI {st['servono']}",
-                   (right.x + 16, ry), 12, T.GOLD, bold=True)
-            T.text(surf, f"Si sta andando verso {rules.ETICHETTA_AREA[dom]} "
-                         f"({st['aree'][dom]*100:.0f}%). Finche' non si firma puo' ancora "
-                         f"cambiare, e prepararsi adesso e' una scommessa.",
-                   (right.x + 16, ry + 18), 12, T.DIM, maxw=right.w - 32)
+            T.text(surf, f"TAVOLO TECNICO, RIUNIONE {st['riunioni']} DI {st['servono']}",
+                   (x, y), 12, T.GOLD, bold=True)
+            y += 20 + T.paragraph(
+                surf, f"Si sta andando verso {rules.ETICHETTA_AREA[dom]} "
+                      f"({st['aree'][dom]*100:.0f}%). Finche' non si firma puo' ancora "
+                      f"cambiare, e prepararsi adesso e' una scommessa.",
+                (x, y + 20), 13, T.DIM, w) + 16
         left = development.seasons_to_reset(gs)
         if left is not None and left <= 3:
             era = development.next_era(gs)
             f = era.get("focus", {})
             dom = max(f, key=f.get) if f else "aero"
             nome = {"pu": "power unit", "chassis": "telaio", "aero": "aerodinamica"}[dom]
-            ry = sy + 316
-            T.text(surf, f"REGOLAMENTO {era['from']}  -  fra {left} "
-                         f"{'stagione' if left == 1 else 'stagioni'}",
-                   (right.x + 16, ry), 12, T.GOLD, bold=True)
-            T.text(surf, f"{era['label']}: a decidere sara' soprattutto {nome} "
-                         f"({f.get(dom, 0)*100:.0f}%).",
-                   (right.x + 16, ry + 18), 12, T.DIM, maxw=right.w - 32)
+            T.text(surf, f"REGOLAMENTO {era['from']}, FRA {left} "
+                         f"{'STAGIONE' if left == 1 else 'STAGIONI'}",
+                   (x, y), 12, T.GOLD, bold=True)
+            y += 20
             conv = development.prep_conversion(gs, team, era)
             rank = 1 + sum(1 for t in gs.teams.values()
                            if development.prep_conversion(gs, t, era) > conv)
-            T.text(surf, f"Con i nostri reparti convertiamo a {conv:.2f}: "
-                         f"{rank}i della griglia su questo fronte.",
-                   (right.x + 16, ry + 34), 12, T.DIM, maxw=right.w - 32)
+            righe = [(f"{era['label']}: a decidere sara' soprattutto {nome} "
+                      f"({f.get(dom, 0)*100:.0f}%).", T.DIM),
+                     (f"Con i nostri reparti convertiamo a {conv:.2f}: "
+                      f"{rank}i della griglia su questo fronte.", T.DIM)]
             if left == 1:
-                T.text(surf, "Ultima stagione utile: dopo il cambio la preparazione non conta piu'.",
-                       (right.x + 16, ry + 50), 12, T.WARN, maxw=right.w - 32)
-
-        conto = development.cost_breakdown(gs, team, self.sel_part, self.sel_size)
-        cost = conto["totale"]
-        gain = development.expected_gain(gs, team, self.sel_part, self.sel_size)
-        conf = development.project_confidence(gs, team, self.sel_part, self.sel_size)
-        odds = development.outcome_odds(conf, self.sel_size)
-        races = development.RACES_OF[self.sel_size]
-        liberi = development.free_people(team, self.sel_part)
-        serve = development.people_needed(self.sel_size)
-        # quello che conta non e' "+4.9 punti": e' quanti secondi al giro, dove
-        # si corre adesso e sulle piste che restano
-        focus = self.sel_focus or None
-        sec_qui = development.gain_seconds(gs, team, self.sel_part, gain,
-                                           gs.next_track, focus)
-        sec_cal = development.calendar_gain(gs, team, self.sel_part, gain, focus)
-        T.text(surf, f"Costo {cost:.2f} M$   |   Sulla carta +{gain:.1f}   |   "
-                     f"Tempo {races} gare",
-               (right.x + 16, sy + 78), 14, T.TEXT)
-        T.text(surf, f"{sec_qui:+.3f} s al giro qui, {sec_cal:+.3f} di media "
-                     f"sul calendario che resta",
-               (right.x + 16, sy + 98), 13,
-               T.OK if sec_cal > 0.03 else (T.WARN if sec_cal > 0.005 else T.BAD),
-               maxw=right.w - 32)
-        dove = development.gain_domains(gs, team, self.sel_part, gain, gs.next_track, focus)
-        T.text(surf, development.spiega_dove(dove, 3).capitalize(),
-               (right.x + 16, sy + 116), 12, T.DIM, maxw=right.w - 32)
-        migliore, quanto = development.best_focus(gs, team, self.sel_part, gain)
-        if migliore and (self.sel_focus != migliore) and quanto - sec_cal > 0.004:
-            T.text(surf, f"Il reparto lo disegnerebbe per "
-                         f"{engineering.NOMI_DOMINIO[migliore].lower()}: {quanto:+.3f} s",
-                   (right.x + 16, sy + 134), 12, T.GOLD, maxw=right.w - 32)
-        col_p = T.OK if liberi >= serve else T.BAD
-        T.text(surf, f"{serve} persone del reparto per {races} gare "
-                     f"({liberi} libere)   -   materiali {conto['materiali']:.2f} M$, "
-                     f"straordinari {conto['lavoro']:.2f}",
-               (right.x + 16, sy + 154), 12, col_p, maxw=right.w - 32)
-        stato, parere = economy.cap_advice(gs, team, cost)
-        col_cfo = {"male": T.BAD, "attento": T.WARN, "ok": T.DIM}[stato]
-        T.text(surf, parere, (right.x + 16, sy + 172), 12, col_cfo, maxw=right.w - 32)
-
-        col = T.OK if conf > 0.62 else (T.WARN if conf > 0.38 else T.BAD)
-        T.text(surf, "Fiducia del reparto", (right.x + 16, sy + 196), 13, T.DIM)
-        T.bar(surf, (right.x + 170, sy + 201, right.w - 260, 8), conf * 100, 100, col)
-        T.text(surf, f"{conf*100:.0f}%", (right.right - 16, sy + 196), 13, col,
-               bold=True, align="right")
-
-        # come puo' finire: quattro bande, disegnate in proporzione
-        bx, bw = right.x + 16, right.w - 32
-        bande = (("fallito", T.BAD), ("sottotono", T.WARN),
-                 ("in linea", T.ACCENT), ("oltre", T.OK))
-        x = bx
-        for nome, colore in bande:
-            w = bw * odds[nome]
-            pygame.draw.rect(surf, colore, (int(x), sy + 224, max(2, int(w)), 10),
-                             border_radius=2)
-            x += w
-        yy = sy + 240
-        yy += T.paragraph(surf, f"fallisce {odds['fallito']*100:.0f}%   "
-                                f"sotto le attese {odds['sottotono']*100:.0f}%   "
-                                f"come previsto {odds['in linea']*100:.0f}%   "
-                                f"oltre {odds['oltre']*100:.0f}%",
-                          (bx, yy), 12, T.DIM_2, bw) + 4
-        yy += T.paragraph(surf, development.weakest_link(gs, team, self.sel_part).capitalize()
-                          if conf < 0.62 else
-                          "Reparto e strumenti sono all'altezza: quello che promettiamo, arriva.",
-                          (bx, yy), 12, T.DIM if conf >= 0.62 else T.WARN, bw) + 4
-        # quanto lavoro d'assetto rimette in discussione, e chi lo ritrova prima
-        upset = development.setup_upset(team, self.sel_size)
-        quanto = "poco" if upset < 0.15 else ("parecchio" if upset < 0.32 else "molto")
-        casa = (f"il simulatore e {team.private_track_name} ce lo fanno ritrovare prima"
-                if team.has_private_track else "senza pista di proprieta' si ritrova il venerdi'")
-        T.paragraph(surf, f"Assetto da ritrovare: {quanto} (-{upset*100:.0f}% di quello "
-                          f"che sappiamo della vettura). "
-                          f"{casa[0].upper()}{casa[1:]}.", (bx, yy), 12, T.GOLD, bw)
+                righe.append(("Ultima stagione utile: dopo il cambio la preparazione "
+                              "non conta piu'.", T.WARN))
+            for riga, col in righe:
+                y += T.paragraph(surf, riga, (x, y), 13, col, w) + 4
+            y += 12
+        elif not st:
+            y += T.paragraph(surf, "Per ora nessun cambio di regolamento in vista: si "
+                                   "lavora sulla macchina di oggi.", (x, y), 13, T.DIM, w) + 16
+        T.paragraph(surf, "Quanta gente mettere sull'anno prossimo si decide nella pagina "
+                          "Ingegneri.", (x, y), 12, T.DIM_2, w)
 
 
 def _colonne_griglia(f_w: int, n_aree: int) -> tuple:

@@ -2,7 +2,7 @@
 
 `development.py` tiene il conto dei pacchetti: quanto costano, quanto rendono,
 come possono finire. Qui sta quello che ci succede dentro. Un pacchetto ha un
-disegno (vedi `model/disegno.py`), attraversa sei tappe, e in ognuna si puo'
+disegno (vedi `model/concetti.py`), attraversa sei tappe, e in ognuna si puo'
 fare qualcosa: un'altra prova in galleria, correre, rifinire. Chi non vuole
 farlo lo lascia al reparto, e quanto viene bene dipende da chi ci lavora - la
 stessa testa, con le stesse regole, che usano le squadre del computer.
@@ -19,7 +19,7 @@ import random
 import zlib
 
 from .. import config as C
-from ..model import disegno as DIS
+from ..model import concetti as DIS
 
 TAPPE = ("Idea", "CFD", "Galleria", "Disegno", "Officina", "Pista")
 

@@ -19,6 +19,7 @@ from ..widgets import Button, ScrollList
 SEZIONI = [
     ("home",       "Home",       "hq",        [("hq", "Quartier generale")]),
     ("vettura",    "Vettura",    "car",       [("car", "Assetto e pezzi"),
+                                               ("officina", "Officina"),
                                                ("dev", "Sviluppo"),
                                                ("powerunit", "Power unit"),
                                                ("testing", "Test privati")]),
@@ -57,7 +58,8 @@ SCHEDE_H = 50
 DESCRIZIONI = {
     "hq": "La squadra a colpo d'occhio: soldi, macchina, piloti, prossima gara",
     "car": "I pezzi, le prestazioni e l'assetto per il prossimo weekend",
-    "dev": "Galleria, CFD e pacchetti: dove si trova il tempo",
+    "officina": "La macchina pezzo per pezzo: si disegna, si simula, si segue",
+    "dev": "Il lavoro di reparto, i vincoli e il regolamento che arriva",
     "powerunit": "Il motore: banco, omologazioni e cosa arriva in pista",
     "engineers": "Chi progetta, chi decide e chi fa girare la fabbrica",
     "testing": "Giornate in pista fuori dai weekend, finche' ce ne sono",
@@ -181,7 +183,9 @@ class Page:
 
 class GameShell(Scene):
     def riposa(self) -> bool:
-        return True
+        # l'officina prepara le sue foto mentre la si guarda: finche' non ha
+        # finito non si rallenta
+        return not getattr(self.pages.get(self.page_id), "in_lavorazione", False)
 
     def __init__(self, app):
         super().__init__(app)
@@ -196,11 +200,13 @@ class GameShell(Scene):
     # -------------------------------------------------------------- costruzione
     def _make_pages(self) -> None:
         from ..pages import (academy_page, core_pages, finance_pages, formulae_page,
+                             officina_page,
                              people_pages, testing_page, wec_page, workforce_page,
                              world_pages)
         self.pages = {
             "hq": core_pages.HQPage(self),
             "car": core_pages.CarPage(self),
+            "officina": officina_page.OfficinaPage(self),
             "dev": core_pages.DevPage(self),
             "powerunit": core_pages.PowerUnitPage(self),
             "engineers": core_pages.EngineersPage(self),
@@ -318,6 +324,7 @@ class GameShell(Scene):
             return
         cambia_sezione = sezione_di(pid) is not sezione_di(self.page_id)
         if pid != self.page_id:
+            getattr(self.pages.get(self.page_id), "lascia", lambda: None)()
             self.entrata = DISSOLVENZA
             fx.entra()
         self.page_id = pid

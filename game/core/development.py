@@ -770,7 +770,7 @@ def start_project(gs, team, part: str, size: str, focus: str = "",
     if focus and focus not in DOMINI_PEZZO.get(part, {}):
         focus = ""
     from . import officina
-    from ..model import disegno as DIS
+    from ..model import concetti as DIS
     disegno = DIS.pulito(part, disegno)
     officina.strada(gs, team)
     sperato = officina.attese(gs, team, part, size, disegno)
