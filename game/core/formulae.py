@@ -332,13 +332,17 @@ def resa(gs, team) -> dict:
     forza = max(0.0, min(1.3, (livello(team) - 58.0) / 32.0))
     esito = 0.55 + 0.75 * forma(team)
     peso = forza * esito
-    fuori = {"gestione": round(RESA_GESTIONE * peso, 3)}
+    from . import esperienza
+    fuori = {"gestione": round(RESA_GESTIONE * peso
+                               * esperienza.passaggio(gs, team, "fe", "energia"), 3)}
     if getattr(team, "fe_costruttore", False) and team.works:
         # e chi il motore se lo fa in casa se lo porta dentro: sono le stesse
         # persone, e in Formula E quel software gira in gara tutte le domeniche
         fuori["software"] = round(RESA_SOFTWARE * peso
-                                  * (0.6 + 0.8 * omologa.fe(gs, team)["quota"]), 3)
-        fuori["recupero"] = round(RESA_RECUPERO * peso, 3)
+                                  * (0.6 + 0.8 * omologa.fe(gs, team)["quota"])
+                                  * esperienza.passaggio(gs, team, "fe", "energia"), 3)
+        fuori["recupero"] = round(RESA_RECUPERO * peso
+                                  * esperienza.passaggio(gs, team, "fe", "elettrico"), 3)
     return fuori
 
 

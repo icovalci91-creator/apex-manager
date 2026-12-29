@@ -28,7 +28,7 @@ AREE = {
     "testing": "principal", "rivali": "principal", "gara": "principal",
     "finance": "proprietario", "facilities": "proprietario",
     "workforce": "proprietario", "formulae": "proprietario", "wec": "proprietario",
-    "officine": "proprietario",
+    "officine": "proprietario", "prototipo": "proprietario", "squadre": "proprietario",
 }
 AVVISO = 34.0            # sotto, il proprietario comincia a parlare chiaro
 FINE = 16.0              # sotto, si cambia team principal

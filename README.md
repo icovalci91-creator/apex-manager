@@ -1111,6 +1111,29 @@ presa sul tetto che diventa pinna, ala fra due paratie grandi, la riga di luce r
 è la copia di nessuna delle due: ogni squadra la veste coi suoi colori. In 3D si vede solo qui,
 perché le gare di durata si guardano dal muretto.
 
+**Il simulatore dell'endurance** (Programmi, "Simulatore"). Il regolamento delle Hypercar dice
+quanto carico e quanta resistenza può fare la macchina in tutto, non come arrivarci. Qui si
+scelgono il muso (pieno, a canali, a cuneo), i fianchi (pieni, scavati, passanti), la coda (ala
+alta, ala bassa, senza ala) e quattro misure: fondo, cabina, coda, prese d'aria. La macchina in 3D
+cambia mentre si sceglie, con quella di adesso attorno in trasparenza, e il simulatore dice quanto
+si guadagna o si perde su ognuna delle otto piste. Sulla media dell'anno la forma fa zero: sposta
+dove si va forte. Senza ala, come la prima Peugeot 9X8, si vola a Losail e si soffre sulle buche.
+Quello che non fa zero è quanto la forma **calza** sulla macchina che c'è sotto, e lo si scopre
+girando e in galleria: la stima ha sempre il suo margine. La prima forma si sceglie senza
+jolly; dopo, ogni carrozzeria nuova costa uno o due jolly, soldi e gare di lavoro. Le LMDh non
+toccano fondo e cabina e non possono togliere l'ala, perché il telaio è del fornitore. "Prendi
+spunto" mette sul tavolo le idee di nove macchine vere. Anche le altre case hanno la loro
+forma, e la pagina dice dove vanno forte.
+
+**Le squadre dedicate** (Programmi, "Squadre"). Formula 1, Formula E ed endurance hanno ognuna i
+suoi responsabili e il suo mestiere in quattro campi: motori elettrici, gestione dell'energia, far
+durare le cose, aerodinamica. Ogni squadra impara correndo, e quello che una sa passa piano alle
+altre su un **ponte** che cresce a ogni stagione insieme, o più in fretta scambiandosi ingegneri
+per sei gare. L'elettrico della Formula E alza il tetto della power unit fatta in casa e fa
+correre di più il banco; le ventiquattro ore insegnano l'affidabilità; l'aerodinamica della
+Formula 1 fa sbagliare meno il simulatore dell'endurance. Chi chiude un programma perde la squadra,
+e il ponte si consuma.
+
 ### Il mondiale endurance
 
 Il terzo campionato della casa, e il più caro. Stessa struttura della Formula E — un programma
@@ -3011,7 +3034,9 @@ game/core/           state (mondo e salvataggi), economy, development,
                      (gli alberi e i cantieri), settimana (l'agenda), galleria (carico pezzo per pezzo),
                      powertrain, engineering, market, rules, season,
                      serie (le categorie minori), formulae (il mondiale
-                     elettrico), wec (il mondiale endurance)
+                     elettrico), wec (il mondiale endurance), prototipo (la
+                     forma della hypercar), esperienza (le squadre dedicate e
+                     quello che si passano)
 game/storage.py      salvataggi: file su desktop, localStorage nel browser
 game/sim/            weekend (motore gara), session (prove, qualifica, griglia),
                      manovre (sorpassi, difese, partenza, box, safety car),

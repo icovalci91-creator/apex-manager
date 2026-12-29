@@ -124,6 +124,7 @@ class Team:
     wec_punti: float = 0.0
     wec_posizione: int = 0
     wec_lemans: int = 0          # ha vinto Le Mans l'ultima stagione?
+    squadre: dict = None         # chi lavora ai tre programmi e cosa sa (core.esperienza)
     deals: list = field(default_factory=list)    # accordi commerciali firmati
     ledger: list = field(default_factory=list)   # movimenti datati
     cur_season: int = 0                          # quando siamo, per datare i movimenti

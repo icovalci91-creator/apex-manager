@@ -36,7 +36,9 @@ SEZIONI = [
                                                ("facilities", "Sede e tecnologie")]),
     ("programmi",  "Programmi",  "formulae",  [("officine", "Le tre officine"),
                                                ("formulae", "Formula E"),
-                                               ("wec", "Endurance")]),
+                                               ("wec", "Endurance"),
+                                               ("prototipo", "Simulatore"),
+                                               ("squadre", "Squadre")]),
     ("campionato", "Campionato", "standings", [("standings", "Classifiche"),
                                                ("calendar", "Calendario"),
                                                ("history", "Storico"),
@@ -79,6 +81,8 @@ DESCRIZIONI = {
     "officine": "Cosa puoi fare tu, cosa e' contato e cosa ti danno gia' fatto",
     "formulae": "Il programma elettrico: squadra, piloti e campionato",
     "wec": "L'endurance: la Hypercar e le otto tappe dell'anno",
+    "prototipo": "La forma della hypercar: la cambi, e vedi dove va forte",
+    "squadre": "Chi guida i tre programmi, cosa sanno e cosa si insegnano",
     "finance": "Entrate, uscite, sponsor e il tetto di spesa",
     "facilities": "Gli edifici, e le tecnologie che ci metti dentro",
     "rules": "Il regolamento in vigore e quello che si vota in Commissione",
@@ -227,7 +231,7 @@ class GameShell(Scene):
     # -------------------------------------------------------------- costruzione
     def _make_pages(self) -> None:
         from ..pages import (academy_page, core_pages, finance_pages, formulae_page,
-                             officina_page, officine_page, riunioni_page, rivali_page, sede_page, settimana_page,
+                             officina_page, officine_page, prototipo_page, riunioni_page, rivali_page, sede_page, settimana_page, squadre_page,
                              tavolo_page,
                              people_pages, testing_page, wec_page, workforce_page,
                              world_pages)
@@ -248,6 +252,8 @@ class GameShell(Scene):
             "officine": officine_page.OfficinePage(self),
             "formulae": formulae_page.FormulaEPage(self),
             "wec": wec_page.WecPage(self),
+            "prototipo": prototipo_page.PrototipoPage(self),
+            "squadre": squadre_page.SquadrePage(self),
             "staff": people_pages.StaffPage(self),
             "workforce": workforce_page.WorkforcePage(self),
             "finance": finance_pages.FinancePage(self),

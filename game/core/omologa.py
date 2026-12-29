@@ -103,6 +103,10 @@ def wec(gs, team) -> dict:
     if not s:
         tipo, telaio = _CASE.get(team.id, ("lmh", "") if team.works else ("lmdh", "Multimatic"))
         s = team.wec_tecnica = nuova_wec(gs, tipo, telaio)
+    if "forma" not in s:
+        # una partita di prima: la macchina e' quella classica, e la prima
+        # carrozzeria la si disegna senza spendere jolly
+        s.update(forma={}, prima=True, sapere=0.0, cantiere=None)
     _anno(gs, s, finestra_wec(gs.season)[0])
     return s
 
@@ -110,7 +114,9 @@ def wec(gs, team) -> dict:
 def nuova_wec(gs, tipo: str, telaio: str) -> dict:
     return {"ciclo": finestra_wec(gs.season)[0], "anno": gs.season, "usati": {}, "muro": 0.0,
             "tenuta": 0.06 if tipo == "lmdh" else 0.0, "tipo": tipo, "telaio": telaio,
-            "lavori": [], "storia": [], "auto": False}
+            "lavori": [], "storia": [], "auto": False,
+            # la forma (core.prototipo): `prima` vuol dire che non e' ancora omologata
+            "forma": {}, "prima": True, "sapere": 0.0, "cantiere": None}
 
 
 def _anno(gs, s: dict, ciclo: int) -> None:
@@ -122,6 +128,10 @@ def _anno(gs, s: dict, ciclo: int) -> None:
             s["software"] = round(s["software"] * 0.70, 3)
     if s["ciclo"] != ciclo:
         s["ciclo"], s["usati"] = ciclo, {}
+        if "tipo" in s:
+            # si riomologa: la hypercar si puo' ridisegnare, ma e' una macchina
+            # nuova e quello che si sapeva della vecchia vale meta'
+            s["prima"], s["sapere"] = True, round(float(s.get("sapere", 0.0)) * .5, 3)
 
 
 def costruttore(team) -> bool:
@@ -220,6 +230,12 @@ def dopo_gara(gs, team, serie: str) -> None:
         if team.is_player:
             gs.push(m, "tecnico")
     s["lavori"] = restano
+    from . import esperienza, prototipo
+    esperienza.dopo_gara(gs, team, serie)
+    if serie == "wec":
+        m = prototipo.dopo_gara(gs, team, s)
+        if m and team.is_player:
+            gs.push(m, "tecnico")
     if serie == "fe":
         # il software non finisce mai: una versione dopo l'altra
         chi = 1.0 if costruttore(team) else 0.5
@@ -231,6 +247,9 @@ def _da_solo(gs, team, serie: str) -> None:
     """Il reparto spende i gettoni con criterio: il pezzo che rende di piu' per
     quello che costa, e mai tutti nel primo anno."""
     s = stato(gs, team, serie)
+    if serie == "wec":
+        from . import prototipo
+        prototipo.da_solo(gs, team, s)
     primo, ultimo = (ciclo_fe(gs.season) if serie == "fe" else finestra_wec(gs.season)[:2])
     if serie == "wec" and team.wec_classe != "hypercar":
         return
@@ -305,14 +324,19 @@ def spinta_fe(gs, team) -> float:
     if not team.fe_nome:
         return 0.0
     s = fe(gs, team)
-    return s["muro"] + s["software"]
+    from . import esperienza
+    return s["muro"] + s["software"] + esperienza.spinta(gs, team, "fe")
 
 
 def spinta_wec(gs, team) -> float:
     if not team.wec_nome:
         return 0.0
     s = wec(gs, team)
-    return s["muro"] + (MURO_TIPO[s["tipo"]] if team.wec_classe == "hypercar" else 0.0)
+    from . import esperienza, prototipo
+    su = s["muro"] + esperienza.spinta(gs, team, "wec")
+    if team.wec_classe != "hypercar":
+        return su
+    return su + MURO_TIPO[s["tipo"]] + prototipo.valore(gs, team)
 
 
 def tenuta(gs, team) -> float:

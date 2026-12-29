@@ -270,7 +270,8 @@ def ceiling(gs, team) -> float:
     Assumere un buon responsabile powertrain alza il tetto: e' la leva con cui
     un reparto giovane puo' arrivare in alto.
     """
-    return min(PU_MAX, 58.0 + 0.45 * team.pu_strength)
+    from . import esperienza
+    return min(PU_MAX, 58.0 + 0.45 * team.pu_strength + esperienza.spinta_pu(gs, team))
 
 
 def resa_banco(eng: dict) -> float:
@@ -526,7 +527,9 @@ def develop(gs, player_budget: float = 0.0) -> list[str]:
                              category="powertrain")
         if budget <= 0:
             continue
-        rate = dev_rate(gs, team) * _equalisation_boost(gs, eng) * resa_banco(eng)
+        from . import esperienza
+        rate = (dev_rate(gs, team) * _equalisation_boost(gs, eng) * resa_banco(eng)
+                * esperienza.ritmo_pu(gs, team))
         _advance(gs, eid, eng, ceiling(gs, team), rate, budget, gs.rng, team=team)
         if team.is_player:
             sp = spec(gs, eid)

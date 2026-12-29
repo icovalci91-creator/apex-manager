@@ -265,7 +265,7 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
     msgs += officina.dopo_gara(gs)
     # e il lunedi' delle persone: chi si e' avvicinato, chi ha litigato, cosa
     # si e' visto sulle macchine degli altri, cosa ne pensa il proprietario
-    from . import intesa, osservazione, passaggio, riunione, ruoli, tavolo, tecnologie
+    from . import esperienza, intesa, osservazione, passaggio, riunione, ruoli, tavolo, tecnologie
     msgs += tavolo.dopo_gara(gs)
     intesa.dopo_gara(gs)
     msgs += osservazione.dopo_gara(gs)
@@ -273,6 +273,7 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
     msgs += passaggio.dopo_gara(gs)
     msgs += tecnologie.dopo_gara(gs)
     msgs += settimana.dopo_gara(gs)
+    msgs += [m for m in [esperienza.dopo_gara(gs, t, "f1") for t in gs.teams.values()] if m]
     msgs += development.check_trials(gs, player)
     msgs += development.advance_projects(gs, player)
     development.ai_development(gs)
@@ -474,6 +475,8 @@ def end_season(gs) -> dict:
     report["market"] += formulae.ai_programmi(gs)
     report["progress"] += wec.stagione(gs)
     report["market"] += wec.ai_programmi(gs)
+    from . import esperienza
+    esperienza.anno_nuovo(gs)
     final_positions = {t.id: pos for pos, t in enumerate(gs.constructor_standings(), 1)}
     for t in gs.teams.values():
         t.last_position = final_positions[t.id]
