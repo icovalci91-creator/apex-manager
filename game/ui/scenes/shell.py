@@ -32,7 +32,7 @@ SEZIONI = [
                                                ("workforce", "Organico reparti")]),
     ("societa",    "Societa'",   "finance",   [("riunioni", "Riunioni"),
                                                ("finance", "Finanze e sponsor"),
-                                               ("facilities", "Infrastrutture")]),
+                                               ("facilities", "Sede e tecnologie")]),
     ("programmi",  "Programmi",  "formulae",  [("formulae", "Formula E"),
                                                ("wec", "Endurance")]),
     ("campionato", "Campionato", "standings", [("standings", "Classifiche"),
@@ -76,7 +76,7 @@ DESCRIZIONI = {
     "formulae": "Il programma elettrico: squadra, piloti e campionato",
     "wec": "L'endurance: la Hypercar e le otto tappe dell'anno",
     "finance": "Entrate, uscite, sponsor e il tetto di spesa",
-    "facilities": "Galleria, simulatore, fabbrica: la base su cui si costruisce",
+    "facilities": "Gli edifici, e le tecnologie che ci metti dentro",
     "rules": "Il regolamento in vigore e quello che si vota in Commissione",
     "standings": "Il mondiale piloti e costruttori, gara dopo gara",
     "calendar": "Le gare dell'anno, di Formula 1, Formula E ed endurance",
@@ -223,7 +223,7 @@ class GameShell(Scene):
     # -------------------------------------------------------------- costruzione
     def _make_pages(self) -> None:
         from ..pages import (academy_page, core_pages, finance_pages, formulae_page,
-                             officina_page, riunioni_page, rivali_page, tavolo_page,
+                             officina_page, riunioni_page, rivali_page, sede_page, tavolo_page,
                              people_pages, testing_page, wec_page, workforce_page,
                              world_pages)
         self.pages = {
@@ -244,7 +244,7 @@ class GameShell(Scene):
             "staff": people_pages.StaffPage(self),
             "workforce": workforce_page.WorkforcePage(self),
             "finance": finance_pages.FinancePage(self),
-            "facilities": world_pages.FacilitiesPage(self),
+            "facilities": sede_page.SedePage(self),
             "rules": world_pages.RulesPage(self),
             "standings": world_pages.StandingsPage(self),
             "calendar": world_pages.CalendarPage(self),

@@ -49,7 +49,7 @@ def _knowledge(team, track) -> float:
     venerdi'.
     """
     from . import testing
-    sim = float(team.facilities.get("simulator", 60.0)) / 100.0
+    sim = team._fac("simulator") / 100.0
     pista = float(team.facilities.get("private_track", 0.0)) / 100.0
     corr = max(0.0, min(1.0, team.correlation))
     circuito = testing.setup_bonus(team, track)

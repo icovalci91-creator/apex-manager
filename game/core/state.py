@@ -597,6 +597,7 @@ class GameState:
                     "reputation": t.reputation, "facilities": t.facilities,
                     "entry_season": t.entry_season,
                     "facility_age": t.facility_age or {},
+                    "tecnologie": t.tecnologie, "cantieri": t.cantieri or [],
                     "test_days_used": t.test_days_used,
                     "preseason_done": list(t.preseason_done or []), "correlation": t.correlation,
                     "setup_knowledge": t.setup_knowledge or {},
@@ -740,6 +741,10 @@ class GameState:
             t.track_name = td.get("track_name", t.track_name)
             t.facilities = td["facilities"]
             t.facility_age = dict(td.get("facility_age") or {})
+            # chi ha cominciato prima trova quello che la sua sede fa supporre
+            t.tecnologie = (None if td.get("tecnologie") is None else
+                            {k: float(v) for k, v in td["tecnologie"].items()})
+            t.cantieri = [dict(c) for c in (td.get("cantieri") or [])]
             t.test_days_used = td.get("test_days_used", 0)
             t.preseason_done = list(td.get("preseason_done") or [])
             t.correlation = td.get("correlation", 0.0)

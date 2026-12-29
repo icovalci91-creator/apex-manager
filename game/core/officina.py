@@ -160,8 +160,9 @@ def capacita_analisi(team) -> float:
     """Quante unita' di dati il reparto riesce a leggere in una gara."""
     from . import departments
     gente = departments.headcount(team, "simulazione") / 45.0
-    calcolo = float(team.facilities.get("cfd", 60.0)) / 100.0
-    return round(0.25 + 0.55 * min(1.8, gente) + 0.35 * calcolo, 2)
+    calcolo = team._fac("cfd") / 100.0
+    return round((0.25 + 0.55 * min(1.8, gente) + 0.35 * calcolo)
+                 * (1.0 + team._tec("analisi")), 2)
 
 
 def raccogli(team, unita: float) -> None:
@@ -200,7 +201,7 @@ def dopo_gara(gs) -> list:
         strada(gs, team)
         piloti = gs.lineup_of(team.id)
         fb = sum(d.feedback for d in piloti) / len(piloti) if piloti else 60.0
-        raccogli(team, 0.65 + 0.45 * fb / 100.0)
+        raccogli(team, (0.65 + 0.45 * fb / 100.0) * (1.0 + team._tec("raccolta")))
         analizza(gs, team)
         if not team.is_player or team.auto_dev or team.officina_auto:
             fatte = interventi_del_reparto(gs, team)
@@ -375,9 +376,10 @@ def margine(gs, team, part: str, prove: int = 0) -> float:
     Tre cose lo stringono: un simulatore buono, la correlazione fatta in pista
     e i dati che si hanno su quel pezzo. Nessuna da sola basta.
     """
-    sim = float(team.facilities.get("simulator", 60.0)) / 100.0
+    sim = team._fac("simulator") / 100.0
     sa = 0.30 * sim + 0.32 * max(0.0, min(1.0, team.correlation)) + 0.38 * dati(team, part)
-    return round(max(0.06, 0.62 * (1.0 - sa) - 0.05 * prove), 3)
+    return round(max(0.06, (0.62 * (1.0 - sa) - 0.05 * prove)
+                     * (1.0 - min(0.5, team._tec("errore")))), 3)
 
 
 def _bugia(gs, team, part: str, quota: float) -> float:

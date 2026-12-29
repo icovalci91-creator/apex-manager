@@ -36,6 +36,8 @@ class Team:
     pu_partner_engine: str = "" # con quale: se cambia, si riparte da capo
     pu_reason: str = ""         # perche' si o perche' no, mostrato al giocatore
 
+    tecnologie: dict = None      # {tecnologia: stagioni} (core.tecnologie)
+    cantieri: list = None        # quello che si sta costruendo
     facility_age: dict = None    # stagioni dall'ultimo intervento, per struttura
     track_name: str = ""         # come si chiama la pista di proprieta', se c'e'
     track_id: str = ""           # e quale circuito e', per andarci a provare
@@ -180,7 +182,15 @@ class Team:
         return getattr(s, attr, default) if s else default
 
     def _fac(self, key: str) -> float:
-        return float(self.facilities.get(key, 60.0))
+        v = float(self.facilities.get(key, 60.0))
+        if self.cantieri:
+            from ..core import tecnologie
+            v *= tecnologie.ritmo(self, key)     # col cantiere dentro si lavora stretti
+        return v
+
+    def _tec(self, effetto: str) -> float:
+        from ..core import tecnologie
+        return tecnologie.di(self, effetto)
 
     @property
     def private_track_name(self) -> str:
@@ -204,7 +214,7 @@ class Team:
     @property
     def pu_strength(self) -> float:
         return (0.70 * self._s("head_of_powertrain", "powertrain") * self._org("powertrain")
-                + 0.30 * self._fac("factory"))
+                + 0.30 * self._fac("factory") + self._tec("motore"))
 
     @property
     def strategy_strength(self) -> float:
@@ -214,20 +224,22 @@ class Team:
 
     @property
     def pit_strength(self) -> float:
-        return 0.55 * self._fac("pit_crew") + 0.45 * self._s("chief_mechanic", "reliability")
+        return 0.55 * self._fac("pit_crew") + 0.45 * self._s("chief_mechanic", "reliability") \
+            + self._tec("soste")
 
     @property
     def reliability_strength(self) -> float:
         return ((0.40 * self._s("chief_designer", "reliability")
                  + 0.30 * self._s("chief_mechanic", "reliability")) * self._org("affidabilita")
-                + 0.30 * self._fac("factory"))
+                + 0.30 * self._fac("factory") + self._tec("affida"))
 
     @property
     def setup_strength(self) -> float:
         pe = self.roles("performance_engineer")
         pe_v = sum(p.analysis for p in pe) / len(pe) if pe else 60.0
         base = (0.42 * pe_v * self._org("simulazione") + 0.30 * self._fac("simulator")
-                + 0.28 * self._s("technical_director", "analysis"))
+                + 0.28 * self._s("technical_director", "analysis")
+                + self._tec("assetto"))
         # chi ha una pista propria ci gira quando vuole: arriva al weekend con
         # meno da scoprire
         return base * (1.0 + 0.16 * self.facilities.get("private_track", 0.0) / 100.0)

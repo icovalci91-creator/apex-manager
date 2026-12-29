@@ -137,17 +137,21 @@ def upgrade(gs, team, key: str) -> tuple:
     if lvl >= 99:
         return False, "Struttura gia' al massimo livello."
     price = cost(lvl, C.FACILITIES[key]["cost"])
+    from . import tecnologie
+    ok, why = tecnologie.puo_aprire(gs, team, key)
+    if not ok:
+        return False, why
     ok, why = economy.can_afford_capex(gs, team, price)
     if not ok:
         return False, why
     # costruire non sta nel tetto tecnico: e' spesa in conto capitale
     team.add_expense(f"Potenziamento {C.FACILITIES[key]['label']}", price, in_cap=False,
                      category="strutture", capex=True)
-    team.facilities[key] = min(99.0, lvl + gain(lvl))
-    # l'intervento rimette a nuovo: da qui ricominciano gli anni di grazia
-    if team.facility_age is None:
-        team.facility_age = {}
-    team.facility_age[key] = 0.0
+    # l'intervento rimette a nuovo: da quando chiude il cantiere ricominciano gli
+    # anni di grazia. D'inverno chiude subito, durante l'anno ci vogliono gare
+    dove = tecnologie.apri_livello(gs, team, key, gain(lvl))
+    if tecnologie.cantiere_in(team, key):
+        return True, dove
     return True, (f"{C.FACILITIES[key]['label']} portata a "
                   f"{team.facilities[key]:.0f} ({price:.2f} M$), "
                   f"di riferimento per le prossime stagioni.")
@@ -256,6 +260,9 @@ def ai_invest(gs) -> None:
             if not is_built(team, key) and build_cost(key) <= (
                     team.cash - economy.reserve_of(gs, team) * 2.0):
                 ok, _m = build(gs, team, key)
+        # prima quello che si mette dentro, poi i muri: con lo stesso budget
+        from . import tecnologie
+        budget -= tecnologie.ai_compra(gs, team, budget)
         for key in priorities(team):
             price = cost(team.facilities.get(key, 60.0), C.FACILITIES[key]["cost"])
             if price > budget:

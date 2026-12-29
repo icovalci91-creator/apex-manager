@@ -388,6 +388,7 @@ def cresci(gs, d, camp: Campionato, team) -> str:
     pos = camp.posizione_di(d.id)
     quota = _quota_risultato(pos, len(camp.ordine))
     struttura = 0.55 + 0.45 * float(team.facilities.get("academy", 60.0)) / 100.0
+    struttura *= 1.0 + team._tec("giovani")
     margine = max(0.0, d.potential - d.overall)
     passo = (struttura * (margine / 12.0)
              * (CRESCITA_BASE + CRESCITA_RISULTATO * quota)

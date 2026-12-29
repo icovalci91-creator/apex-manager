@@ -334,7 +334,7 @@ _FS = """#version 330
 in vec3 v_pos; in vec3 v_nor; in vec3 v_loc; in vec3 v_nloc; flat in int v_parte;
 flat in int v_livrea; in vec3 v_col; in vec3 v_col2; in vec3 v_gomma; flat in int v_stile;
 uniform sampler2DArray livree; uniform vec3 eye; uniform vec3 segno; uniform float scelto;
-uniform float fantasma; uniform float cruda; uniform sampler2DShadow ombra; uniform mat4 lm;
+uniform float fantasma; uniform float cruda; uniform float dipinta; uniform sampler2DShadow ombra; uniform mat4 lm;
 out vec4 f;
 """ + LIVREA + """
 // le luci di uno studio: pannelli grandi, perche' la vernice si legge dai riflessi
@@ -368,9 +368,12 @@ void main() {
     a = pow(max(a, vec3(0.0)), vec3(2.2));
     float met = 0.0;
     if (cruda > 0.5 && v_parte == 0) { a = vec3(0.17, 0.18, 0.20); lucido = 0.45; }
+    // chi non ha una livrea si porta il colore nei vertici (la sede, i flussi)
+    if (dipinta > 0.5) { a = v_loc; lucido = 0.10; }
     float ruv = mix(0.75, 0.12, lucido);
-    if (v_parte == 8) { a = vec3(0.48, 0.47, 0.46); met = 0.9; ruv = 0.32; }
-    if (v_parte == 2) {
+    if (dipinta > 1.5) { f = vec4(a, 1.0); return; }
+    if (v_parte == 8 && dipinta < 0.5) { a = vec3(0.48, 0.47, 0.46); met = 0.9; ruv = 0.32; }
+    if (v_parte == 2 && dipinta < 0.5) {
         vec2 q = floor(vec2(v_loc.x + v_loc.y * 0.5, v_loc.z + v_loc.y * 0.5) * 90.0);
         a = vec3(0.030, 0.033, 0.038) * (1.0 + 0.5 * mod(q.x + q.y, 2.0)); ruv = 0.28;
     }
@@ -466,7 +469,8 @@ class Giostra:
 
     `scena` e' una lista di dict: `v` i vertici, `loc` quelli non deformati
     (la livrea si stende su quelli), e le opzioni `scelto`, `fantasma`, `tinta`,
-    `cruda`. `prepara` la carica, `lavora` scatta le foto che mancano, `foto`
+    `cruda`, `dipinta` (1: `loc` e' il colore; 2: colore e basta, senza luci).
+    `prepara` la carica, `lavora` scatta le foto che mancano, `foto`
     da' quella piu' vicina all'angolo chiesto.
     """
 
@@ -591,7 +595,8 @@ class Giostra:
                     continue
                 _metti(prog, scelto=float(q.get("scelto", 0.0)), fantasma=float(giro),
                        segno=tuple(c / 255.0 for c in q.get("tinta", (0, 190, 255))[:3]),
-                       cruda=float(q.get("cruda", 0.0)))
+                       cruda=float(q.get("cruda", 0.0)),
+                       dipinta=float(q.get("dipinta", 0.0)))
                 va.render()
         self.tela.depth_mask = True
         ctx.disable(ctx.BLEND)

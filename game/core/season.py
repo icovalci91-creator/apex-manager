@@ -262,12 +262,13 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
     msgs += officina.dopo_gara(gs)
     # e il lunedi' delle persone: chi si e' avvicinato, chi ha litigato, cosa
     # si e' visto sulle macchine degli altri, cosa ne pensa il proprietario
-    from . import intesa, osservazione, passaggio, riunione, ruoli, tavolo
+    from . import intesa, osservazione, passaggio, riunione, ruoli, tavolo, tecnologie
     msgs += tavolo.dopo_gara(gs)
     intesa.dopo_gara(gs)
     msgs += osservazione.dopo_gara(gs)
     msgs += ruoli.dopo_gara(gs)
     msgs += passaggio.dopo_gara(gs)
+    msgs += tecnologie.dopo_gara(gs)
     msgs += development.check_trials(gs, player)
     msgs += development.advance_projects(gs, player)
     development.ai_development(gs)
@@ -413,6 +414,8 @@ def end_season(gs) -> dict:
     # invecchiamento: chi non reinveste arretra senza sbagliare niente
     lost_car = development.technological_decay(gs)
     lost_fac = facilities.decay(gs)
+    from . import tecnologie
+    tecnologie.anno_nuovo(gs)
     facilities.ai_invest(gs)
     report["progress"].append(
         f"Un anno di progresso altrui: la vettura perde {lost_car:.2f} punti di "

@@ -298,6 +298,11 @@ MATERIALS = {"piccolo": 1.0, "medio": 2.2, "grande": 3.6}
 RACES_OF = {"piccolo": 1, "medio": 3, "grande": 6}
 
 
+def races_of(team, size: str) -> int:
+    """Quante gare ci mette: chi ha l'officina che lavora di notte ne risparmia una."""
+    return RACES_OF[size] - (1 if size == "grande" and team._tec("svelto") >= 0.5 else 0)
+
+
 def people_needed(size: str) -> int:
     return PEOPLE[size]
 
@@ -321,9 +326,12 @@ def cost_breakdown(gs, team, part: str, size: str) -> dict:
     quota = {"aero": mix["aero"], "progetto": mix["mech"], "powertrain": mix["pu"]}
     costo_testa = sum(departments.REPARTI[a]["cost"] * q for a, q in quota.items())
     n = people_needed(size)
-    gare = RACES_OF[size]
+    gare = races_of(team, size)
     lavoro = n * costo_testa * (gare / max(1, len(gs.tracks)))
-    materiali = C.CAR_PARTS[part]["cost"] * MATERIALS[size]
+    # chi si stampa i pezzi in casa butta meno fibra e meno ore di macchina
+    meno = 1.0 - min(0.25, team._tec("costo"))
+    lavoro *= meno
+    materiali = C.CAR_PARTS[part]["cost"] * MATERIALS[size] * meno
     return {"persone": n, "gare": gare,
             "lavoro": round(lavoro, 2), "materiali": round(materiali, 2),
             "totale": round(lavoro + materiali, 2)}
@@ -633,6 +641,8 @@ def project_confidence(gs, team, part: str, size: str) -> float:
     # e quanto si sa di quel pezzo: i dati letti, non quelli raccolti
     from . import officina
     c += officina.bonus_dati(team, part)
+    # le tecnologie della sede: ognuna aiuta i pezzi del suo mestiere
+    c += mix["aero"] * team._tec("aero") + mix["mech"] * team._tec("mecc")
     c -= {"piccolo": 0.0, "medio": 0.06, "grande": 0.14}[size]
     return max(0.03, min(0.97, c))
 
@@ -756,7 +766,7 @@ def start_project(gs, team, part: str, size: str, focus: str = "",
         return False, (f"{C.CAR_PARTS[part]['label']} e' di fornitura unica: "
                        f"arriva uguale a tutti e non c'e' niente da sviluppare.")
     cost = cost_of_upgrade(gs, team, part, size)
-    races = RACES_OF[size]
+    races = races_of(team, size)
     aperti = len(team.dev_projects) + sum(1 for t in team.spec_trials
                                           if t.state == "affinamento")
     from . import osservazione, tavolo

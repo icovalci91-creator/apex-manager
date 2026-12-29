@@ -133,7 +133,8 @@ def cap_usage(gs, team) -> tuple:
 
 def race_costs(gs, team, damage_cost: float) -> list:
     """Voci di costo di un weekend: (etichetta, importo, dentro_il_cap, categoria)."""
-    items = [("Logistica e trasferta", TRAVEL_PER_RACE, True, "gara")]
+    viaggi = round(TRAVEL_PER_RACE * (1.0 - team._tec("viaggi")), 3)
+    items = [("Logistica e trasferta", viaggi, True, "gara")]
     if damage_cost > 0.001:
         items.append(("Riparazioni e ricambi", round(damage_cost, 3), True, "danni"))
     n = max(1, len(gs.tracks))

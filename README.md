@@ -672,7 +672,7 @@ La barra a sinistra ha sette voci; ognuna apre le sue schede, in cima alla pagin
 | Vettura | Assetto e pezzi, Officina, Sviluppo, Power unit, Test privati |
 | Piloti | Piloti e mercato, Vivaio |
 | Staff | Staff tecnico, Ingegneri, Organico reparti |
-| Societa' | Finanze e sponsor, Infrastrutture |
+| Societa' | Finanze e sponsor, Sede e tecnologie |
 | Programmi | Formula E, Endurance |
 | Campionato | Classifiche, Calendario, Storico, Regolamento |
 
@@ -693,7 +693,7 @@ Tornando su una voce si ritrova l'ultima scheda aperta.
 | Piloti e mercato | In cima i nostri - due titolari e due terzi piloti, una scheda grande per ognuno - e sotto il mercato largo quanto la pagina (svincolati, griglia, giovani) con eta', squadra, valutazione, potenziale, valore e scadenza. Un clic apre la scheda del pilota a tutto schermo: attributi col numero accanto alla barra, potenziale residuo, indennizzo, licenza e carriera; a destra il posto in squadra per i nostri, o il tavolo della trattativa per gli altri (ingaggio, durata, bonus vittoria/podio/punto, clausola) |
 | Staff tecnico | Due viste, l'organigramma e il mercato, ognuna a tutta pagina. Un clic apre la scheda: attributi con il numero accanto alla barra, valore nel ruolo, confronto con chi quel posto ce l'ha adesso, probabilita' che accetti e l'offerta |
 | Organico reparti | Quante persone lavorano in aerodinamica, progettazione, powertrain, simulazione e affidabilita': si assume, si taglia, e si paga |
-| Infrastrutture | Dieci strutture da potenziare o costruire, budget capitale a parte dal cap, obsolescenza, confronto con gli avversari |
+| Sede e tecnologie | La sede in 3D con le tecnologie di ogni edificio e i cantieri; dieci strutture da potenziare o costruire, budget capitale a parte dal cap, obsolescenza, confronto con gli avversari |
 | Test privati | Otto giornate l'anno (dieci con una pista di proprieta') (le prove collettive stanno in calendario): dove girare, con chi, per quale programma |
 | Finanze e sponsor | Bilancio per mese e per anno, trattative con gli sponsor |
 | Regolamento | Tre schede: **In vigore** (il libro delle regole con i numeri veri: motore, energia, componenti, telaio, aero, gomme, punti, soldi, scala ATR e le norme straordinarie che una Commissione ha votato), **Il ciclo che verrà** (a che punto è il tavolo, la bozza sul motore, la spinta verso l'elettrico, il nostro programma e le architetture a confronto con quanto siamo attrezzati per ognuna), **Commissione** (chi vota, cosa è già passato, cosa si vota adesso) |
@@ -1988,6 +1988,32 @@ calendario, con lo stesso modello che decide le gare. Dice i secondi pista per p
 carico, la resistenza, il peso e la punta, sempre con un margine: e' una stima, e con pochi
 dati sbaglia di piu'.
 
+**La Galleria.** L'aria attorno alla macchina mentre la si disegna: filetti colorati con la
+velocita', pressioni sulla carrozzeria (blu dove aspira, rosso dove spinge), e una vista
+*Cosa cambia* che accende solo le zone diverse da prima. Si guarda tutta intera o un pezzo
+solo. Sotto ci sono i chili di carico e di resistenza pezzo per pezzo a 250 all'ora: sono
+gli stessi numeri che decidono il giro, solo smontati. I flussi invece sono un modello
+semplice e non una vera simulazione dell'aria: seguono la forma del pezzo e il carico che
+fa, con le differenze accentuate perche' si vedano. Con strumenti modesti si leggono meno
+filetti e zone piu' grossolane.
+
+### La sede e le tecnologie
+
+**La sede** e' un plastico in 3D da girare: ogni struttura e' un edificio che cresce col suo
+livello, e quando c'e' un cantiere si vede la gru. Cliccandone uno si entra nel suo albero di
+tecnologie, 43 in tutto: nastro mobile e laser nella scia per la galleria, schede grafiche e
+vortici risolti per il CFD, autoclavi e stampa in metallo per la fabbrica, e cosi' via.
+
+Ogni tecnologia chiede un livello minimo della struttura, a volte un'altra prima di lei, e fa
+una cosa precisa: pacchetti piu' affidabili o meno cari, piu' dati letti, soste piu' svelte,
+una Galleria che vede meglio. Resta all'avanguardia tre stagioni e poi rende un po' meno ogni
+anno, finche' non la si rinnova a prezzo ridotto.
+
+**I cantieri.** D'inverno un lavoro si chiude durante la pausa. A stagione in corso dura
+qualche gara, e intanto quella struttura rende il 10% in meno. Se ne tengono aperti due per
+volta. I soldi sono quelli del budget costruzioni, e le squadre del computer seguono le
+stesse regole.
+
 ### La squadra: chi decide, chi litiga, chi risponde
 
 **Il tuo ruolo.** Una carriera si gioca in tre modi, e si sceglie insieme alla squadra:
@@ -2929,7 +2955,8 @@ game/model/          track (geometria + modello di giro), car, people, team,
                      concetti (come nasce un pezzo: concetto, scelte, forme),
                      disegno (il progettista dei circuiti inventati)
 game/core/           state (mondo e salvataggi), economy, development,
-                     officina (tappe dei pacchetti, dati, simulatore),
+                     officina (tappe dei pacchetti, dati, simulatore), tecnologie
+                     (gli alberi e i cantieri), galleria (carico pezzo per pezzo),
                      powertrain, engineering, market, rules, season,
                      serie (le categorie minori), formulae (il mondiale
                      elettrico), wec (il mondiale endurance)
@@ -2942,7 +2969,8 @@ game/ui/             app, theme, widgets, trackdraw, scenes/, pages/,
                      pista3d e vista3d (il circuito in 3D), vista_viva con
                      circuito3d, piante3d, cielo3d e shader3d (la vista
                      realistica), misura3d (il test di velocita'), officina3d (la
-                     macchina aperta nei suoi pezzi), mappa3d (la mappa
+                     macchina aperta nei suoi pezzi), flussi3d (l'aria), sede3d,
+                     mappa3d (la mappa
                      3D delle scene di gara), regia (le telecamere della TV e
                      i replay), monoposto e livree (le macchine in 3D: la
                      Formula 1 2026 e la Gen3 della Formula E),

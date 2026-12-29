@@ -241,7 +241,7 @@ def soluzioni(gs, team) -> list:
         s = idee[0]
         altro = gs.teams[s["tid"]]
         metti(f"osserva:{altro.id}", "performance_engineer", f"Occhi sulla {altro.short}",
-              f"Il loro pezzo che ci interessa e' {_pezzo(s['part'])}. Mandiamo li' il "
+              f"Ci interessa un pezzo loro: {_pezzo(s['part'])}. Mandiamo li' il "
               f"fotografo, e fra qualche gara ne sappiamo abbastanza.",
               attiva=team.osserva_chi != altro.id, perche="Li stiamo gia' seguendo.")
     if gs.round >= len(gs.tracks) * 0.45 and team.next_reg_share < 0.6 and not team.auto_dev:

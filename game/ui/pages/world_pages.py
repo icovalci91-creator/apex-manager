@@ -27,8 +27,11 @@ class FacilitiesPage(Page):
         bx = r.x + r.w * self._quota(r) + 10 - 158
         return int(bx), int(bx - 14)
 
+    def _corpo(self):
+        return self.rect
+
     def build(self) -> None:
-        r = self.rect
+        r = self._corpo()
         self.widgets = []
         self.buttons = {}
         y = r.y + 130
@@ -51,7 +54,7 @@ class FacilitiesPage(Page):
         self.build()
 
     def draw(self, surf) -> None:
-        r, team, gs = self.rect, self.team, self.gs
+        r, team, gs = self._corpo(), self.team, self.gs
         cw = (r.w - 32) / 3
         resto = economy.capex_left(gs, team)
         tetto = economy.capex_limit(gs, team)
@@ -159,7 +162,7 @@ class FacilitiesPage(Page):
         y += 12
         for testo, col in note:
             y += T.paragraph(surf, testo, (right.x + 16, y), 12, col, right.w - 32) + 10
-        self.content_h = max(panel.bottom, right.bottom) - r.y + 12
+        self.content_h = max(panel.bottom, right.bottom) - self.rect.y + 12
         super().draw(surf)
 
     def _note(self, gs, team) -> list:

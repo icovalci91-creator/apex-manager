@@ -22,8 +22,9 @@ from .. import theme as T
 from ..scenes.shell import Page
 from ..widgets import Button, Slider, Tabs, Toggle
 from .riquadro3d import Riquadro3D
+from .vista_galleria import VistaGalleria
 
-VISTE = ("Macchina", "Banco", "Simulatore")
+VISTE = ("Macchina", "Banco", "Simulatore", "Galleria")
 TAGLIE = ("piccolo", "medio", "grande")
 
 
@@ -31,7 +32,7 @@ def _segno(v: float, unita: str = "", cifre: int = 1) -> str:
     return f"{v:+.{cifre}f}{unita}"
 
 
-class OfficinaPage(Riquadro3D, Page):
+class OfficinaPage(VistaGalleria, Riquadro3D, Page):
 
     def __init__(self, shell):
         super().__init__(shell)
@@ -43,6 +44,7 @@ class OfficinaPage(Riquadro3D, Page):
         self.esplosa = True
         self.confronto = True
         self.prepara_3d()
+        self.prepara_galleria()
         self.spunto = ""                # la squadra da cui viene l'idea sul banco
         self.sim: dict = {}             # {pezzo: punti} messi nel simulatore
         self.sim_bozze = True
@@ -73,15 +75,16 @@ class OfficinaPage(Riquadro3D, Page):
         self.widgets = []
         if self.part not in self.team.car.parts:
             self.part = "floor"
-        larga = min(150, (r.w - 16) // 3)
-        tabs = Tabs((r.x, r.y, larga * 3 + 16, 36), list(VISTE), None, larga)
+        larga = min(150, (r.w - 24) // 4)
+        tabs = Tabs((r.x, r.y, larga * 4 + 24, 36), list(VISTE), None, larga)
         tabs.index = self.vista
         for i, b in enumerate(tabs.buttons):
             b.active = i == self.vista
         tabs.on_change = self._cambia_vista
         self.widgets.append(tabs)
         self.riq3d = pygame.Rect(0, 0, 0, 0)
-        (self._build_macchina, self._build_banco, self._build_sim)[self.vista](r, r.y + 48)
+        (self._build_macchina, self._build_banco, self._build_sim,
+         self._build_galleria)[self.vista](r, r.y + 48)
 
     def _cambia_vista(self, i: int) -> None:
         self.vista = i
@@ -335,6 +338,7 @@ class OfficinaPage(Riquadro3D, Page):
         # banco puo' restare, quello che si e' calcolato no
         self._conti = {}
         self.esito = None
+        self._aria = None
         self.build()
 
     # --------------------------------------------------------------------- 3D
@@ -349,7 +353,8 @@ class OfficinaPage(Riquadro3D, Page):
 
     # ---------------------------------------------------------------- disegno
     def draw(self, surf) -> None:
-        (self._draw_macchina, self._draw_banco, self._draw_sim)[self.vista](surf)
+        (self._draw_macchina, self._draw_banco, self._draw_sim,
+         self._draw_galleria)[self.vista](surf)
         if self.vista == 2:
             self.in_lavorazione = False
         super().draw(surf)

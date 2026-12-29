@@ -433,7 +433,7 @@ class RiunioniPage(AllaGuida, Page):
         y += 22
         posto = gs.position_of(team.id)
         y += P.riga(surf, dx, y, "Obiettivo", ruoli.frase_obiettivo(a["obiettivo"]))
-        y += P.riga(surf, dx, y, "Adesso", f"{posto}i, con {team.points:.0f} punti",
+        y += P.riga(surf, dx, y, "Adesso", f"{posto}o, con {team.points:.0f} punti",
                     T.OK if posto <= a["obiettivo"] else T.WARN)
         f = a["fiducia"]
         y += P.riga(surf, dx, y, "La tua fiducia" if solo_p else "La sua fiducia",
