@@ -370,7 +370,7 @@ class OfficinePage(Riquadro3D, Page):
             chiave = ("wec", team.id, self.dentro, scelto if self.dentro else "", s["tipo"])
             scena = lambda: P3.scena_wec(self.dentro, self._colori(), scelto, s["tipo"])
             sguardo = P3.SGUARDO_WEC
-        self._disegna_3d(surf, chiave, scena, sguardo)
+        self._disegna_3d(surf, chiave, scena, sguardo, serie == "fe")
         T.text(surf, "Trascina per girarle attorno, clicca una scheda per accendere il pezzo",
                (q.x + 16, q.y + 10), 12, T.DIM_2, maxw=q.w - 32)
         if self.dentro:

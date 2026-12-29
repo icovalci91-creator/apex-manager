@@ -22,7 +22,7 @@ import math
 from array import array
 
 from . import forme_squadre
-from .monoposto import (CARBONIO, CARREGGIATA, CASCO, CERCHIO, GOMMA, HALO, LIVREA,
+from .monoposto import (CARBONIO, CARREGGIATA, CASCO, CERCHIO, GOMMA, HALO, LED, LIVREA,
                         LUCE, METALLO, PASSO, PASSO_FE, RAGGIO_CERCHIO, RAGGIO_CERCHIO_FE,
                         RAGGIO_RUOTA, RAGGIO_RUOTA_FE, SPECCHIO, TELECAMERA, TUTA, VISIERA, _cr,
                         _croce, _liscia, _Mesh, _norm, _sezione, _sub)
@@ -31,7 +31,7 @@ from .monoposto import (CARBONIO, CARREGGIATA, CASCO, CERCHIO, GOMMA, HALO, LIVR
 class _Fine(_Mesh):
     """Un modello che si smussa dappertutto, con quanti lati servono al suo
     livello di dettaglio."""
-    smussate = tuple(range(13))
+    smussate = tuple(range(14))
     smusso = math.cos(math.radians(38))
 
     def __init__(self, livello: int = 2):
@@ -180,6 +180,44 @@ class _Fine(_Mesh):
             if self.livello:
                 self.quad(su(b, 1), su(d, 1), su(d, -1), su(b, -1), parte, m)
                 self.quad(su(a, 1), su(c, 1), su(c, -1), su(a, -1), parte, m)
+
+    def pelle(self, righe: list, spesso: float, parte: int) -> None:
+        """Una lamiera che si piega in tutti i versi: `righe` e' una rete di punti,
+        ogni riga lunga uguale. Parafanghi, vele, fianchi piegati."""
+        su, giu = [], []
+        n, k = len(righe), len(righe[0])
+        for i in range(n):
+            a, b = [], []
+            for j in range(k):
+                u = _sub(righe[min(i + 1, n - 1)][j], righe[max(i - 1, 0)][j])
+                v = _sub(righe[i][min(j + 1, k - 1)], righe[i][max(j - 1, 0)])
+                o = _norm(_croce(u, v))
+                p = righe[i][j]
+                a.append(tuple(p[q] + o[q] * spesso / 2 for q in range(3)))
+                b.append(tuple(p[q] - o[q] * spesso / 2 for q in range(3)))
+            su.append(a)
+            giu.append(b)
+
+        def lastra(a, b, c, d, da) -> None:
+            m = tuple((a[q] + b[q] + c[q] + d[q]) / 4 for q in range(3))
+            self.quad(a, b, c, d, parte, tuple(m[q] - da[q] for q in range(3)))
+        for i in range(n - 1):
+            for j in range(k - 1):
+                a, b, c, d = su[i][j], su[i + 1][j], su[i + 1][j + 1], su[i][j + 1]
+                e, f, g, h = giu[i][j], giu[i + 1][j], giu[i + 1][j + 1], giu[i][j + 1]
+                o = tuple(a[q] - e[q] for q in range(3))
+                lastra(a, b, c, d, o)
+                lastra(e, f, g, h, tuple(-q for q in o))
+        if not self.livello:
+            return
+        for i in range(n - 1):          # il taglio della lamiera, tutt'attorno
+            for j, w in ((0, 1), (k - 1, k - 2)):
+                lastra(su[i][j], su[i + 1][j], giu[i + 1][j], giu[i][j],
+                       _sub(righe[i][j], righe[i][w]))
+        for j in range(k - 1):
+            for i, w in ((0, 1), (n - 1, n - 2)):
+                lastra(su[i][j], su[i][j + 1], giu[i][j + 1], giu[i][j],
+                       _sub(righe[i][j], righe[w][j]))
 
     def scocca(self, tabella: list, esp: float, parte: int, davanti=None, dietro=None) -> None:
         """Un corpo dalla tabella delle sue sezioni: x, mezza larghezza in
@@ -584,103 +622,185 @@ def _sospensioni(m, tirante: str, braccio_dietro: float) -> None:
 
 
 def costruisci_gen4(livello: int = 2) -> array:
-    """La GEN4 di Formula E: una monoposto lunga e bassa, col muso sottile fra due
-    ali vere, le pance che scendono verso il diffusore e il roll-bar chiuso,
-    perche' non c'e' niente da far respirare. Le misure sono quelle annunciate;
-    le forme fra una misura e l'altra sono nostre."""
+    """La GEN4 di Formula E, misurata sulle foto ufficiali della presentazione.
+
+    Le lunghezze vengono dalla foto dall'alto e le altezze da quella di fianco,
+    agganciate ai mozzi delle ruote (3,08 metri). Quello che la fa riconoscere:
+    il muso a cuneo che arriva fin sopra all'ala, i due parafanghi che dall'ala
+    salgono davanti alle gomme, le pance larghe quanto la macchina che partono
+    subito dietro alla ruota, le vele davanti alle ruote dietro, la pinna bassa e
+    l'ala posteriore coi fianchi piegati a esse."""
     m = _Fine(livello)
     fronte, retro = PASSO_FE / 2, -PASSO_FE / 2
+    punti, onda = m.di(4, 8, 12), m.di(1, 2, 4)
+    # il cuneo del muso e la cellula
     m.scocca([
-        (2.700, 0.060, 0.045, 0.165, 0.215), (2.620, 0.105, 0.075, 0.140, 0.265),
-        (2.350, 0.140, 0.095, 0.135, 0.350), (1.950, 0.172, 0.120, 0.140, 0.445),
-        (1.500, 0.215, 0.160, 0.145, 0.545), (1.000, 0.268, 0.215, 0.120, 0.635),
-        (0.550, 0.312, 0.262, 0.100, 0.680), (0.080, 0.332, 0.275, 0.100, 0.695),
-        (-0.250, 0.325, 0.245, 0.100, 0.690), (-0.650, 0.290, 0.180, 0.100, 0.620),
-        (-1.100, 0.235, 0.125, 0.105, 0.525), (-1.550, 0.175, 0.085, 0.130, 0.440),
-        (-2.000, 0.125, 0.065, 0.165, 0.380), (-2.380, 0.090, 0.050, 0.200, 0.340)],
-        2.2, LIVREA, LIVREA, CARBONIO)
-    _abitacolo(m, 0.685, (0.02, 0.787, 0.0), (0.35, 0.645), 0.240)
-    _halo(m, 0.33, 0.915, 0.685, 0.266)
-    # il roll-bar chiuso, e il dorso che scende sottile fino in fondo
+        (2.930, 0.070, 0.060, 0.195, 0.232), (2.895, 0.104, 0.090, 0.180, 0.258),
+        (2.780, 0.122, 0.108, 0.172, 0.302), (2.460, 0.146, 0.128, 0.172, 0.400),
+        (2.160, 0.170, 0.148, 0.180, 0.478), (1.800, 0.196, 0.170, 0.190, 0.555),
+        (1.500, 0.218, 0.190, 0.190, 0.602), (1.140, 0.248, 0.218, 0.150, 0.636),
+        (0.700, 0.300, 0.262, 0.100, 0.655), (0.200, 0.340, 0.295, 0.100, 0.662),
+        (-0.250, 0.345, 0.300, 0.100, 0.655)], 3.4, LIVREA, LIVREA, CARBONIO)
+    _abitacolo(m, 0.650, (0.065, 0.752, 0.0), (0.38, 0.610), 0.250, 0.03)
+    _halo(m, 0.340, 0.890, 0.690, 0.292, 0.160, 0.330)
+    # il cofano largo che si stringe in una coda col suo sfiato, la presa col
+    # montante chiuso e la pinna che scende quasi dritta
     m.scocca([
-        (-0.165, 0.125, 0.075, 0.660, 0.900), (-0.230, 0.158, 0.072, 0.580, 0.985),
-        (-0.440, 0.182, 0.046, 0.490, 0.975), (-0.850, 0.165, 0.026, 0.430, 0.860),
-        (-1.300, 0.122, 0.018, 0.370, 0.700), (-1.800, 0.080, 0.015, 0.330, 0.540),
-        (-2.200, 0.050, 0.013, 0.310, 0.420)], 2.0, LIVREA, CARBONIO, CARBONIO)
-    m.scatola(-0.345, -0.275, 0.965, 0.995, -0.015, 0.015, CARBONIO)
-    m.scatola(-0.355, -0.255, 0.990, 1.025, -0.080, 0.080, TELECAMERA)
+        (-0.130, 0.330, 0.230, 0.300, 0.700), (-0.240, 0.440, 0.290, 0.260, 0.735),
+        (-0.450, 0.470, 0.270, 0.230, 0.745), (-0.720, 0.440, 0.215, 0.215, 0.735),
+        (-0.975, 0.390, 0.160, 0.210, 0.712), (-1.200, 0.325, 0.120, 0.210, 0.690),
+        (-1.400, 0.250, 0.092, 0.220, 0.660), (-1.600, 0.165, 0.070, 0.250, 0.615),
+        (-1.720, 0.110, 0.055, 0.290, 0.575)], 2.3, LIVREA, CARBONIO, CARBONIO)
+    m.scocca([
+        (-0.185, 0.100, 0.050, 0.690, 0.960), (-0.215, 0.135, 0.062, 0.670, 1.005),
+        (-0.320, 0.165, 0.060, 0.640, 1.018), (-0.470, 0.160, 0.045, 0.620, 1.012),
+        (-0.700, 0.130, 0.028, 0.600, 0.930), (-1.000, 0.085, 0.020, 0.560, 0.800),
+        (-1.300, 0.045, 0.014, 0.520, 0.700)], 2.2, LIVREA, LIVREA, LIVREA)
+    m.piastra([(-0.440, 1.010), (-0.640, 0.962), (-1.440, 0.808), (-1.480, 0.690),
+               (-1.300, 0.600), (-0.500, 0.700)], 0.016, LIVREA)
+    m.scatola(-0.205, -0.182, 0.930, 0.962, -0.020, 0.020, SPECCHIO)
+    m.scatola(-0.375, -0.265, 1.012, 1.032, -0.055, 0.055, TELECAMERA)
+    if livello:
+        for lato in (-1, 1):
+            m.tubo([(1.150, 0.612, lato * 0.226), (1.450, 0.588, lato * 0.205),
+                    (1.730, 0.550, lato * 0.186)], 0.009, LED, 8)
 
-    # le pance: la bocca alta e sottile, il fianco scavato sotto, la coda che scende
+    # le pance: dietro alla gomma davanti c'e' subito un fianco pieno fino al
+    # fondo; piu' indietro si scava sotto, e poi si chiude a bottiglia
+    tavola = [
+        (1.205, 0.720, 0.820, 0.800, 0.110, 0.450, 0.440), (1.170, 0.640, 0.850, 0.840, 0.090, 0.505, 0.490),
+        (1.050, 0.500, 0.866, 0.858, 0.075, 0.552, 0.535), (0.880, 0.330, 0.872, 0.864, 0.070, 0.585, 0.590),
+        (0.620, 0.240, 0.874, 0.850, 0.070, 0.602, 0.630), (0.400, 0.240, 0.874, 0.730, 0.070, 0.606, 0.645),
+        (0.100, 0.240, 0.870, 0.560, 0.070, 0.606, 0.655), (-0.180, 0.240, 0.842, 0.490, 0.070, 0.598, 0.660),
+        (-0.550, 0.240, 0.700, 0.430, 0.070, 0.565, 0.640), (-0.880, 0.210, 0.540, 0.370, 0.075, 0.515, 0.600),
+        (-1.200, 0.160, 0.390, 0.290, 0.085, 0.445, 0.540), (-1.500, 0.100, 0.250, 0.210, 0.100, 0.370, 0.450)]
+    liscia = _liscia(tavola, m.di(1, 3, 6))
     for lato in (-1, 1):
-        def pancia(x, zi, zo, y0, ys, y1):
-            return (x, [(y, lato * z) for y, z in (
-                (y0, zi), (y0, zi + (zo - zi) * 0.45), (y0 + (ys - y0) * 0.55, zi + (zo - zi) * 0.72),
-                (ys - 0.03, zo - 0.010), (ys, zo), (ys + (y1 - ys) * 0.55, zo - (zo - zi) * 0.10),
-                (y1, zi + (zo - zi) * 0.55), (y1 + 0.004, zi))])
-        sezioni = [pancia(0.700, 0.255, 0.600, 0.300, 0.440, 0.560),
-                   pancia(0.480, 0.262, 0.680, 0.200, 0.420, 0.578),
-                   pancia(0.100, 0.265, 0.720, 0.130, 0.375, 0.560),
-                   pancia(-0.400, 0.250, 0.700, 0.105, 0.310, 0.495),
-                   pancia(-0.900, 0.215, 0.590, 0.100, 0.245, 0.405),
-                   pancia(-1.350, 0.170, 0.420, 0.100, 0.190, 0.310),
-                   pancia(-1.720, 0.120, 0.245, 0.105, 0.155, 0.230)]
-        sezioni = _liscia(sezioni, m.di(1, 2, 4))
-        m.loft(sezioni, LIVREA, None, None)
-        x0, sez = sezioni[0]
-        cy, cz = sum(p[0] for p in sez) / len(sez), sum(p[1] for p in sez) / len(sez)
+        sezioni = []
+        for x, zi, zo, zs, y0, y1, yi in liscia:
+            h = y1 - y0
+            giro = [(y0, zi), (y0, (zi + zs) / 2), (y0 + 0.02 * h, zs), (y0 + 0.30 * h, zs + (zo - zs) * 0.30),
+                    (y0 + 0.62 * h, zo - 0.006), (y0 + 0.84 * h, zo), (y1 - 0.010, zo - 0.055),
+                    (y1 + (yi - y1) * 0.30, zo - (zo - zi) * 0.36), (yi, zi)]
+            n, fitto, tondo = len(giro), m.di(1, 2, 3), []
+            for i in range(n - 1):
+                a, b, c, d = giro[max(0, i - 1)], giro[i], giro[i + 1], giro[min(n - 1, i + 2)]
+                tondo += [_cr(a, b, c, d, t / fitto) for t in range(fitto)]
+            sezioni.append((x, [(y, lato * z) for y, z in tondo + [giro[-1]]]))
+        m.loft(sezioni, LIVREA, LIVREA, CARBONIO)
+        if livello:
+            # le branchie sulla spalla: sei feritoie scure, una dietro l'altra
+            for k in range(6):
+                x = -0.150 - 0.075 * k
+                q = next((a, b) for a, b in zip(liscia, liscia[1:]) if a[0] >= x >= b[0])
+                t = (q[0][0] - x) / (q[0][0] - q[1][0])
+                zo, y1 = (q[0][i] + (q[1][i] - q[0][i]) * t for i in (2, 5))
+                m.pelle([[(x + 0.026, y1 - 0.110, lato * (zo + 0.006)), (x - 0.022, y1 - 0.110, lato * (zo - 0.002))],
+                         [(x + 0.022, y1 - 0.030, lato * (zo - 0.008)), (x - 0.026, y1 - 0.030, lato * (zo - 0.020))],
+                         [(x + 0.010, y1 + 0.014, lato * (zo - 0.085)), (x - 0.036, y1 + 0.014, lato * (zo - 0.100))]],
+                        0.006, CARBONIO)
+        # la vela davanti alla ruota dietro: il pannello verticale, che in cima
+        # si piega verso il cofano, con la sua luce
+        m.pelle([[(-0.660, 0.075, lato * 0.872), (-1.170, 0.075, lato * 0.880)],
+                 [(-0.800, 0.360, lato * 0.872), (-1.165, 0.380, lato * 0.884)],
+                 [(-0.885, 0.555, lato * 0.862), (-1.210, 0.640, lato * 0.872)],
+                 [(-0.930, 0.580, lato * 0.810), (-1.250, 0.690, lato * 0.800)],
+                 [(-1.030, 0.585, lato * 0.640), (-1.300, 0.690, lato * 0.560)],
+                 [(-1.120, 0.560, lato * 0.440), (-1.330, 0.630, lato * 0.330)]], 0.014, LIVREA)
+        if livello:
+            m.tubo([(-1.060, 0.592, lato * 0.872), (-0.915, 0.562, lato * 0.874), (-0.885, 0.535, lato * 0.877),
+                    (-0.790, 0.330, lato * 0.880), (-0.700, 0.140, lato * 0.880)], 0.009, LED, 8)
 
-        def bocca(x, k):
-            return (x, [(cy + (y - cy) * k, cz + (z - cz) * k) for y, z in sez])
-        m.loft([sezioni[0], bocca(x0 + 0.004, 0.90)], LIVREA)
-        m.loft([bocca(x0 + 0.004, 0.90), bocca(x0 - 0.05, 0.80)], CARBONIO, None, CARBONIO)
+    _fondo(m, [(1.18, 0.40), (1.05, 0.860), (0.30, 0.876), (-1.12, 0.880), (-1.18, 0.580), (-1.80, 0.480)],
+           0.056, [(-1.40, 0.056), (-1.70, 0.095), (-1.98, 0.165), (-2.20, 0.250)], 0.46,
+           m.di((-0.46, 0.46), (-0.46, -0.19, 0.19, 0.46), (-0.46, -0.31, -0.13, 0.13, 0.31, 0.46)))
 
-    _fondo(m, [(1.18, 0.30), (0.95, 0.60), (0.50, 0.720), (-0.90, 0.735), (-1.20, 0.60),
-               (-1.85, 0.50)], 0.056, [(-1.40, 0.056), (-1.72, 0.090), (-2.05, 0.170),
-                                       (-2.36, 0.290)], 0.48,
-           m.di((-0.48, 0.48), (-0.48, -0.19, 0.19, 0.48), (-0.48, -0.29, -0.10, 0.10, 0.29, 0.48)))
+    # --- l'ala davanti: un piano solo, dritto in mezzo e poi a freccia
+    m.ala([(z, 2.790 - 0.755 * max(0.0, abs(z) - 0.250), 0.120 + 0.010 * abs(z), 0.340 - 0.11 * abs(z), 3.0)
+           for z in (-0.745, -0.50, -0.250, 0.0, 0.250, 0.50, 0.745)], LIVREA, 0.070, 0.030, punti)
+    for z in (-0.100, 0.100):
+        m.piastra([(2.740, 0.130), (2.520, 0.130), (2.480, 0.200), (2.700, 0.200)], 0.014, CARBONIO, z)
 
-    # l'ala davanti: un piano basso che arretra verso l'esterno, due flap per
-    # lato staccati dal muso, e le paratie chiuse
-    def davanti(z):
-        q = abs(z) / 0.88
-        return 2.745 - 0.215 * q ** 1.4, 0.082 + 0.016 * q
-    n, punti = m.di(6, 10, 16), m.di(4, 8, 12)
-    m.ala([(z, *davanti(z), 0.275 - 0.03 * abs(z), 3.5)
-           for z in (-0.88 + 1.76 * k / n for k in range(n + 1))], CARBONIO, 0.085, 0.035, punti)
-    for z in (-0.105, 0.105):
-        m.piastra([(2.655, 0.085), (2.480, 0.085), (2.420, 0.210), (2.600, 0.215)], 0.016,
-                  CARBONIO, z)
+    def esterno(x):
+        """Quanto sta in fuori la paratia: segue la freccia dell'ala."""
+        return 0.740 + (2.420 - x) * 0.250
     for lato in (-1, 1):
-        for dx, dy, corda, gradi in ((-0.215, 0.050, 0.165, 17.0), (-0.345, 0.108, 0.130, 27.0)):
-            sez = []
-            for z in (0.17, 0.40, 0.64, 0.870):
-                x, y = davanti(z)
-                sez.append((lato * z, x + dx, y + dy, corda * (1.0 - 0.18 * (z - 0.17)), gradi))
-            m.ala(sez, LIVREA, 0.095, 0.055, punti)
-        x, _ = davanti(0.88)
-        m.vela([((a, 0.040, lato * b), (a - 0.02, c, lato * (b - 0.015))) for a, b, c in _liscia(
-            [(x + 0.03, 0.878, 0.120), (x - 0.14, 0.886, 0.220), (x - 0.34, 0.893, 0.265),
-             (x - 0.50, 0.898, 0.245)], m.di(1, 2, 4))], 0.013, LIVREA)
-        # l'ala dietro: la paratia scende davanti al diffusore, con la luce in mezzo
-        m.piastra([(-2.120, 0.520), (-2.245, 0.985), (-2.640, 1.005), (-2.690, 0.780),
-                   (-2.560, 0.430), (-2.400, 0.300), (-2.230, 0.330)], 0.016, LIVREA, lato * 0.760)
-        m.scatola(-2.690, -2.672, 0.700, 0.880, *sorted((lato * 0.752, lato * 0.768)), LUCE)
-        m.lama((-2.180, 0.330, lato * 0.085), (-2.330, 0.850, lato * 0.105), 0.150, 0.020)
-        m.lama((-2.330, 0.260, lato * 0.300), (-2.470, 0.400, lato * 0.752), 0.110, 0.018)
-    quote = (-0.752, -0.38, 0.0, 0.38, 0.752)
-    m.ala([(z, -2.215, 0.858, 0.265, 9.0) for z in quote], LIVREA, 0.12, 0.060, punti)
-    m.ala([(z, -2.455, 0.925, 0.170, 27.0) for z in quote], LIVREA, 0.10, 0.055, punti)
-    m.scatola(-2.420, -2.385, 0.245, 0.315, -0.05, 0.05, LUCE)
-    _specchi(m, 0.490, 0.755, 0.545, 0.275)
-    for x, larga, quote, tirante in ((fronte, 0.27, ((0.245, 0.02), (0.450, 0.03)), 0.500),
-                                     (retro, 0.31, ((0.220, 0.03), (0.420, -0.02)), 0.425)):
+        # il parafango: nasce dal fianco del muso e sale davanti alla gomma
+        arco = [(0.135, 2.330, 2.150, 0.330, 0.352), (0.270, 2.315, 2.130, 0.318, 0.372),
+                (0.440, 2.325, 2.060, 0.330, 0.430), (0.600, 2.345, 1.990, 0.375, 0.500),
+                (0.720, 2.345, 1.955, 0.415, 0.545), (0.785, 2.320, 1.945, 0.425, 0.552)]
+        righe = []
+        for z, xa, xb, ya, yb in _liscia(arco, onda):
+            righe.append([(xa + (xb - xa) * t, ya + (yb - ya) * t + 0.042 * math.sin(math.pi * t), lato * z)
+                          for t in (0.0, 0.33, 0.66, 1.0)])
+        righe.append([(x, y, lato * esterno(x)) for x, y in ((2.310, 0.395), (2.190, 0.440),
+                                                             (2.070, 0.485), (1.950, 0.520))])
+        m.pelle(righe, 0.016, LIVREA)
+
+        def quadro(*punti_xy):
+            m.pelle([[(x, y, lato * esterno(x)) for x, y in riga] for riga in punti_xy], 0.016, LIVREA)
+        # la paratia e' una cornice: il montante davanti, il piede e la fascia
+        quadro([(2.310, 0.395), (2.140, 0.420)], [(2.395, 0.250), (2.225, 0.250)],
+               [(2.480, 0.118), (2.300, 0.118)])
+        quadro([(2.310, 0.395), (1.950, 0.520)], [(2.200, 0.355), (1.960, 0.420)])
+        quadro([(2.480, 0.118), (1.985, 0.112)], [(2.430, 0.175), (1.985, 0.185)])
+        m.pelle([[(1.960, 0.470, lato * esterno(1.96)), (1.945, 0.460, lato * 0.62)],
+                 [(1.990, 0.120, lato * esterno(1.99)), (2.010, 0.130, lato * 0.62)]], 0.010, CARBONIO)
+        # il flap in mezzo, staccato dal muso
+        m.ala([(lato * 0.285, 2.560, 0.205, 0.190, 24.0), (lato * 0.45, 2.530, 0.212, 0.200, 25.0),
+               (lato * 0.690, 2.440, 0.222, 0.190, 25.0)], CARBONIO, 0.09, 0.05, punti)
+        for z in (0.290, 0.560):
+            m.piastra([(2.540, 0.125), (2.400, 0.125), (2.400, 0.270), (2.520, 0.215)], 0.010, CARBONIO,
+                      lato * z)
+
+    # --- l'ala dietro: il piano che si piega e diventa fianco, il fianco che
+    # rientra e poi si riapre, e il flap appoggiato sopra
+    def piano(z):
+        q = abs(z) / 0.52
+        return 0.742 + 0.062 * q * q * (3 - 2 * q)
+    zeta = [-0.52 + 1.04 * k / m.di(4, 8, 16) for k in range(m.di(4, 8, 16) + 1)]
+    m.ala([(z, -2.160, piano(z), 0.310, 7.0) for z in zeta], LIVREA, 0.085, 0.050, punti)
+    m.ala([(z * 1.14, -2.425, piano(z) + 0.075, 0.205, 20.0) for z in zeta], LIVREA, 0.090, 0.050, punti)
+    for z in (-0.20, 0.20):
+        m.piastra([(-2.400, 0.780), (-2.500, 0.800), (-2.560, 0.905), (-2.470, 0.890)], 0.008, CARBONIO, z)
+    fianco = [(0.804, 0.518, -2.160, -2.462), (0.800, 0.556, -2.120, -2.460), (0.768, 0.580, -2.040, -2.452),
+              (0.700, 0.562, -1.955, -2.425), (0.600, 0.492, -1.870, -2.372), (0.500, 0.432, -1.830, -2.318),
+              (0.400, 0.424, -1.835, -2.275), (0.290, 0.450, -1.880, -2.240), (0.185, 0.482, -1.940, -2.205)]
+    for lato in (-1, 1):
+        lungo = _liscia(fianco, onda)
+        m.pelle([[(xa + (xb - xa) * t, y, lato * (z + 0.012 * math.sin(math.pi * t)))
+                  for t in (0.0, 0.25, 0.5, 0.75, 1.0)] for y, z, xa, xb in lungo], 0.015, LIVREA)
+        # le alette in cima, verso l'esterno
+        m.pelle([[(-2.425, 0.868, lato * 0.590), (-2.620, 0.945, lato * 0.590)],
+                 [(-2.450, 0.850, lato * 0.640), (-2.625, 0.905, lato * 0.655)]], 0.012, LIVREA)
+        for a, b in ((0.690, 0.515), (0.385, 0.195)):
+            tratto = [(xb - 0.010, y, lato * z) for y, z, _xa, xb in lungo if b <= y <= a]
+            if len(tratto) > 1:
+                m.tubo(tratto, 0.011, LUCE, 8)
+        m.lama((-1.930, 0.430, lato * 0.075), (-2.290, 0.765, lato * 0.085), 0.170, 0.020)
+    m.ala([(z, -2.020, 0.470, 0.230, 6.0) for z in (-0.430, 0.0, 0.430)], CARBONIO, 0.09, 0.05, punti)
+    # la struttura d'urto, con in fondo il pannello di luci
+    m.scocca([(-1.560, 0.170, 0.150, 0.180, 0.470), (-1.900, 0.105, 0.090, 0.270, 0.460),
+              (-2.270, 0.058, 0.058, 0.310, 0.440)], 4.0, CARBONIO, CARBONIO, CARBONIO)
+    m.scatola(-2.292, -2.268, 0.308, 0.442, -0.056, 0.056, LUCE)
+
+    _specchi(m, 0.690, 0.722, 0.455, 0.285)
+    if livello:
+        for lato in (-1, 1):
+            m.tubo([(0.698, 0.722, lato * 0.385), (0.692, 0.722, lato * 0.525)], 0.008, LED, 8)
+    for x, larga, quote, tirante in ((fronte, 0.30, ((0.245, 0.02), (0.460, 0.03)), 0.500),
+                                     (retro, 0.35, ((0.220, 0.03), (0.430, -0.02)), 0.425)):
         for lato in (-1, 1):
             # il filo esterno e' lo stesso davanti e dietro: 1,80 in tutto
             zc = lato * (0.90 - larga / 2)
             m.ruota(x, RAGGIO_RUOTA_FE, zc - larga / 2, zc + larga / 2, lato,
                     (RAGGIO_RUOTA_FE, RAGGIO_CERCHIO_FE), m.di(6, 8, 10))
+            # l'anello liscio che chiude il cerchio: le razze si vedono in mezzo
+            f, rc = zc + lato * larga * 0.45, RAGGIO_CERCHIO_FE
+            m.tornio(x, RAGGIO_RUOTA_FE, [(rc * 0.93, f - lato * 0.012), (rc * 0.58, f - lato * 0.030)],
+                     CERCHIO, m.di(16, 32, 56), (rc * 0.7, f - lato * 0.5))
             _sospensione(m, x, RAGGIO_RUOTA_FE, zc - lato * larga / 2, lato,
-                         lato * (0.175 if x > 0 else 0.13), quote, tirante, larga)
+                         lato * (0.200 if x > 0 else 0.14), quote, tirante, larga)
     return m.vertici()
 
 

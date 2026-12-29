@@ -3,8 +3,9 @@
 La Formula E e' lo stesso modello che corre negli E-Prix, con dentro quello che si
 puo' toccare: il propulsore dietro e' nostro, la batteria e il motore davanti sono
 di tutti. La hypercar sta solo qui, perche' le gare di durata si guardano dal
-muretto e non in 3D: e' un prototipo chiuso di fantasia, con le proporzioni della
-classe, e non la macchina di una casa precisa.
+muretto e non in 3D: e' un prototipo chiuso disegnato guardando le foto di
+due macchine vere (Ferrari 499P e Peugeot 9X8), ma non e' nessuna delle due: ogni
+squadra la veste coi suoi colori.
 
 Le foto le scatta la giostra dell'officina (`officina3d`), con le stesse luci.
 """
@@ -15,7 +16,7 @@ import pygame
 from . import monoposto_viva as V
 from . import officina3d as O3
 from .monoposto import (CARBONIO, CASCO, CERCHIO, GOMMA, HALO, LUCE, METALLO, PASSO_FE,
-                        RAGGIO_RUOTA_FE, SPECCHIO, VISIERA, _liscia, _sezione)
+                        RAGGIO_RUOTA_FE, SPECCHIO, VISIERA, _cr, _liscia, _sezione)
 from .monoposto import LIVREA as VERNICE
 from .officina3d import np
 
@@ -69,78 +70,237 @@ def pezzi_fe() -> dict:
 
 
 # ------------------------------------------------------------------ la hypercar
-_ASSE, _RUOTA = 1.575, .355      # passo 3,15 metri, ruote da 71 centimetri
+_ASSE, _RUOTA = 1.575, .345      # passo 3,15 metri, ruote da 69 centimetri
+_ARCO = .388                     # il raggio del passaruota
+# le sezioni della carrozzeria, dalle foto di due hypercar vere: x, mezza
+# larghezza, e la quota del dorso al centro, a un terzo, a meta', in cima al
+# parafango e sulla spalla
+_CORPO = [
+    (2.470, .420, .372, .370, .366, .362, .350), (2.430, .640, .412, .410, .402, .388, .366),
+    (2.330, .820, .452, .455, .452, .440, .405), (2.180, .925, .502, .508, .522, .540, .480),
+    (2.000, .970, .546, .552, .580, .655, .580), (1.800, .985, .584, .588, .625, .745, .670),
+    (1.575, .990, .620, .618, .650, .785, .715), (1.350, .988, .648, .635, .645, .765, .700),
+    (1.170, .982, .668, .648, .630, .715, .655), (1.080, .975, .674, .650, .618, .685, .630),
+    (1.020, .925, .678, .650, .606, .632, .585), (.900, .885, .684, .652, .598, .606, .560),
+    (.500, .900, .694, .660, .590, .600, .552), (.000, .915, .700, .664, .584, .592, .545),
+    (-.500, .925, .702, .660, .575, .590, .548), (-.850, .940, .698, .640, .562, .640, .592),
+    (-1.100, .965, .688, .615, .552, .735, .682), (-1.350, .985, .668, .590, .545, .812, .758),
+    (-1.575, .990, .640, .565, .535, .832, .775), (-1.800, .990, .606, .540, .522, .800, .745),
+    (-2.050, .985, .565, .515, .508, .735, .688), (-2.300, .980, .530, .500, .500, .698, .668),
+    (-2.480, .975, .515, .498, .498, .690, .672)]
+
+
+def _corpo_a(x: float) -> tuple:
+    """La sezione della carrozzeria in quel punto."""
+    if "righe" not in _FATTI:
+        _FATTI["righe"] = np.array(_liscia(_CORPO, 8))[::-1]
+    r = _FATTI["righe"]
+    return tuple(float(np.interp(x, r[:, 0], r[:, i])) for i in range(1, 7))
+
+
+def _dorso(x: float, q: float) -> float:
+    """Quanto e' alta la carrozzeria a quella frazione della mezza larghezza."""
+    _zo, *y = _corpo_a(x)
+    return float(np.interp(q, (0.0, .35, .56, .82, .985), y))
+
+
+def _mezzo(v) -> tuple:
+    t = v.reshape(-1, 3, 7)
+    return tuple(t[:, :, i].mean(1) for i in range(3))
+
+
+def _taglia(v, f):
+    """Spezza i triangoli che `f(x, y, z) = 0` attraversa, cosi' due tinte
+    possono finire una contro l'altra senza dentini."""
+    t = v.reshape(-1, 3, 7)
+    d = f(t[:, :, 0], t[:, :, 1], t[:, :, 2])
+    su = d > 0
+    n = su.sum(1)
+    misti = (n == 1) | (n == 2)
+    if not misti.any():
+        return v
+    q, e, s = t[misti], d[misti], su[misti]
+    # il vertice che sta da solo va per primo
+    solo = np.where(s.sum(1) == 1, s.argmax(1), (~s).argmax(1))
+    giro = (solo[:, None] + np.arange(3)) % 3
+    riga = np.arange(len(q))[:, None]
+    q, e = q[riga, giro], e[riga, giro]
+    a, b, c = q[:, 0], q[:, 1], q[:, 2]
+    ab = a + (b - a) * (e[:, 0] / (e[:, 0] - e[:, 1]))[:, None]
+    ac = a + (c - a) * (e[:, 0] / (e[:, 0] - e[:, 2]))[:, None]
+    pezzi = [t[~misti]] + [np.stack(p, 1) for p in ((a, ab, ac), (ab, b, c), (ab, c, ac))]
+    return np.concatenate(pezzi).reshape(-1, 7).astype("f4")
+
+
+def _pelle_piena(m, righe: list, parte: int, verso: float) -> None:
+    """Una superficie sola, con le facce tutte dalla stessa parte."""
+    for a, b in zip(righe, righe[1:]):
+        for i in range(len(a) - 1):
+            q = (a[i], a[i + 1], b[i + 1], b[i])
+            m.quad(*(q if verso > 0 else q[::-1]), parte)
+
+
+def _corpo(m) -> None:
+    """Dorso, parafanghi e fianchi: il fianco finisce dove comincia l'arco della
+    ruota, cosi' il passaruota e' tondo davvero."""
+    xs = set(np.round(np.arange(-2.48, 2.471, .035), 4))
+    for asse in (_ASSE, -_ASSE):
+        xs |= {round(asse + _ARCO * float(np.cos(t)), 4) for t in np.linspace(0, np.pi, 33)}
+    xs = sorted(xs | {1.080, 1.020}, reverse=True)
+    for lato in (-1, 1):
+        dorso, fianco, dentro = [], [], []
+        for x in xs:
+            zo, *y = _corpo_a(x)
+            z = (0.0, .35 * zo, .56 * zo, .82 * zo, .985 * zo)
+            pt = []
+            for i in range(4):
+                a, b, c, d = (max(0, i - 1), i, i + 1, min(4, i + 2))
+                for t in range(7):
+                    pt.append(_cr((z[a] if i else -z[1], y[a] if i else y[1]), (z[b], y[b]),
+                                  (z[c], y[c]), (z[d], y[d] if i < 3 else y[4] - .06), t / 7))
+            pt.append((z[4], y[4]))
+            dorso.append([(x, b, lato * a) for a, b in pt])
+            sotto = .150 if x < 2.05 else .150 + (x - 2.05) * .10
+            for asse in (_ASSE, -_ASSE):
+                if abs(x - asse) < _ARCO:
+                    sotto = max(sotto, _RUOTA + (_ARCO ** 2 - (x - asse) ** 2) ** .5)
+            sopra = y[4]
+            sotto = min(sotto, sopra - .012)
+            giro = []
+            for k in range(11):
+                t = k / 10
+                giro.append((x, sopra + (sotto - sopra) * t,
+                             lato * (zo * (.985 + .015 * np.sin(np.pi * min(1.0, t * 1.6)) ** .7)
+                                     - .055 * max(0.0, t - .45) ** 1.5 * (1 if abs(x) < 1.0 else 0))))
+            fianco.append(giro)
+            dentro.append([giro[-1], (x, sotto, lato * (zo - .30))])
+        _pelle_piena(m, dorso, VERNICE, lato)
+        _pelle_piena(m, fianco, VERNICE, lato)
+        _pelle_piena(m, dentro, CARBONIO, lato)
 
 
 def pezzi_wec() -> dict:
-    """Un prototipo chiuso: cinque metri per due, la cabina a goccia, la pinna."""
+    """Un prototipo chiuso, disegnato guardando le hypercar vere (la Ferrari 499P e
+    la Peugeot 9X8): parafanghi alti e dorso che scende in mezzo, la cabina a
+    goccia, la pinna, l'ala fra due paratie grandi. Non e' nessuna delle due."""
     if "wec" in _FATTI:
         return _FATTI["wec"]
-    P, L = {}, 144
+    P = {}
     m = V._Fine(2)
-    righe = [(2.47, .50, .13, .21), (2.42, .78, .10, .30), (2.24, .94, .08, .43),
-             (1.98, .985, .08, .585), (_ASSE, 1.0, .08, .700), (1.18, .990, .08, .640),
-             (.90, .955, .08, .500), (.55, .930, .08, .455), (.10, .940, .08, .490),
-             (-.45, .965, .08, .560), (-1.00, .985, .09, .650), (-_ASSE, 1.0, .10, .735),
-             (-2.02, .985, .17, .690), (-2.38, .955, .30, .610)]
-    m.loft([(x, _sezione(w, w * .93, a, b, 5.0, L)) for x, w, a, b in _liscia(righe, 12)],
-           VERNICE, VERNICE, CARBONIO)
-    # dove ci sono le ruote la fiancata non c'e': il bordo lo copre il passaruota
-    m.tris = [t for t in m.tris if not _dentro_ruota(t)]
-    # le prese sul muso e gli sfoghi sopra alle ruote: strisce scure appena fuori
+    _corpo(m)
     for s in (-1, 1):
-        for k in range(4):
-            m.scatola(1.44 + .075 * k, 1.48 + .075 * k, .690, .706,
-                      *sorted((s * .52, s * .74)), CARBONIO)
-            m.scatola(-1.72 + .075 * k, -1.68 + .075 * k, .725, .741,
-                      *sorted((s * .52, s * .74)), CARBONIO)
-        m.scatola(.62, .92, .22, .40, *sorted((s * .935, s * .962)), CARBONIO)
-        for k in range(4):           # i fari: quattro lame di luce per lato
-            m.scatola(2.31 - .055 * k, 2.36 - .055 * k, .372 + .026 * k, .384 + .026 * k,
-                      *sorted((s * (.50 + .02 * k), s * (.82 - .01 * k))), LUCE)
-        m.scatola(-2.405, -2.385, .40, .57, *sorted((s * .80, s * .90)), LUCE)
+        # gli sfoghi in cima ai parafanghi, larghi e scuri
+        for asse, da, a in ((_ASSE, -.30, .16), (-_ASSE, -.26, .26)):
+            m.pelle([[(asse + da + (a - da) * i / 8,
+                       _dorso(asse + da + (a - da) * i / 8, q) + .004,
+                       s * q * _corpo_a(asse + da + (a - da) * i / 8)[0]) for i in range(9)]
+                     for q in (.66, .70, .74, .78)], .006, CARBONIO)
+        # la bocca dietro alla ruota davanti
+        m.scatola(1.018, 1.030, .20, .60, *sorted((s * .62, s * .945)), CARBONIO)
+        # il muso: la guancia sotto al faro, che gira verso il fianco
+        guancia = [(2.425, .56), (2.40, .66), (2.33, .79), (2.22, .885), (2.08, .940), (1.965, .960)]
+        m.pelle([[(x - .012, .355 + (.02 if i > 1 else 0.0), s * z), (x - .030, .25, s * (z + .006)),
+                  (x - .010, .140, s * (z + .008))]
+                 for i, (x, z) in enumerate(_liscia(guancia, 4))], .012, VERNICE)
+        m.pelle([[(x + .006, .395, s * (z + .006)), (x - .012, .290, s * (z + .013)), (x - .010, .195, s * (z + .014))]
+                 for x, z in _liscia([(2.375, .715), (2.30, .815), (2.18, .905), (2.07, .945)], 4)],
+                .010, CARBONIO)
+        # la spalla di carbonio in basso, e la minigonna che esce
+        m.pelle([[(x, .040, s * .985), (x, .075, s * .990), (x, .150 + .10 * max(0.0, 1 - ((x + .25) / .75) ** 2),
+                                                             s * .925)]
+                 for x in np.linspace(1.12, -1.17, 24)], .014, CARBONIO)
+        # dietro alla ruota: il fianco nudo fino al diffusore
+        m.pelle([[(-1.985, .66, s * .987), (-2.44, .62, s * .984)], [(-1.985, .36, s * .990), (-2.42, .36, s * .985)],
+                 [(-2.02, .15, s * .985), (-2.42, .15, s * .960)]], .012, CARBONIO)
+    m.scatola(2.10, 2.12, .10, .40, -.70, .70, CARBONIO)          # il buio dentro alla bocca
+    for z in (-.42, -.14, .14, .42):
+        m.piastra([(2.36, .10), (2.12, .10), (2.12, .37), (2.34, .37)], .012, CARBONIO, z)
     P["corpo"] = _vert(m)
 
+    # la cabina: una goccia, col parabrezza che gira fino alle porte
     m = V._Fine(2)
-    cupola = [(1.05, .28, .28, .44, .48), (.76, .47, .42, .44, .67), (.40, .57, .46, .44, .90),
-              (.05, .59, .45, .44, 1.015), (-.35, .56, .40, .44, 1.040), (-.80, .45, .28, .44, .995),
-              (-1.30, .29, .15, .44, .905), (-1.80, .16, .07, .44, .790), (-2.25, .08, .04, .44, .680)]
-    m.loft([(x, _sezione(a, b, c, d, 3.2, L)) for x, a, b, c, d in _liscia(cupola, 5)],
-           VISIERA, None, VERNICE)
+    cupola = [(1.20, .36, .33, .58, .672), (1.06, .425, .365, .56, .765), (.86, .490, .375, .54, .880),
+              (.62, .525, .360, .52, .978), (.38, .535, .335, .52, 1.040), (.05, .530, .310, .52, 1.066),
+              (-.30, .505, .270, .52, 1.045), (-.70, .455, .205, .52, .975), (-1.10, .385, .140, .50, .875),
+              (-1.50, .295, .095, .48, .765), (-1.90, .200, .065, .45, .650), (-2.25, .120, .045, .42, .560)]
+    m.loft([(x, _sezione(a, b, c, d, 2.9, 96)) for x, a, b, c, d in _liscia(cupola, 9)],
+           VISIERA, VISIERA, VERNICE)
     v = _vert(m)
-    # vertice per vertice, non a facce: il bordo del vetro cosi' viene sfumato
-    cx, cy, cz = v[:, 0], v[:, 1], np.abs(v[:, 2])
-    vetro = (cx > -.30) & (cy < .985) & (cy > .54) & ~((cx < .13) & (cx > .05) & (cz > .3))
-    v[~vetro, 6] = VERNICE
+    # il vetro ha il bordo netto: i triangoli si tagliano dove finisce
+    bordi = (lambda x, y, z: x - .44 + .25 * (1.03 - y), lambda x, y, z: y - .73 + .11 * x,
+             lambda x, y, z: x + .16 + .5 * (.93 - y), lambda x, y, z: y - .935,
+             lambda x, y, z: x - .52 + .25 * (1.03 - y))
+    for b in bordi:
+        v = _taglia(v, b)
+    a, b, c, d, g = (f(*_mezzo(v)) > 0 for f in bordi)
+    v[~np.repeat(b & (a | c & ~d & ~g), 3), 6] = VERNICE
     P["cabina"] = v
 
     m = V._Fine(2)
-    m.loft([(x, [(.040, -w), (.040, w), (.085, w), (.085, -w)]) for x, w in
-            ((2.52, .40), (2.47, .66), (2.32, .88), (2.05, .985), (-2.05, .985), (-2.42, .95))],
-           CARBONIO, CARBONIO, CARBONIO)
-    for z in (-.55, -.28, 0.0, .28, .55):
-        m.piastra([(-1.85, .08), (-2.50, .08), (-2.50, .30), (-2.10, .22)], .014, CARBONIO, z)
+    # lo splitter: una lama sola, alta in mezzo e giu' alle punte
+    m.pelle([[(2.545 - .30 * abs(q) ** 3, .118 - .060 * abs(q) ** 2.2, 1.0 * q),
+              (2.30 - .10 * abs(q) ** 3, .095 - .045 * abs(q) ** 2.2, 1.0 * q),
+              (1.98, .060, .985 * q)] for q in np.linspace(-1, 1, 25)], .016, CARBONIO)
+    m.scatola(-1.95, 1.98, .040, .062, -.97, .97, CARBONIO)
+    # il diffusore ad arco, con la costola in mezzo
+    m.pelle([[(-1.75, .060, .72 * q), (-2.10, .10 + .10 * (1 - q ** 4), .72 * q),
+              (-2.46, .13 + .22 * (1 - q ** 4), .72 * q)] for q in np.linspace(-1, 1, 21)], .014, CARBONIO)
+    for z in (-.72, -.30, 0.0, .30, .72):
+        cima = .13 + .22 * (1 - (z / .72) ** 4)
+        m.piastra([(-1.80, .05), (-2.47, .05), (-2.48, cima), (-2.12, .08 + (cima - .10) * .5)], .012,
+                  CARBONIO, z)
+    # la coda e' aperta: dietro si vede scuro
+    m.pelle([[(-2.30, .50, -.94), (-2.18, .16, -.94)], [(-2.30, .50, .94), (-2.18, .16, .94)]], .010,
+            CARBONIO)
     P["fondo"] = _vert(m)
 
     m = V._Fine(2)
-    m.piastra([(-.95, .93), (-1.35, 1.01), (-2.34, 1.06), (-2.40, .66), (-1.80, .72),
-               (-1.25, .84)], .02, VERNICE)
-    m.ala([(z, -2.22, .985, .32, 8.0) for z in (-.94, -.4, 0.0, .4, .94)], VERNICE, .12, .06, 12)
-    m.ala([(z, -2.50, 1.035, .13, 24.0) for z in (-.94, -.4, 0.0, .4, .94)], CARBONIO, .10, .05, 12)
+    # la presa sul tetto e la pinna, un pezzo solo di carbonio
+    m.loft([(x, _sezione(a, b, c, d, 3.4, 24)) for x, a, b, c, d in _liscia(
+        [(.090, .155, .150, 1.040, 1.142), (.040, .165, .158, 1.030, 1.152), (-.25, .150, .130, .98, 1.140),
+         (-.70, .110, .080, .90, 1.085), (-1.15, .060, .035, .80, 1.020), (-1.50, .022, .012, .72, .985)], 4)],
+        CARBONIO, CARBONIO, CARBONIO)
+    m.loft([(.092, _sezione(.135, .132, 1.052, 1.130, 3.4, 24)), (.095, _sezione(.135, .132, 1.052, 1.130, 3.4, 24))],
+           GOMMA, GOMMA, GOMMA)
+    m.piastra([(-1.50, .60), (-1.05, .90), (-1.20, 1.010), (-1.45, 1.000), (-1.66, 1.130), (-1.88, 1.185),
+               (-2.30, 1.180), (-2.31, 1.080), (-2.12, .960), (-2.02, .800), (-2.05, .560)], .016, CARBONIO)
+    # l'ala: un piano e un flap fra due paratie col loro taglio
+    m.ala([(z, -2.080, .985, .285, 7.0) for z in (-.930, -.4, 0.0, .4, .930)], VERNICE, .11, .055, 14)
+    m.ala([(z, -2.350, 1.030, .110, 22.0) for z in (-.930, -.4, 0.0, .4, .930)], VERNICE, .10, .05, 12)
     for s in (-1, 1):
-        m.piastra([(-2.10, .66), (-2.14, 1.09), (-2.66, 1.11), (-2.62, .86), (-2.40, .60)],
-                  .018, VERNICE, s * .950)
+        for contorno in ([(-1.980, 1.140), (-2.085, 1.205), (-2.455, 1.210), (-2.460, .950), (-1.780, .945)],
+                         [(-1.780, .945), (-1.900, .945), (-1.760, .805), (-1.560, .805)],
+                         [(-1.960, .945), (-2.040, .945), (-1.900, .790), (-1.820, .790)],
+                         [(-2.100, .945), (-2.460, .945), (-2.200, .705), (-1.960, .770)]):
+            m.piastra(contorno, .018, CARBONIO, s * .940)
+        # lo specchio, su un braccio che esce dal parafango
+        m.lama((1.06, .695, s * .800), (1.02, .795, s * .800), .060, .014)
+        m.loft([(x, [(b, s * .815 + c) for b, c in _sezione(k, k, .835 - .036 * j, .835 + .036 * j, 3.2, 20)])
+                for x, k, j in ((1.115, .035, .45), (1.090, .080, .85), (1.040, .098, 1.0), (.985, .095, 1.0))],
+               CARBONIO, CARBONIO, SPECCHIO)
     P["ala"] = _vert(m)
 
     m = V._Fine(2)
     for x in (_ASSE, -_ASSE):
         for s in (-1, 1):
-            m.ruota(x, _RUOTA, s * .855 - .155, s * .855 + .155, s, (_RUOTA, .235), 10)
-            # il passaruota: un anello scuro appena fuori dalla fiancata
-            m.tornio(x, _RUOTA, [(_RUOTA + .020, s * .70), (_RUOTA + .020, s * 1.004),
-                                 (_RUOTA + .062, s * 1.004), (_RUOTA + .075, s * .985)],
-                     CARBONIO, 72)
+            m.ruota(x, _RUOTA, s * .820 - .155, s * .820 + .155, s, (_RUOTA, .240), 10)
+            # dentro al passaruota e' buio
+            m.tornio(x, _RUOTA, [(_ARCO, s * .985), (_ARCO, s * .64), (0.0, s * .64)], CARBONIO, 40,
+                     (_ARCO * 3, s * .5))
+    # sotto terra non ci va niente: del tamburo resta la parte sopra al fondo
+    m.tris = [t for t in m.tris if min(p[1] for p in t[:3]) > -.004]
     P["ruote"] = _vert(m)
+
+    # le luci stanno a parte, perche' fanno luce da sole
+    m = V._Fine(2)
+    for s in (-1, 1):
+        faro = _liscia([(2.448, .395, .420), (2.395, .412, .600), (2.300, .432, .765), (2.175, .455, .890)], 5)
+        m.pelle([[(x + .016, y - .020, s * z), (x + .004, y + .013, s * z)] for x, y, z in faro], .012, LUCE)
+    P["fari"] = _vert(m)
+    m = V._Fine(2)
+    m.scatola(-2.505, -2.485, .672, .690, -.965, .965, LUCE)
+    m.scatola(-2.480, -2.462, .20, .26, -.035, .035, LUCE)
+    P["stop"] = _vert(m)
 
     for nome, dx in (("motore", -.30), ("gearbox", -.26)):
         v = O3._meccanica()[nome].copy() if "mecc" not in _FATTI else _FATTI["mecc"][nome].copy()
@@ -160,33 +320,42 @@ def pezzi_wec() -> dict:
     return P
 
 
-def _dentro_ruota(t) -> bool:
-    x, y, z = (sum(p[i] for p in t[:3]) / 3.0 for i in range(3))
-    return abs(z) > .66 and (abs(x) - _ASSE) ** 2 + (y - _RUOTA) ** 2 < (_RUOTA + .045) ** 2
-
-
 # -------------------------------------------------------------------- le scene
 def _tinta_piena(v, colore) -> dict:
     lin = np.array([(c / 255.0) ** 2.2 for c in colore[:3]], "f4") * .55
     return {"v": v, "loc": np.tile(lin, (len(v), 1)), "dipinta": 1.2, "tinta": colore}
 
 
-def _vernicia(v, fondo, accento) -> dict:
+def _vernicia(v, fondo, accento) -> list:
     """La hypercar non ha una tela sua: i colori della squadra stanno nei vertici."""
     lin = lambda c: np.array([(x / 255.0) ** 2.2 for x in c[:3]], "f4")
-    tinte = {CARBONIO: (24, 25, 28), GOMMA: (20, 20, 21), CERCHIO: (70, 72, 78),
+    tinte = {CARBONIO: (24, 25, 28), GOMMA: (20, 20, 21), CERCHIO: (44, 46, 51),
              METALLO: (140, 142, 148), VISIERA: (10, 14, 20), LUCE: (250, 250, 240),
              HALO: (24, 25, 28), SPECCHIO: (120, 130, 140), CASCO: (60, 62, 68)}
+    # la seconda tinta: una fascia di traverso dal tetto alla porta coi suoi fili,
+    # una riga sul muso e il flap. Si taglia la lamiera li', cosi' il filo e' netto
+    def traverso(c):
+        return lambda x, y, z: x + 1.05 * y - c
+    fili = (.24, .28, .34, .62, .68, .72)
+    if ((v[:, 6] == VERNICE) & (v[:, 0] > -1.2) & (v[:, 0] < 2.4)).any():
+        for c in fili:
+            v = _taglia(v, traverso(c))
+        v = _taglia(_taglia(v, lambda x, y, z: z - .045), lambda x, y, z: z + .045)
+    x, y, z = _mezzo(v)
+    d = np.searchsorted(fili, x + 1.05 * y)
+    fascia = np.repeat(np.isin(d, (1, 3, 5)) & (y > .16) | (y > 1.0) & (x < -2.2)
+                       | (np.abs(z) < .045) & (x > 1.1), 3)
     col = np.tile(lin((90, 92, 98)), (len(v), 1))
     parte = np.rint(v[:, 6]).astype(int)
     for k, c in tinte.items():
         col[parte == k] = lin(c)
     vern = parte == VERNICE
     col[vern] = lin(fondo)
-    # la seconda tinta: il bordo basso delle fiancate e le paratie dell'ala
-    fascia = (v[:, 1] < .25) | (np.abs(v[:, 2]) > .93) & (v[:, 1] > .80)
     col[fascia & vern] = lin(accento)
-    return {"v": v, "loc": col, "dipinta": 1.2, "tinta": fondo}
+    # carbonio e gomma non luccicano come la vernice: vanno per conto loro
+    opaco = np.isin(parte, (CARBONIO, GOMMA, HALO, CERCHIO))
+    return [{"v": v[q], "loc": col[q], "dipinta": lustro, "tinta": fondo}
+            for q, lustro in ((~opaco, 1.2), (opaco, 1.0)) if q.any()]
 
 
 def scena_fe(dentro: bool, scelto: str = "", nostro: bool = True) -> list:
@@ -208,7 +377,10 @@ def scena_fe(dentro: bool, scelto: str = "", nostro: bool = True) -> list:
 def scena_wec(dentro: bool, colori, scelto: str = "", tipo: str = "lmh") -> list:
     P = pezzi_wec()
     if not dentro:
-        return [_vernicia(P[k], *colori) for k in ("corpo", "cabina", "fondo", "ala", "ruote")]
+        return [q for k in ("corpo", "cabina", "fondo", "ala", "ruote")
+                for q in _vernicia(P[k], *colori)] + [
+            dict(_tinta_piena(P[k], c), loc=np.tile(np.array(c, "f4") / 255.0, (len(P[k]), 1)),
+                 dipinta=2.0) for k, c in (("fari", (255, 255, 250)), ("stop", (255, 40, 30)))]
     acceso = {"aero": ("corpo", "ala", "fondo"), "motore": ("propulsore",),
               "sospensioni": ("ruote",), "freni": ("ruote",), "raffreddamento": ("corpo",),
               "elettronica": ("ibrido",)}.get(scelto, ())

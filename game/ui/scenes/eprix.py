@@ -406,7 +406,7 @@ class EPrixScene(Mappa3D, Scene):
             if e.team_id in indice:
                 continue
             team = self.gs.teams.get(e.team_id)
-            tele.append(livree.disegna(self.gs, team) if team is not None
+            tele.append(livree.disegna(self.gs, team, True) if team is not None
                         else livree.disegna_fe(e.squadra, e.colour))
             indice[e.team_id] = len(tele) - 1
         return tele, indice

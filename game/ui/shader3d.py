@@ -901,6 +901,9 @@ void main() {
     } else if (v_parte == 10) {
         lacca = 0.4;
         em = vec3(9.0, 0.25, 0.12) * max(bagnato, 0.05 + notte * 0.35);
+    } else if (v_parte == 13) {     // i fili di luce della GEN4: accesi sempre
+        lacca = 0.4;
+        em = vec3(0.10, 1.30, 1.10) * (0.25 + notte * 0.75);
     } else if (v_parte == 11) {
         r = 0.9;
         lacca = 0.0;

@@ -26,11 +26,11 @@ class Riquadro3D:
         self._stirata = (None, None)
         self.in_lavorazione = False
 
-    def _livrea(self):
-        chiave = (id(self.gs), self.team.id, self.gs.season,
+    def _livrea(self, fe: bool = False):
+        chiave = (fe, id(self.gs), self.team.id, self.gs.season,
                   tuple(getattr(d, "sponsor", "") for d in self.team.deals))
         if self._tela[0] != chiave:
-            self._tela = (chiave, livree.disegna(self.gs, self.team))
+            self._tela = (chiave, livree.disegna(self.gs, self.team, fe))
         return self._tela[1]
 
     def lascia(self) -> None:
@@ -64,7 +64,7 @@ class Riquadro3D:
                 return
         super().handle(ev)
 
-    def _disegna_3d(self, surf, chiave, scena, sguardo) -> bool:
+    def _disegna_3d(self, surf, chiave, scena, sguardo, fe: bool = False) -> bool:
         """Mette la foto giusta nel riquadro, e ne scatta qualcuna che manca."""
         q = self.riq3d
         T.panel(surf, q, T.PANEL, radius=10, border=T.LINE)
@@ -77,7 +77,7 @@ class Riquadro3D:
         scala = float(getattr(surf, "S", 1.0))
         dentro = q.inflate(-4, -4)
         misura = (int(dentro.w * scala), int(dentro.h * scala))
-        tela = self._livrea()
+        tela = self._livrea(fe)
         self.giostra.prepara((self._tela[0], chiave), scena, tela, misura, sguardo, T.PANEL,
                              T.squadra())
         self.giostra.lavora(self.angolo)

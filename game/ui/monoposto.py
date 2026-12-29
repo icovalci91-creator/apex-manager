@@ -21,7 +21,7 @@ from array import array
 
 # i materiali: stessi numeri nello shader delle macchine (`vernice3d`)
 (LIVREA, SECONDA, CARBONIO, GOMMA, CERCHIO, CASCO, HALO, VISIERA, METALLO, SPECCHIO, LUCE, TUTA,
- TELECAMERA) = range(13)
+ TELECAMERA, LED) = range(14)
 
 PASSO = 3.4            # interasse, metri
 CARREGGIATA = 1.58     # fra i centri delle ruote
@@ -278,8 +278,8 @@ def _liscia(righe: list, passi: int) -> list:
 # e' tornata una monoposto normale, con due ali vere e le pance lunghe.
 PASSO_FE = 3.08
 CARREGGIATA_FE = 1.50
-RAGGIO_RUOTA_FE = 0.335
-RAGGIO_CERCHIO_FE = 0.225
+RAGGIO_RUOTA_FE = 0.345
+RAGGIO_CERCHIO_FE = 0.235
 LUNGHEZZA_FE = 5.54
 
 

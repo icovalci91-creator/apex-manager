@@ -106,9 +106,11 @@ e le ruote girano davvero: forte, le scritte diventano un anello. Ogni squadra h
 (`game/ui/livree.py`), ripresa dalla macchina vera - anche in Formula E, dove le undici
 squadre hanno i loro colori e i loro marchi (TAG Heuer sulla Porsche, TCS sulla Jaguar,
 Mahindra, Lola Yamaha ABT, Envision, Andretti...) e i pallini sulla mappa prendono il
-colore della livrea, e con la forma della GEN4: una monoposto piu' classica di quelle di prima (cinque metri e
-mezzo, passo 3,08), con le ali vere davanti e dietro e le ruote piccole con la spalla alta,
-modellata sulle misure pubblicate e non su una macchina misurata - con sopra le scritte degli sponsor che
+colore della livrea, e con la forma della GEN4,
+misurata sulle foto ufficiali della presentazione: il muso a cuneo sopra all'ala a freccia, i
+parafanghi che salgono davanti alle gomme, le pance larghe quanto la macchina con le branchie
+sulla spalla, le vele davanti alle ruote dietro, l'ala posteriore coi fianchi piegati e i fili
+di luce, verde acqua davanti e rossi dietro (cinque metri e mezzo, passo 3,08) - con sopra le scritte degli sponsor che
 ha sotto contratto in quel momento: il title sul cofano e sull'ala posteriore, i partner
 sulle pance e sul muso, i secondari sull'ala anteriore. Se si firma con un marchio nuovo, dal
 weekend dopo la macchina lo porta. La ripresa si avvicina fino a otto metri.
@@ -1102,6 +1104,12 @@ cose. Il software invecchia d'inverno, i pezzi molto meno. Chi compra il propuls
 software. "Ci pensa il reparto" lascia fare a loro, e le squadre del computer giocano con le
 stesse regole. Le ali sono due, da carico per le Unleashed e scarica per gli E-Prix, uguali per
 tutti: per questo non si scelgono.
+
+La hypercar che si gira nell'officina è disegnata guardando le foto di due macchine vere, la
+Ferrari 499P e la Peugeot 9X8: parafanghi alti col dorso che scende in mezzo, cabina a goccia,
+presa sul tetto che diventa pinna, ala fra due paratie grandi, la riga di luce rossa dietro. Non
+è la copia di nessuna delle due: ogni squadra la veste coi suoi colori. In 3D si vede solo qui,
+perché le gare di durata si guardano dal muretto.
 
 ### Il mondiale endurance
 

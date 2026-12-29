@@ -473,9 +473,11 @@ def _metti(tela, s, box: pygame.Rect, fondo, grande: bool = False) -> None:
 
 
 # ------------------------------------------------------------------ la tela
-def disegna(gs, team) -> pygame.Surface:
-    """La livrea intera della squadra, con gli sponsor di adesso."""
-    return _dipingi(_schema(team), _sponsor_ordinati(gs, team))
+def disegna(gs, team, fe: bool = False) -> pygame.Surface:
+    """La livrea intera della squadra, con gli sponsor di adesso. Con `fe` e' la
+    sua macchina di Formula E: stessi colori, le gomme e i posti sono quelli."""
+    s = _schema(team)
+    return _dipingi(dict(s, gomma="BRIDGESTONE") if fe else s, _sponsor_ordinati(gs, team))
 
 
 def _zone(tela, tinta: dict, zone: dict) -> None:
@@ -590,9 +592,11 @@ def _dipingi(sch: dict, sp: dict) -> pygame.Surface:
     def dall_alto(s, x0, x1, z0, z1, vernice=False) -> None:
         a, b = _sopra(x0, z0), _sopra(x1, z1)
         metti(s, pygame.Rect(int(a[0]), int(a[1]), int(b[0] - a[0]), int(b[1] - a[1])), vernice)
+    fe = sch["gomma"] == "BRIDGESTONE"          # la GEN4 ha il fianco pieno, e piu' basso
     if principale:
         fianchi(principale, -1.42, -0.68, 0.745, 0.870)         # il cofano
-        fianchi(principale, -2.36, -1.90, 0.76, 0.90)           # le paratie dietro
+        # le paratie dietro
+        fianchi(principale, *((-2.29, -1.95, 0.49, 0.585) if fe else (-2.36, -1.90, 0.76, 0.90)))
     altri = primari if principale not in primari else primari[1:]
     lista = altri + secondari
     if lista:
@@ -600,9 +604,12 @@ def _dipingi(sch: dict, sp: dict) -> pygame.Surface:
         # la scritta finirebbe sul dorso, piu' giu' nello scavo
         a, b = sch["pancia"]
         y = forme_squadre.fianco(sch["squadra"], (a + b) / 2)
-        fianchi(lista[0], a, b, y - 0.065, y + 0.065)
+        if fe:
+            fianchi(lista[0], 0.02, 0.92, 0.330, 0.500)
+        else:
+            fianchi(lista[0], a, b, y - 0.065, y + 0.065)
     if len(lista) > 1:
-        fianchi(lista[1], 0.80, 1.34, 0.485, 0.590)             # il fianco del muso
+        fianchi(lista[1], *((1.30, 1.86, 0.415, 0.510) if fe else (0.80, 1.34, 0.485, 0.590)))             # il fianco del muso
     sigla = principale
     if len(lista) > 2:
         sigla = lista[2]      # la paratia davanti

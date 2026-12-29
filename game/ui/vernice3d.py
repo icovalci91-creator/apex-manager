@@ -58,7 +58,7 @@ int faccia(vec3 p, vec3 n) {
         if (p.x < -2.105 && p.y > 0.675 && abs(p.z) < 0.4875) return 3;
         if (p.x > 2.05 && p.y < 0.40 && abs(p.z) > (p.x < 2.45 ? 0.200 : 0.139)) return 4;
     }
-    if (ruote.x < 1.6 && p.x < -2.12 && p.y > 0.66 && abs(n.y) > 0.5) return 3;
+    if (ruote.x < 1.6 && p.x < -2.14 && p.y > 0.66 && abs(p.z) < 0.60 && abs(n.y) > 0.5) return 3;
     if (abs(n.y) > 0.72) return 2;
     // il lato lo dice la faccia, non la posizione: la faccia interna di una
     // paratia destra guarda a sinistra, e da sinistra si legge
@@ -72,8 +72,8 @@ vec2 tela(int k, vec3 p, float su) {
     // le ali si leggono da dove si guardano: il dorso dal davanti, il ventre
     // di quella dietro da chi insegue
     if (k == 3) {
-        float s = ruote.x > 1.6 ? (p.x + 2.405) / 0.21 : (p.x + 2.43) / 0.28;
-        float t = ruote.x > 1.6 ? p.z / 0.98 : p.z / 1.72;
+        float s = ruote.x > 1.6 ? (p.x + 2.405) / 0.21 : (p.x + 2.47) / 0.31;
+        float t = ruote.x > 1.6 ? p.z / 0.98 : p.z / 1.20;
         return vec2(0.25 - su * 0.5 * t, 0.8125 + clamp(s, 0.02, 0.98) / 12.0);
     }
     if (k == 5) {
@@ -168,7 +168,8 @@ vec3 livrea(out float lucido) {
         lucido = 1.0;
         return vec3(0.55, 0.58, 0.62);
     }
-    if (v_parte == 10) return vec3(0.62, 0.05, 0.05);  // le luci rosse
+    if (v_parte == 10) return ruote.x > 1.6 ? vec3(0.62, 0.05, 0.05) : vec3(1.0, 0.13, 0.09);  // le luci rosse
+    if (v_parte == 13) return vec3(0.22, 0.95, 0.86);  // le luci della GEN4
     if (v_parte == 11) return dipinta ? tinta(2) : v_col2;
     if (v_parte == 12) {  // la telecamera: gialla sulla seconda macchina
         lucido = 0.4;
@@ -181,8 +182,8 @@ vec3 livrea(out float lucido) {
         vec3 base = dipinta ? tinta(1) : v_col2;
         float n = mod(v_extra.x, 100.0);
         vec3 due = 0.55 + 0.45 * cos(6.2831853 * (n * 0.137 + vec3(0.0, 0.33, 0.67)));
-        float x = p.x - (ruote.x > 1.6 ? 0.170 : 0.020);
-        float quale = mod(n, 3.0), y = p.y - (ruote.x > 1.6 ? 0.805 : 0.757);
+        float x = p.x - (ruote.x > 1.6 ? 0.170 : 0.065);
+        float quale = mod(n, 3.0), y = p.y - (ruote.x > 1.6 ? 0.805 : 0.752);
         float dis = quale < 0.5 ? step(abs(p.z), 0.030)
                   : quale < 1.5 ? step(abs(y - 0.075 - x * 0.18), 0.022)
                                 : step(0.02, y) * step(0.0, sin(x * 38.0 + abs(p.z) * 30.0));
@@ -204,7 +205,7 @@ vec3 livrea(out float lucido) {
                 m = cifre(vec2(0.5 - p.z / 0.17, (p.x - x0) / 0.17), vec2(-px.z / 0.17, px.x / 0.17),
                           vec2(-py.z / 0.17, py.x / 0.17));
             // e sul fianco, in alto sul cofano dietro alla presa d'aria
-            vec2 o = ruote.x > 1.6 ? vec2(-0.52, 0.835) : vec2(-0.46, 0.725);
+            vec2 o = ruote.x > 1.6 ? vec2(-0.52, 0.835) : vec2(-0.365, 0.800);
             if (k < 2 && abs(p.z) < 0.24 && abs(p.x - o.x) < 0.13 && p.y > o.y) {
                 float v = k == 0 ? 1.0 : -1.0;
                 m = cifre(vec2(0.5 + v * (p.x - o.x) / 0.21, 1.0 - (p.y - o.y) / 0.15),
