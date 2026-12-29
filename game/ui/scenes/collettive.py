@@ -13,9 +13,10 @@ import pygame
 from ...core import ruoli
 from ...core import testing as TT
 from ...sim import collettive as K
-from .. import trackdraw
+from .. import muretto_f1, trackdraw
 from .. import theme as T
 from ..app import Scene
+from ..muretto_base import Vetrina
 from ..widgets import Button
 from .weekend import WeekendScene
 
@@ -45,6 +46,7 @@ class CollettiveScene(WeekendScene):
         self.programma = CONSIGLIATO
         self.pilota = ""
         self.da_solo = False
+        self.vetrina = Vetrina()
         self._init_3d()
         self.build()
 
@@ -106,15 +108,7 @@ class CollettiveScene(WeekendScene):
         return K.pilota_di(self.gs, self.gs.player, int(self.st.get("turno", 0)), self.pilota)
 
     def _build_turno(self, w: int, h: int) -> None:
-        y = h - 74
-        for i, lab in enumerate(SCRITTE):
-            b = Button((40 + i * 62, y, 56, 34), lab, style="tab")
-            b.on_click = (lambda i=i: self.set_speed(i))
-            b.active = i == self.speed_idx
-            self.widgets.append(b)
-        self.widgets.append(Button((40 + 5 * 62 + 16, y, 210, 34), "Vai alla fine del turno",
-                                   self.skip_turno, "ghost"))
-        self._comandi_vista(self._turno_rect(w, h))
+        muretto_f1.costruisci_turno(self, w, h, SCRITTE)
 
     # ------------------------------------------------------------------ azioni
     def _scegli(self, k: str) -> None:
@@ -183,9 +177,11 @@ class CollettiveScene(WeekendScene):
     # ----------------------------------------------------------------- disegno
     def draw(self, surf) -> None:
         if self.turno is not None:
-            self._draw_turno(surf)
-        else:
-            self._draw_foglio(surf)
+            with T.stile_tv():
+                self._draw_turno(surf)
+                Scene.draw(self, surf)
+            return
+        self._draw_foglio(surf)
         Scene.draw(self, surf)
 
     def _titolo_turno(self) -> str:

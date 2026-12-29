@@ -422,8 +422,9 @@ class Mappa3D:
                    align="right")
         if self.v3d.geo.fonte:
             # la licenza dei dati chiede di dire da dove vengono, e sulla mappa
+            su = 48 if getattr(self, "_senza_aiuto", False) else 22      # sopra alla cronaca
             T.text(surf, "Mappa: (c) OpenStreetMap contributors",
-                   (vista.x + 12, vista.bottom - 22), 11, (225, 230, 240))
+                   (vista.x + 12, vista.bottom - su), 11, (225, 230, 240))
         return True
 
     def _clic_torre(self, ev) -> bool:

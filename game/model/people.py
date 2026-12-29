@@ -136,7 +136,8 @@ class Driver:
 
     @property
     def code(self) -> str:
-        return self.last[:3].upper()
+        # "de Vries" e' DEV: con lo spazio dentro restava "DE ", uguale per tutti i de
+        return self.last.replace(" ", "")[:3].upper()
 
     @property
     def overall(self) -> float:

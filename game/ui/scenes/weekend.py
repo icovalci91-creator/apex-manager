@@ -12,12 +12,13 @@ from ...sim import session as S
 from ...sim import hotlap as HOT
 from ...sim.weekend import Weather
 from ...sim import pace as PACE
-from ...sim import benzina, gomme, lunghi
+from ...sim import gomme, lunghi
 from ...sim import analisi as AN
 from ...sim import muretto as MU
 from .. import grafica_gara as GG
 from .. import theme as T
-from .. import bandiere, fx, segnali, trackdraw
+from .. import fx, muretto_f1, segnali, trackdraw
+from ..muretto_base import Vetrina
 from ..app import Scene
 from ..mappa3d import Mappa3D
 from .analisi import apri_analisi
@@ -28,21 +29,17 @@ SPEEDS = [0, 1, 4, 12, 40]
 SALTO_PER_FOTOGRAMMA = 0.03
 SPEED_LABELS = ["II", "x1", "x4", "x12", "x40"]
 
-# I colori del tabellone: viola il migliore di tutti, verde il migliore suo,
-# giallo tutto il resto. Sono quelli della televisione, e si leggono senza
-# doverli spiegare.
 VIOLA = (183, 96, 255)
-_SETT = {"viola": VIOLA, "verde": (53, 196, 106), "giallo": (245, 196, 80)}
-_ZONA = {"lente": "curva lenta", "medie": "curva media", "veloci": "curva veloce",
-         "trazione": "in trazione", "frenata": "in frenata",
-         "rettilinei": "a tutto gas", "box": "corsia box"}
-
 STAGE_LAB = {"prove": "PROVE LIBERE", "sq": "SPRINT QUALIFYING", "sprint": "SPRINT",
              "assetto": "ASSETTO E VETTURA", "qualifica": "QUALIFICA", "gara": "GARA",
              "fine": "RISULTATI"}
 
 
 class WeekendScene(Mappa3D, Scene):
+    # i pannelli di analisi attorno alla mappa: chi li chiude li ritrova chiusi
+    # anche alla gara dopo, quindi sta sulla classe e non sulla scena
+    analisi_aperta = True
+
     def __init__(self, app):
         super().__init__(app)
         gs = app.gs
@@ -74,6 +71,7 @@ class WeekendScene(Mappa3D, Scene):
         self.sprint_notes = []
         self.pts = None
         self.pts_rect = None
+        self.vetrina = Vetrina()
         self._init_3d()
         self.applied = False
         # il foglio strategia: aperto sopra alla gara, e di chi si sta guardando
@@ -233,123 +231,12 @@ class WeekendScene(Mappa3D, Scene):
         self.build()
 
     def _build_race(self, w: int, h: int) -> None:
-        bx = 40
-        by = h - 74
-        for i, lab in enumerate(SPEED_LABELS):
-            b = Button((bx + i * 62, by, 56, 34), lab, style="tab")
-            b.on_click = (lambda i=i: self.set_speed(i))
-            b.active = (i == self.speed_idx)
-            self.widgets.append(b)
-        # I comandi della squadra, in fondo. Su una finestra stretta le
-        # etichette si accorciano invece di uscire dal bordo: sono cinque
-        # pulsanti e devono starci tutti, perche' toglierne uno vuol dire
-        # togliere una cosa che si puo' fare
-        x = bx + 5 * 62 + 16
-        corta = w < 1180
-        nostre = [e for e in self.sim.entrants
-                  if e.team_id == self.gs.player_team and e.status == "running"]
-        delegata = self.delegato()
-        comandi = [
-            ("FINE" if corta else "Simula fino alla fine", 78 if corta else 176,
-             self.skip_to_end, "ghost", False, True, ""),
-            ("PIANO", 80 if corta else 92, self.apri_piano, "tab",
-             self.piano_aperto, True, "Il foglio strategia: le soste, e da li' si "
-                                      "riscrivono"),
-            ("TEAM PR." if corta else "TEAM PRINCIPAL", 112 if corta else 168,
-             self.delega, "tab", delegata, True,
-             "La gara la gestisce lui: ordini, soste, passo, energia"),
-        ]
-        if len(nostre) >= 2:
-            comandi.append(("SCAMBIO", 90 if corta else 100, self.chiedi_scambio,
-                            "normal", False, not delegata,
-                            "Lascialo passare: si chiede, non si impone"))
-            comandi.append(("FERMI" if corta else "TIENI LE POSIZIONI",
-                            78 if corta else 152, self.tieni_posizioni, "tab",
-                            all(e.tieni_posizioni for e in nostre), not delegata,
-                            "Fra le nostre due non si combatte piu'"))
-        for lab, larg, cb, stile, attivo, acceso, tip in comandi:
-            b = Button((x, by, larg, 34), lab, cb, stile, tip=tip)
-            b.active = attivo
-            b.enabled = acceso
-            self.widgets.append(b)
-            x += larg + 8
-        if self.piano_aperto:
-            # con il foglio aperto dietro non si clicca niente: e' un pannello
-            # sopra alla gara, non una finestra da cui sfuggono i click
-            self._build_piano(w, h)
-            return
-        mappa, _riga, torre = self._race_rects(w, h)
-        self._comandi_vista(pygame.Rect(torre.right + 4, mappa.y, mappa.right - torre.right - 4,
-                                        mappa.h))
-        # i comandi dell'energia stanno dentro al pannello della vettura, che
-        # e' dove si guardano i megajoule: non in fondo insieme a tutto il resto
-        from ...sim import energia as EN
-        for e, r in self._pannelli_barra(w, h):
-            px, xm, yy = self._comandi_barra(r)
-            mia = not e.delegato
-            for modo in EN.MODI:
-                b = Button((px, yy, 46, 20), EN.ETICHETTA[modo][:3], style="tab")
-                b.on_click = (lambda k=e.driver_id, m=modo: self.set_energia(k, m))
-                b.active = (e.energy_mode == modo)
-                b.enabled = mia
-                self.widgets.append(b)
-                px += 49
-            # i due modi di rimettere energia in cassa: alzando il piede o
-            # tenendo il gas spalancato
-            for chiave, lab, acceso in (("lift", "L&C", e.lift_coast),
-                                        ("super", "SUP", e.superclip)):
-                b = Button((px, yy, 46, 20), lab, style="tab")
-                b.on_click = (lambda k=e.driver_id, c=chiave: self.set_energia(k, c))
-                b.active = acceso
-                b.enabled = mia
-                self.widgets.append(b)
-                px += 49
-            # e le mappature del motore, che sono l'altra manopola
-            for mappa in EN.MAPPE:
-                b = Button((xm, yy, 54, 20), EN.CORTO_MAPPA[mappa], style="tab")
-                b.on_click = (lambda k=e.driver_id, m=mappa: self.set_mappa(k, m))
-                b.active = (e.mappa == mappa)
-                b.enabled = mia
-                self.widgets.append(b)
-                xm += 57
-            self._comandi_ordini(e, r)
+        muretto_f1.costruisci_gara(self, w, h)
 
-    # --------------------------------------------------------------- ordini
-    def _comandi_ordini(self, e, r) -> None:
-        """La riga degli ordini dentro al pannello: cosa si chiede al pilota.
-
-        Sta li' e non in fondo insieme a tutto il resto perche' e' la cosa che
-        si guarda insieme a gomme, benzina e batteria: un ordine si sceglie
-        vedendo quanta gomma resta, non guardando l'orologio.
-        """
-        due = self.due_righe()
-        mia = not e.delegato
-        x = r.x + 16
-        y = r.y + 130
-        largo = (46 if r.w >= 430 else 40) if due else 38
-        for chiave in MU.ELENCO:
-            b = Button((x, y, largo, 20), MU.ORDINI[chiave]["corto"], style="tab",
-                       tip=MU.ORDINI[chiave]["nota"])
-            b.on_click = (lambda k=e.driver_id, o=chiave: self.set_ordine(k, o))
-            b.active = (e.ordine == chiave)
-            b.enabled = mia
-            self.widgets.append(b)
-            x += largo + 3
-        # passo e sosta: sotto se c'e' spazio, di fianco se non ce n'e'
-        self._comandi_sosta(e, r, y if not due else r.y + 154,
-                            (x + 12) if not due else (r.x + 62), due)
-        # e se il pilota ha chiesto qualcosa alla radio, le due risposte
-        # stanno li' dove si legge la domanda: non in un menu da cercare
-        if e.domanda:
-            larghe = 104 if r.w >= 430 else 88
-            qx = r.right - 16
-            for k, (lab, chiave) in enumerate(reversed(e.domanda["opzioni"])):
-                qx -= larghe
-                stile = "normal" if k else "primary"
-                self.widgets.append(Button(
-                    (qx, r.bottom - 28, larghe, 24), lab,
-                    (lambda d=e.driver_id, c=chiave: self.rispondi(d, c)), stile))
-                qx -= 6
+    def cambia_analisi(self) -> None:
+        """I pannelli attorno alla mappa, o la mappa a tutto schermo."""
+        WeekendScene.analisi_aperta = not self.analisi_aperta
+        self.build()
 
     # -------------------------------------------------------- foglio strategia
     # Le mescole fra cui gira il foglio, in ordine di durezza. Le due da acqua
@@ -469,49 +356,6 @@ class WeekendScene(Mappa3D, Scene):
         e.plan.sort()
         self.build()
 
-    def _comandi_sosta(self, e, r, y: int, px: int, due: bool) -> None:
-        """Il passo e la sosta: le due manopole che si toccano di continuo.
-
-        Il passo e' risparmia, lascia fare al muretto, attacca. Quello di mezzo
-        non e' "normale", e' "decidi tu": il muretto guarda quanta benzina resta
-        e chi si ha intorno, e stringe o allunga da solo.
-        """
-        largo_p = 30 if due else 24
-        mia = not e.delegato
-        attuale = self._passo_di(e.driver_id)
-        for lab, val in (("-", 0.90), ("=", None), ("+", 1.10)):
-            b = Button((px, y, largo_p, 20), lab, style="tab")
-            b.on_click = (lambda k=e.driver_id, v=val: self.set_push(k, v))
-            b.active = (val == attuale)
-            b.enabled = mia
-            self.widgets.append(b)
-            px += largo_p + 3
-        # e la sosta: il box e con che gomma. Sceglierla e' meta' dell'undercut,
-        # e fino a ieri la sceglieva il muretto da solo
-        mescole = self._mescole_box()
-        largo_m = 26 if due else 22
-        serve = 44 + 6 + len(mescole) * (largo_m + 3)
-        if r.right - 16 - serve < px + 20:
-            mescole = ()
-            serve = 44
-        bx = r.right - 16 - serve
-        b = Button((bx, y, 44, 20), "BOX", (lambda k=e.driver_id: self.force_pit(k)),
-                   "normal", tip="Box al prossimo passaggio, gomma scelta dal muretto")
-        b.enabled = mia
-        self.widgets.append(b)
-        bx += 50
-        for m in mescole:
-            resta = (TY.in_casa(e) or {}).get(m)
-            b = Button((bx, y, largo_m, 20), C.COMPOUNDS[m]["label"][0].upper(),
-                       style="tab",
-                       tip=f"Box con {C.COMPOUNDS[m]['label'].lower()}"
-                           + (f": {resta} set buoni" if resta is not None else ""))
-            b.on_click = (lambda k=e.driver_id, mm=m: self.force_pit(k, mm))
-            b.active = (e.tyre == m)
-            b.enabled = mia
-            self.widgets.append(b)
-            bx += largo_m + 3
-
     def _mescole_box(self) -> tuple:
         """Che gomme ha senso montare adesso: dipende da quanta acqua c'e'."""
         bagnato = getattr(self.sim, "bagnato", 0.0)
@@ -611,10 +455,6 @@ class WeekendScene(Mappa3D, Scene):
         if self.sim:
             self.sim.rispondi(driver_id, scelta)
         self.build()
-
-    def _comandi_barra(self, r):
-        """Dove stanno i pulsanti dentro al pannello: energia, mappature, riga."""
-        return r.x + 16, r.right - 16 - 168, r.y + 104
 
     def set_mappa(self, driver_id: str, mappa: str) -> None:
         """La mappatura del motore la sceglie il muretto, e da qui in poi resta."""
@@ -838,6 +678,19 @@ class WeekendScene(Mappa3D, Scene):
             if self.sim.finished:
                 self.salto = False
                 self._on_race_end()
+            else:
+                self._tieni_i_tasti()
+
+    def _tieni_i_tasti(self) -> None:
+        """I tasti si rifanno quando il muretto ha cambiato qualcosa da solo: un
+        modo della batteria, una domanda alla radio, una macchina ferma."""
+        ora = tuple((e.driver_id, e.status, e.ordine, e.passo_manuale, e.energy_mode, e.mappa,
+                     e.lift_coast, e.superclip, e.box_richiesto, e.delegato, bool(e.domanda))
+                    for e in self._nostre()) + (self._mescole_box(),)
+        if ora != getattr(self, "_tasti_per", None):
+            prima, self._tasti_per = getattr(self, "_tasti_per", None), ora
+            if prima is not None:
+                self.build()
 
     def _on_race_end(self) -> None:
         if self.applied or not self.sim:
@@ -882,15 +735,17 @@ class WeekendScene(Mappa3D, Scene):
             super().draw(surf)
             return
         if self.turno:
-            self._draw_turno(surf)
+            with T.stile_tv():
+                self._draw_turno(surf)
+                super().draw(surf)
         elif self.sim:
             # la gara si guarda come in televisione, anche nel carattere
             with T.stile_tv():
-                self._draw_race(surf)
+                muretto_f1.disegna_gara(self, surf)
                 super().draw(surf)
         else:
             self._draw_prep(surf)
-        if not self.sim or self.turno:
+        if not self.sim and not self.turno:
             super().draw(surf)
         w, h = surf.get_size()
         if getattr(self, "semaforo", None) is not None and self.sim:
@@ -1406,106 +1261,10 @@ class WeekendScene(Mappa3D, Scene):
             y += 18
 
     # ------------------------------------------------------------------- gara
-    # Quanto spazio si prende la barra in basso con le due macchine, e quanto
-    # ne resta alla cronaca sopra di lei.
-    BARRA_H = 134
-    # in gara la barra ha una riga in piu' delle prove: quella della power
-    # unit, con i modi della batteria e le mappature del motore
-    # la barra e' cresciuta: sotto ai comandi dell'energia adesso ci sono gli
-    # ordini - la cosa che si guarda di piu' - e il passo con la sosta. Stanno
-    # dentro al pannello della vettura e non in fondo insieme a tutto il resto
-    # perche' si scelgono guardando la gomma e la benzina, che sono li' sopra.
-    # Su una finestra bassa pero' l'altezza la vuole il tabellone, che ha
-    # ventidue righe da mostrare: li' i comandi si stringono su una riga sola.
-    BARRA_GARA_H = 212
-    BARRA_GARA_STRETTA = 186
-    ALTEZZA_DUE_RIGHE = 700
-    CRONACA_H = 62
-
-    TORRE_W = 270
-
     def _race_rects(self, w: int, h: int) -> tuple:
-        """Dove stanno la mappa, la cronaca e il tabellone durante la gara.
-
-        La mappa si prende tutto lo schermo fra la testata e i pannelli delle
-        nostre macchine; il tabellone le sta sopra a sinistra, come in
-        televisione, e la cronaca e' una riga sola in fondo alla mappa.
-        """
-        barra_y = h - 84 - self.barra_h(h)
-        mappa = pygame.Rect(12, 64, w - 24, barra_y - 72)
-        torre = pygame.Rect(mappa.x + 10, mappa.y + 10, self.TORRE_W, mappa.h - 20)
-        riga = pygame.Rect(torre.right + 14, mappa.bottom - 42,
-                           mappa.right - torre.right - 28, 32)
-        return mappa, riga, torre
-
-    def _draw_race(self, surf) -> None:
-        w, h = surf.get_size()
-        self._race_header(surf, w)
-        barra_y = h - 84 - self.barra_h(h)
-        mappa, riga, torre = self._race_rects(w, h)
-        self._race_map(surf, mappa)
-        self._race_tower(surf, torre)
-        self._race_events(surf, riga)
-        self._race_bar(surf, pygame.Rect(20, barra_y, w - 40, self.barra_h(h)))
-        if self.piano_aperto:
-            self._draw_piano(surf)
-
-    def _auto_seguita(self):
-        """Di chi si guarda l'ultimo giro: la propria macchina messa meglio.
-
-        In una gara si tiene d'occhio il proprio tempo, non quello del primo:
-        e' l'unico modo di sapere se il passo che si sta tenendo basta. Se in
-        pista non c'e' nessuna macchina propria, si guarda chi sta davanti.
-        """
-        sim = self.sim
-        mie = [e for e in sim.entrants if e.is_player and e.status == "running"]
-        if mie:
-            return min(mie, key=lambda e: e.position)
-        vive = [e for e in sim.entrants if e.status == "running"]
-        return min(vive, key=lambda e: e.position) if vive else None
-
-    def _race_header(self, surf, w: int) -> None:
-        sim = self.sim
-        pygame.draw.rect(surf, T.PANEL_2, (0, 0, w, 58))
-        lap = min(sim.leader_lap + 1, sim.laps)
-        # la bandiera del paese accanto al nome del circuito, come in TV
-        larga = bandiere.disegna(surf, self.track.flag, (24, 14), 13)
-        x0 = 24 + (larga + 10 if larga else 0)
-        T.text(surf, f"{self.track.name.upper()}  -  GIRO {lap}/{sim.laps}", (x0, 10), 20,
-               T.TEXT, bold=True)
-        sessione = "SPRINT" if sim.kind == "sprint" else "GRAN PREMIO"
-        T.text(surf, f"{sessione}  -  {sim.weather.label}", (24, 38), 13,
-               T.GOLD if sim.kind == "sprint" else T.DIM)
-        x = 260
-        if sim.meteo_prog:
-            giro, forza = sim.meteo_prog[0]
-            cosa = "pioggia" if forza > 0.05 else "asciutto"
-            # i giri a schermo si contano da uno, come sul tabellone
-            testo = f"previsione: {cosa} dal giro {giro + 1}"
-            T.text(surf, testo, (x, 38), 13, T.WARN)
-            x += T.width(testo, 13) + 24
-        # il giro piu' veloce della gara sta in alto come in televisione, e
-        # sotto ci sta l'ultimo giro chiuso dalla propria macchina: sono i due
-        # numeri che si guardano insieme, uno dice dov'e' il riferimento e
-        # l'altro a che distanza ci si sta girando adesso. Stanno a destra
-        # perche' in mezzo, quando serve, ci va il cartello della safety car
-        if sim.best_lap > 0:
-            righe = [("GIRO VELOCE", f"{sim.best_lap_by}  {T.fmt_time(sim.best_lap)}",
-                      VIOLA, True)]
-            mio = self._auto_seguita()
-            if mio is not None and mio.giro_scorso > 0:
-                col = (VIOLA if abs(mio.giro_scorso - sim.best_lap) < 0.002 else
-                       T.OK if abs(mio.giro_scorso - mio.best_lap) < 0.002 else T.TEXT)
-                righe.append(("ULTIMO GIRO", f"{mio.code}  {T.fmt_time(mio.giro_scorso)}",
-                              col, False))
-            larga = max(T.width(v, 13, mono=True) for _, v, _, _ in righe)
-            destra = w - 24
-            for i, (lab, val, col, grasso) in enumerate(righe):
-                T.text(surf, val, (destra, 20 + i * 20), 13, col, mono=True,
-                       bold=grasso, align="right")
-                T.text(surf, lab, (destra - larga - 12, 22 + i * 20), 11, T.DIM_2,
-                       bold=True, align="right")
-        segnali.cartello(surf, sim.stato_pista(), w // 2, 12, centro=True)
+        """La mappa, la cronaca e il tabellone, per chi ci disegna sopra."""
+        p = muretto_f1.posti_gara(self, w, h)
+        return p["mappa"], p["riga"], p["torre"]
 
     def _entranti_3d(self) -> list:
         if self.sim:
@@ -1579,13 +1338,19 @@ class WeekendScene(Mappa3D, Scene):
         super().handle(ev)
 
     # ------------------------------------------------------------ la pista 2D
+    def _fondo_mappa(self, surf, vista):
+        """Il fondo della mappa vista da sopra, e dove sta il disegno: sotto ai
+        tasti della vista e sopra alla riga di cronaca."""
+        T.panel(surf, vista, (15, 16, 24), radius=4, rilievo=False)
+        dentro = pygame.Rect(vista.x, vista.y + 34, vista.w, vista.h - 68)
+        if self.pts is None or self.pts_rect != tuple(dentro):
+            self.pts = trackdraw.fit_points(self.track, dentro.inflate(-30, -16))
+            self.pts_rect = tuple(dentro)
+        return dentro
+
     def _race_map(self, surf, vista) -> None:
         sim, gs = self.sim, self.gs
-        # il tabellone sta sopra alla mappa, a sinistra: il circuito si
-        # inquadra nel resto, e le scritte della regia si spostano di la'
-        occupato = self.TORRE_W + 20
-        self._margine_sx = occupato
-        self._senza_aiuto = True
+        self._senza_aiuto = True         # li' sotto ci passa la cronaca
         if self._in_3d():
             auto = []
             for e in reversed(sim.order()):
@@ -1596,11 +1361,7 @@ class WeekendScene(Mappa3D, Scene):
                              e.colour, mio, e.code, e.status == "pitting", mio or e.position <= 3))
             if self._mappa_3d(surf, vista, auto):
                 return
-        T.panel(surf, vista, (13, 17, 24), radius=10, border=T.LINE)
-        vista = pygame.Rect(vista.x + occupato, vista.y, vista.w - occupato, vista.h - 44)
-        if self.pts is None or self.pts_rect != tuple(vista):
-            self.pts = trackdraw.fit_points(self.track, vista.inflate(-30, -30))
-            self.pts_rect = tuple(vista)
+        vista = self._fondo_mappa(surf, vista)
         trackdraw.draw_track(surf, self.track, vista, width=14, pts=self.pts)
         self._marca_zone(surf)
         segnali.sulla_pista(surf, sim, self.track, lambda q: trackdraw.car_pos(self.pts, q, 0.0))
@@ -1665,66 +1426,14 @@ class WeekendScene(Mappa3D, Scene):
             self._etichette.append((int(x2) + 3, int(y2) - 7))
             T.text(surf, lab, (int(x2) + 3, int(y2) - 7), 10, (110, 128, 156), bold=True)
 
-    def _race_events(self, surf, riga) -> None:
-        """La cronaca: una riga sola in fondo alla mappa (vedi grafica_gara)."""
-        GG.riga_cronaca(surf, riga, self.sim.events, self)
-
     # -------------------------------------------------------- torre dei tempi
-    MODI_TORRE = ("INTERVALLO", "DISTACCO", "GOMME")
+    MODI_TORRE = ("INTERVALLO", "DISTACCO", "ULTIMO GIRO")
 
     def cambia_torre(self) -> None:
-        """Il tabellone gira fra intervallo, distacco dal primo e gomme."""
+        """Il tabellone gira fra intervallo, distacco dal primo e ultimo giro."""
         modi = self.MODI_TORRE
         self.modo_torre = modi[(modi.index(getattr(self, "modo_torre", modi[0])) + 1)
                                % len(modi)]
-
-    def _race_tower(self, surf, tower) -> None:
-        """Il tabellone come in televisione: la testata col giro, e sotto una
-        riga per macchina - posizione, colore della squadra, sigla, e a destra
-        l'intervallo da chi sta davanti (o il distacco dal primo, o le gomme:
-        si cambia con un clic sulla testata). Le nostre righe sono accese."""
-        sim, gs = self.sim, self.gs
-        order = sim.order()
-        modo = getattr(self, "modo_torre", self.MODI_TORRE[0])
-        leader = order[0] if order else None
-        migliore = getattr(sim, "best_lap_by", "")
-        righe = []
-        for i, e in enumerate(order, 1):
-            fuori = e.status == "retired"
-            tag = None
-            if e.under_review > 0:
-                tag = ("INV", T.WARN)
-            elif e.penalty_pending > 0:
-                tag = (f"+{e.penalty_pending:.0f}s", (255, 120, 90))
-            elif e.override_t > 0:
-                tag = ("OVR", VIOLA)
-            elif e.scarica:
-                tag = ("0 MJ", T.BAD)
-            elif e.clipping:
-                tag = ("CLIP", T.WARN)
-            if fuori:
-                valore = ("RIT", T.BAD)
-            elif e.status == "pitting":
-                valore = ("BOX", T.ACCENT)
-            elif modo == "GOMME":
-                valore = (f"{int(e.giri_gomma)} giri", (200, 206, 218))
-            elif i == 1:
-                valore = ("LEADER" if modo == "INTERVALLO" else "PRIMO", (200, 206, 218))
-            else:
-                rif = leader if modo == "DISTACCO" else order[i - 2]
-                valore = (GG.distacco_fra(sim, rif, e,
-                                          max(20.0, sim.track_len / max(30.0, e.last_lap))),
-                          T.WHITE)
-            righe.append({"code": e.code, "colour": e.colour, "fuori": fuori, "tag": tag,
-                          "mio": e.team_id == gs.player_team,
-                          "viola": e.code == migliore and not fuori, "valore": valore,
-                          "bandiera": "" if fuori else e.bandiera,
-                          "icona": ("gomma", C.COMPOUNDS[e.tyre]["colour"],
-                                    e.tyre[:1].upper())})
-        giro = min(sim.leader_lap + 1, sim.laps)
-        self._torre_testa, y0, rh = GG.torre(surf, tower, ("GIRO", f"{giro}", f"/{sim.laps}"),
-                                             modo, righe)
-        self._righe_torre = (tower, y0, rh, [e.driver_id for e in order])
 
     # ------------------------------------------------- la barra delle due auto
     def _gomma_a_parole(self, e) -> str:
@@ -1752,7 +1461,7 @@ class WeekendScene(Mappa3D, Scene):
         velo.fill((6, 9, 14, 190))
         surf.blit(velo, (0, 0))
         r = self.piano_rect(w, h)
-        T.panel(surf, r, T.PANEL_2, radius=12, border=T.ACCENT)
+        T.panel(surf, r, muretto_f1.TEMA.pan, radius=6, border=muretto_f1.ROSSO)
         e = self._pilota_piano()
         T.text(surf, "FOGLIO STRATEGIA", (r.x + 16, r.y + 14), 17, T.TEXT, bold=True)
         if e is None:
@@ -1790,203 +1499,9 @@ class WeekendScene(Mappa3D, Scene):
                 "Il muretto puo' anticipare o allungare queste soste se conviene.")
         T.text(surf, nota, (r.x + 16, r.bottom - 46), 12, T.DIM, maxw=r.w - 130)
 
-    def due_righe(self, h: int = 0) -> bool:
-        """Se c'e' altezza per tenere ordini e passo su due righe separate."""
-        h = h or self.app.screen.get_size()[1]
-        return h >= self.ALTEZZA_DUE_RIGHE
-
-    def barra_h(self, h: int = 0) -> int:
-        return self.BARRA_GARA_H if self.due_righe(h) else self.BARRA_GARA_STRETTA
-
-    def _pannelli_barra(self, w: int, h: int) -> list:
-        """Dove finisce il pannello di ognuna delle nostre due macchine."""
-        gs = self.gs
-        nostre = [e for e in (self.sim.entrants if self.sim else [])
-                  if e.team_id == gs.player_team]
-        if not nostre:
-            return []
-        alta = self.barra_h(h)
-        barra = pygame.Rect(20, h - 84 - alta, w - 40, alta)
-        larga = (barra.w - 12 * (len(nostre) - 1)) / len(nostre)
-        return [(e, pygame.Rect(barra.x + i * (larga + 12), barra.y, larga, barra.h))
-                for i, e in enumerate(nostre)]
-
-    def _race_bar(self, surf, barra) -> None:
-        """Le nostre due macchine viste da dentro il box.
-
-        Quello che si guarda davvero mentre la gara va avanti: a quanto sta
-        andando, cosa ha sotto, quanta benzina resta, che tempo ha fatto e cosa
-        ha appena detto alla radio.
-        """
-        for e, r in self._pannelli_barra(*surf.get_size()):
-            self._pannello_vettura(surf, r, e)
-
-    def _pannello_vettura(self, surf, r, e) -> None:
-        """Il pannello di una nostra macchina, come una grafica di gara.
-
-        In alto il blocco della posizione nel colore della squadra, il nome in
-        grande e il tachimetro; sotto gomma, benzina, i tempi con i parziali
-        colorati e la batteria, a segmenti. I comandi stanno sotto, al loro
-        posto: li mette build()."""
-        sim = self.sim
-        colore = tuple(e.colour[:3])
-        GG.fondo_pannello(surf, r, colore)
-        stretto = r.w < 430
-        # ---- riga uno: la posizione, il nome, il tachimetro
-        pos = f"P{e.position}"
-        GG.parallelogramma(surf, pygame.Rect(r.x + 12, r.y + 8, 58, 28), colore)
-        T.text(surf, pos, (r.x + 41, r.y + 11), 20, T.WHITE, bold=True, align="center")
-        parti = e.name.split()
-        cognome = GG.cognome(e.name)
-        T.text(surf, cognome, (r.x + 80, r.y + 7), 19, T.WHITE, bold=True, maxw=170)
-        larga_c = min(170, T.width(cognome, 19, bold=True))
-        squadra = self.gs.teams.get(e.team_id)
-        T.text(surf, (parti[0] + "  -  " if len(parti) > 1 else "")
-               + (squadra.short.upper() if squadra else ""),
-               (r.x + 80, r.y + 29), 10, (170, 178, 194), bold=True)
-        stato = {"pitting": ("AI BOX", T.ACCENT), "retired": ("RITIRATO", T.BAD)}.get(e.status)
-        tx = r.x + 92 + larga_c
-        if stato:
-            GG.pastiglia(surf, tx, r.y + 11, stato[0], stato[1])
-        elif not stretto:
-            T.text(surf, _ZONA.get(sim.zone_of(e), "").upper(), (tx, r.y + 13), 10,
-                   (150, 160, 178), bold=True)
-        if e.damage > 6:
-            GG.pastiglia(surf, r.right - 176, r.y + 11, f"DANNI {e.damage:.0f}%", T.BAD)
-        v = sim.speed_of(e)
-        GG.arco(surf, (r.right - 140, r.y + 22), 13, min(1.0, v / 350.0), colore)
-        T.text(surf, f"{v:.0f}", (r.right - 42, r.y + 4), 26, T.WHITE, bold=True, mono=True,
-               align="right")
-        T.text(surf, "KM/H", (r.right - 12, r.y + 16), 10, (150, 160, 178), bold=True,
-               align="right")
-        # ---- riga due: gomma e benzina
-        y = r.y + 40
-        comp = C.COMPOUNDS[e.tyre]
-        GG.gomma(surf, (r.x + 24, y + 7), 8, comp["colour"], e.tyre[:1].upper())
-        eta = int(e.giri_gomma)
-        T.text(surf, f"{comp['label'].upper()}  {eta} {'GIRO' if eta == 1 else 'GIRI'}",
-               (r.x + 38, y + 1), 11, (215, 222, 234), bold=True)
-        vita = e.vita_gomma()
-        lato = gomme.limite(e)
-        GG.segmenti(surf, pygame.Rect(r.x + 150, y + 3, 52 if lato else 78, 9), vita,
-                  T.OK if vita > 0.45 else (T.WARN if vita > 0.18 else T.BAD), 10)
-        if lato:
-            # quale assale finisce prima: la vita e' la sua
-            T.text(surf, "ANT" if lato == "davanti" else "POST", (r.x + 206, y + 1), 10,
-                   (150, 160, 178), bold=True)
-        giri_b = e.fuel / max(0.01, sim.burn_per_lap)
-        restano = sim.laps - e.lap
-        if getattr(sim, "senza_benzina", False):
-            T.text(surf, "SENZA BENZINA: tutto quello che c'e' e' in batteria",
-                   (r.x + 240, y), 12, T.DIM_2, maxw=r.w - 260)
-        else:
-            T.text(surf, "BENZINA", (r.x + 240, y + 1), 10, (150, 160, 178), bold=True)
-            GG.segmenti(surf, pygame.Rect(r.x + 296, y + 3, 72, 9),
-                      min(1.0, giri_b / max(1, restano)), T.OK if giri_b >= restano else T.BAD, 10)
-            T.text(surf, f"{e.fuel:.0f} kg", (r.x + 376, y), 12,
-                   T.DIM if giri_b >= restano else T.BAD, mono=True)
-            if r.w >= 520:
-                marg = benzina.margine_giri(sim, e)
-                col = T.OK if marg > 0.4 else (T.WARN if marg > -0.2 else T.BAD)
-                T.text(surf, f"{marg:+.1f} giri", (r.right - 14, y), 12, col,
-                       mono=True, align="right")
-                if e.push_mode < 0.995:
-                    GG.pastiglia(surf, r.right - 150, y - 1, "RISPARMIO", T.WARN)
-                elif e.push_mode > 1.005:
-                    GG.pastiglia(surf, r.right - 150, y - 1, "SPINGE", T.OK)
-        # ---- riga tre: il giro, i parziali, il migliore
-        y = r.y + 60
-        giro = sum(e.sectors) if e.sectors[2] > 0 else 0.0
-        T.text(surf, "GIRO", (r.x + 16, y + 2), 10, (150, 160, 178), bold=True)
-        T.text(surf, T.fmt_time(giro) if giro else "--:--.---", (r.x + 50, y), 13,
-               T.WHITE, mono=True, bold=True)
-        sx = r.x + 136
-        for k, (val, vivo) in enumerate(sim.sector_view(e)):
-            col = sim.sector_colour(e, k, val) if val > 0 else None
-            c = _SETT.get(col, (58, 64, 80))
-            if not vivo and col:
-                c = T.mix(c, (30, 34, 44), 0.5)
-            pygame.draw.rect(surf, c, (sx + k * 62, y, 58, 17), border_radius=4)
-            T.text(surf, f"{val:.3f}" if val > 0 else "--.---", (sx + k * 62 + 29, y + 2), 11,
-                   (12, 14, 20) if col else (190, 196, 208), mono=True, bold=True,
-                   align="center")
-        T.text(surf, "MIGLIORE", (r.x + 330, y + 2), 10, (150, 160, 178), bold=True)
-        T.text(surf, T.fmt_time(e.best_lap) if e.best_lap < 900 else "--:--.---",
-               (r.x + 392, y), 13,
-               VIOLA if e.best_lap and abs(e.best_lap - sim.best_lap) < 0.002 else T.WHITE,
-               mono=True, bold=True)
-        # ---- riga quattro: la batteria e il motore
-        y = r.y + 82
-        piena = getattr(sim, "batteria_max", 4.0)
-        quota = e.carica / max(0.1, piena)
-        col = T.OK if quota > 0.55 else (T.WARN if quota > 0.25 else T.BAD)
-        T.text(surf, "BATTERIA", (r.x + 16, y + 1), 10, (150, 160, 178), bold=True)
-        GG.segmenti(surf, pygame.Rect(r.x + 76, y + 1, 96, 11), quota, col, 12)
-        T.text(surf, f"{e.carica:.1f} MJ", (r.x + 180, y - 1), 12, col, mono=True, bold=True)
-        if e.scarica:
-            GG.pastiglia(surf, r.x + 240, y - 2, "BATTERIA A TERRA", T.BAD)
-        elif e.clipping:
-            GG.pastiglia(surf, r.x + 240, y - 2, "CLIPPING", T.BAD)
-        elif e.override_t > 0:
-            GG.pastiglia(surf, r.x + 240, y - 2, "OVERRIDE", VIOLA)
-        elif e.superclip:
-            GG.pastiglia(surf, r.x + 240, y - 2, "SUPERCLIPPING", T.ACCENT)
-        elif e.lift_coast:
-            GG.pastiglia(surf, r.x + 240, y - 2, "LIFT & COAST", T.ACCENT)
-        usura = min(1.0, e.motore_usura)
-        cu = T.OK if usura < 0.35 else (T.WARN if usura < 0.65 else T.BAD)
-        T.text(surf, "MOTORE", (r.right - 152, y + 1), 10, (150, 160, 178), bold=True)
-        GG.segmenti(surf, pygame.Rect(r.right - 100, y + 1, 48, 11), usura, cu, 6)
-        T.text(surf, f"{usura * 100:.0f}%", (r.right - 14, y - 1), 12, cu, mono=True,
-               align="right")
-        # ---- riga cinque: cosa gli e' stato chiesto, e se c'e' uno scambio
-        # in aria. I pulsanti li mette build(), qui va quello che raccontano
-        due = self.due_righe()
-        # su una riga sola li' ci sono i pulsanti del box, e lo dice quello in fondo
-        if e.delegato and due:
-            T.text(surf, "TEAM PRINCIPAL", (r.right - 16, r.y + 134), 11, T.ACCENT,
-                   bold=True, align="right")
-        if due:
-            ox = r.x + 16 + 5 * ((46 if not stretto else 40) + 3) + 6
-            T.text(surf, "PASSO", (r.x + 16, r.y + 158), 11, T.DIM_2, bold=True)
-            T.text(surf, "SOSTA", (ox, r.y + 158), 11, T.DIM_2, bold=True)
-            if e.scambio_a and e.scambio_rifiuto:
-                T.text(surf, "NON CEDE", (ox, r.y + 134), 11, T.BAD, bold=True)
-            elif e.scambio_a:
-                T.text(surf, "CEDE", (ox, r.y + 134), 11, T.ACCENT, bold=True)
-            elif e.tieni_posizioni:
-                T.text(surf, "FERMI", (ox, r.y + 134), 11, T.WARN, bold=True)
-
-        # ---- riga sette: la radio, e quando c'e' una domanda aperta e' lei
-        if e.domanda:
-            resta = e.domanda["scadenza"] - e.lap
-            T.text(surf, e.code, (r.x + 16, r.bottom - 22), 11, T.GOLD, bold=True)
-            larghe = (104 if r.w >= 430 else 88) * 2 + 6
-            T.text(surf, e.domanda["testo"], (r.x + 56, r.bottom - 23), 13, T.TEXT,
-                   maxw=r.w - 92 - larghe)
-            T.text(surf, f"{max(0, resta)}", (r.right - 16 - larghe - 20, r.bottom - 23),
-                   12, T.WARN, mono=True, bold=True)
-            return
-        m = sim.radio_of(e.driver_id)
-        if m:
-            chi = "MURETTO" if m["chi"] == "muretto" else e.code
-            col = T.ACCENT if m["chi"] == "muretto" else T.GOLD
-            T.text(surf, chi, (r.x + 16, r.bottom - 22), 11, col, bold=True)
-            T.text(surf, m["text"], (r.x + 88, r.bottom - 23), 13, T.DIM,
-                   maxw=r.w - 108)
-
     # ------------------------------------------------------------ turno vivo
     def _build_turno(self, w: int, h: int) -> None:
-        """I comandi mentre un turno e' in corso: la velocita' e la scorciatoia."""
-        bx, by = 40, h - 74
-        for i, lab in enumerate(SPEED_LABELS):
-            b = Button((bx + i * 62, by, 56, 34), lab, style="tab")
-            b.on_click = (lambda i=i: self.set_speed(i))
-            b.active = (i == self.speed_idx)
-            self.widgets.append(b)
-        self.widgets.append(Button((bx + 5 * 62 + 16, by, 210, 34),
-                                   "Vai alla fine del turno", self.skip_turno, "ghost"))
-        self._comandi_vista(self._turno_rect(w, h))
+        muretto_f1.costruisci_turno(self, w, h)
 
     def skip_turno(self) -> None:
         if self.turno:
@@ -2008,55 +1523,16 @@ class WeekendScene(Mappa3D, Scene):
         self.build()
 
     def _draw_turno(self, surf) -> None:
-        w, h = surf.get_size()
-        tower_w = max(336, min(460, int(w * 0.30)))
-        self._turno_header(surf, w)
-        barra_y = h - 84 - self.BARRA_H
-        cronaca_y = barra_y - self.CRONACA_H - 8
-        vista = self._turno_rect(w, h)
-        self._turno_map(surf, vista)
-        self._turno_events(surf, pygame.Rect(20, cronaca_y, vista.w, self.CRONACA_H))
-        self._turno_tower(surf, pygame.Rect(w - tower_w - 20, 68, tower_w, barra_y - 76))
-        self._turno_bar(surf, pygame.Rect(20, barra_y, w - 40, self.BARRA_H))
-
-    def _turno_header(self, surf, w: int) -> None:
-        t = self.turno
-        pygame.draw.rect(surf, T.PANEL_2, (0, 0, w, 58))
-        titolo = self._titolo_turno()
-        larga = bandiere.disegna(surf, self.track.flag, (24, 14), 13)
-        x0 = 24 + (larga + 10 if larga else 0)
-        T.text(surf, f"{self.track.name.upper()}  -  {titolo}", (x0, 10), 20, T.TEXT,
-               bold=True)
-        resta = t.resta()
-        col = T.BAD if resta < 120 else (T.WARN if resta < 300 else T.TEXT)
-        T.text(surf, _orologio(resta), (24, 34), 20, col, bold=True, mono=True)
-        T.text(surf, f"{t.weather.label} - {t.weather.air_temp:.0f}C aria, "
-                     f"{t.weather.track_temp:.0f}C asfalto, vento {t.weather.wind:.0f} km/h",
-               (128, 38), 13, T.DIM, maxw=w * 0.34)
-        if t.taglio_ora:
-            T.text(surf, f"PASSANO IN {t.fasi[t.phase + 1][0]}: I PRIMI {t.taglio_ora}",
-                   (w * 0.5, 14), 12, T.WARN, bold=True)
-        if t.best_lap > 0:
-            T.text(surf, "IL PIU' VELOCE", (w * 0.5, 36), 11, T.DIM_2, bold=True)
-            T.text(surf, f"{t.best_by}  {T.fmt_time(t.best_lap)}", (w * 0.5 + 96, 34), 14,
-                   VIOLA, mono=True, bold=True)
-        gomma = max(0.0, (self.ws.rubber - PACE.PISTA_VERDE)
-                    / (PACE.PISTA_GOMMATA - PACE.PISTA_VERDE))
-        T.text(surf, f"PISTA GOMMATA AL {gomma * 100:.0f}%", (w - 24, 20), 11,
-               T.stat_colour(gomma * 100, 25, 70), bold=True, align="right")
+        muretto_f1.disegna_turno(self, surf)
 
     def _titolo_turno(self) -> str:
         if self.turno.kind == "prove":
             return f"PROVE LIBERE {self.ws.practice_done + 1}/{S.practice_sessions(self.track)}"
         return self.turno.nome_fase
 
-    def _turno_rect(self, w: int, h: int):
-        tower_w = max(336, min(460, int(w * 0.30)))
-        cronaca_y = h - 84 - self.BARRA_H - self.CRONACA_H - 8
-        return pygame.Rect(20, 68, w - tower_w - 48, cronaca_y - 76)
-
     def _turno_map(self, surf, vista) -> None:
         t, gs = self.turno, self.gs
+        self._senza_aiuto = True
         if self._in_3d():
             fuori = [p for p in t.piste.values() if p.stato in ("uscita", "giro", "rientro")]
             fuori.sort(key=lambda p: p.stato == "giro")
@@ -2067,13 +1543,10 @@ class WeekendScene(Mappa3D, Scene):
                              p.e.code, False, mio or p.stato == "giro"))
             if self._mappa_3d(surf, vista, auto):
                 if not fuori:
-                    T.text(surf, "NESSUNO IN PISTA", (vista.centerx, vista.bottom - 26), 12,
+                    T.text(surf, "NESSUNO IN PISTA", (vista.centerx, vista.bottom - 50), 12,
                            T.TEXT, bold=True, align="center")
                 return
-        T.panel(surf, vista, (13, 17, 24), radius=10, border=T.LINE)
-        if self.pts is None or self.pts_rect != tuple(vista):
-            self.pts = trackdraw.fit_points(self.track, vista.inflate(-30, -30))
-            self.pts_rect = tuple(vista)
+        vista = self._fondo_mappa(surf, vista)
         trackdraw.draw_track(surf, self.track, vista, width=14, pts=self.pts)
         self._etichette = []
         self._marca_settori(surf)
@@ -2095,181 +1568,5 @@ class WeekendScene(Mappa3D, Scene):
                 T.text(surf, p.e.code, (int(x) + 9, int(y) - 8), 12,
                        T.WHITE if mio else T.DIM, bold=mio)
         if not fuori:
-            T.text(surf, "NESSUNO IN PISTA", (vista.centerx, vista.bottom - 26), 12,
+            T.text(surf, "NESSUNO IN PISTA", (vista.centerx, vista.bottom - 50), 12,
                    T.DIM_2, bold=True, align="center")
-
-    def _turno_events(self, surf, ev) -> None:
-        t = self.turno
-        T.panel(surf, ev, T.PANEL, radius=10, border=T.LINE)
-        cols = {"pass": T.OK, "warn": T.WARN, "flag": T.WHITE}
-        for i, e in enumerate(t.eventi[:3]):
-            y = ev.y + 8 + i * 18
-            T.text(surf, _orologio(e["t"]), (ev.x + 14, y), 12, T.DIM_2, mono=True)
-            T.text(surf, e["text"], (ev.x + 62, y), 13, cols.get(e["kind"], T.TEXT),
-                   maxw=ev.w - 84)
-
-    # ------------------------------------------------------- tabellone tempi
-    def _turno_tower(self, surf, tower) -> None:
-        """Il tabellone del turno: il tempo, il distacco e - soprattutto - il taglio.
-
-        Quello che si guarda in qualifica non e' il tempo: e' quanto manca a
-        quello dell'ultimo che passa il turno. Sta nell'ultima colonna, in
-        verde se si e' dentro e in rosso se si e' fuori.
-        """
-        t, gs = self.turno, self.gs
-        T.panel(surf, tower, T.PANEL, radius=10, border=T.LINE)
-        righe = t.righe()
-        taglio = t.tempo_taglio()
-        x_cut = tower.right - 14
-        x_gap = tower.right - 72
-        x_lap = tower.right - 134
-        x_pip = tower.right - 226
-        x_dot = tower.right - 252
-        T.text(surf, "POS  PILOTA", (tower.x + 16, tower.y + 12), 11, T.DIM_2, bold=True)
-        T.text(surf, "TEMPO", (x_lap, tower.y + 12), 11, T.DIM_2, bold=True, align="right")
-        T.text(surf, "DAL 1o", (x_gap, tower.y + 12), 11, T.DIM_2, bold=True, align="right")
-        if taglio:
-            T.text(surf, "TAGLIO", (x_cut, tower.y + 12), 11, T.DIM_2, bold=True,
-                   align="right")
-        y = tower.y + 34
-        # le righe di stacco fra un turno e l'altro occupano posto come le
-        # altre: se non si contano, le ultime vetture finiscono fuori dal
-        # pannello
-        gruppi = len({p.fuori and p.fase_uscita for p in righe if p.fuori})
-        rh = min(26.0, (tower.h - 46 - 16 * gruppi) / max(1, len(righe)))
-        dim = 14 if rh >= 21 else (13 if rh >= 17 else 12)
-        nomi = [f[0] for f in t.fasi]
-        prima_fase = None
-        for i, p in enumerate(righe, 1):
-            e = p.e
-            mio = (e.team_id == gs.player_team)
-            if p.fuori and p.fase_uscita != prima_fase:
-                prima_fase = p.fase_uscita
-                eti = f"eliminati in {nomi[p.fase_uscita]}"
-                largo = T.width(eti, 10, bold=True)
-                pygame.draw.line(surf, T.LINE, (tower.x + 16, int(y) + 6),
-                                 (tower.right - 26 - largo, int(y) + 6))
-                T.text(surf, eti, (tower.right - 16, int(y)), 10, T.DIM_2, bold=True,
-                       align="right")
-                y += 16
-            if mio:
-                T.panel(surf, (tower.x + 8, y - 1, tower.w - 16, rh - 1), T.PANEL_3, radius=5)
-            if p.stato == "giro":
-                pygame.draw.rect(surf, VIOLA, (tower.x + 8, y - 1, 2, rh - 2))
-            T.text(surf, str(i), (tower.x + 32, y), dim, T.DIM, align="right")
-            pygame.draw.rect(surf, e.colour, (tower.x + 42, y + 2, 3, max(9, int(rh) - 6)))
-            # chi e' lanciato si vede a colpo d'occhio anche quando la colonna
-            # dello stato non ci sta: sigla accesa e riga segnata a sinistra
-            col_cod = T.ACCENT if p.stato == "giro" else (T.TEXT if mio else T.DIM)
-            T.text(surf, e.code, (tower.x + 52, y), dim, col_cod,
-                   bold=(mio or p.stato == "giro"), mono=True)
-            stato = "" if p.fuori else t.etichetta(p, corta=True)
-            if stato and x_dot - (tower.x + 94) >= 76:
-                T.text(surf, stato, (tower.x + 94, y + 1), 11,
-                       T.ACCENT if p.stato == "giro" else T.DIM_2,
-                       bold=(p.stato == "giro"), maxw=x_dot - (tower.x + 108))
-            comp = C.COMPOUNDS.get(p.mescola, C.COMPOUNDS["soft"])
-            pygame.draw.circle(surf, comp["colour"], (x_dot, int(y) + 8), 6)
-            pygame.draw.circle(surf, (12, 16, 24), (x_dot, int(y) + 8), 6, 1)
-            for k in range(3):
-                vivo = p.stato == "giro"
-                val = p.live[k] if vivo else p.settori[k]
-                col = t.sector_colour(p, k, val) if val > 0 else None
-                pygame.draw.rect(surf, _SETT.get(col, (46, 58, 78)),
-                                 (x_pip + k * 10, int(y) + 5, 7, 7))
-            pic = min(12, dim)
-            if p.tempo > 0:
-                col = VIOLA if abs(p.tempo - t.best_lap) < 0.002 else T.TEXT
-                T.text(surf, T.fmt_time(p.tempo), (x_lap, y), pic, col, mono=True,
-                       align="right")
-                if t.best_lap > 0 and p.tempo > t.best_lap + 0.0005:
-                    T.text(surf, f"+{p.tempo - t.best_lap:.3f}", (x_gap, y), pic, T.DIM,
-                           mono=True, align="right")
-            else:
-                T.text(surf, "senza tempo", (x_lap, y), 11, T.DIM_2, align="right")
-            if p.fuori:
-                T.text(surf, "OUT", (x_cut, y), pic, T.BAD, align="right", bold=True)
-            elif taglio and p.tempo > 0:
-                d = p.tempo - taglio
-                T.text(surf, f"{d:+.3f}" if abs(d) > 0.0005 else "limite",
-                       (x_cut, y), pic, T.BAD if d > 0 else T.OK, mono=True, align="right")
-            y += rh
-
-    # ------------------------------------------------- le nostre due macchine
-    def _turno_bar(self, surf, barra) -> None:
-        t, gs = self.turno, self.gs
-        nostre = [p for p in t.righe() if p.e.team_id == gs.player_team]
-        if not nostre:
-            return
-        larga = (barra.w - 12 * (len(nostre) - 1)) / len(nostre)
-        for i, p in enumerate(nostre):
-            self._pannello_turno(surf, pygame.Rect(barra.x + i * (larga + 12), barra.y,
-                                                   larga, barra.h), p, i + 1)
-
-    def _pannello_turno(self, surf, r, p, _n) -> None:
-        t = self.turno
-        e = p.e
-        T.panel(surf, r, T.PANEL, radius=10, border=T.LINE)
-        pygame.draw.rect(surf, e.colour, (r.x, r.y + 8, 4, r.h - 16))
-        posto = next((i for i, q in enumerate(t.righe(), 1) if q is p), 0)
-        T.text(surf, f"P{posto}", (r.x + 16, r.y + 8), 15, T.GOLD, bold=True)
-        T.text(surf, e.name, (r.x + 54, r.y + 8), 16, T.TEXT, bold=True, maxw=150)
-        lanciato = (p.stato == "giro"
-                    and p.corse[min(p.indice, len(p.corse) - 1)].tipo == "qualifica")
-        T.text(surf, t.etichetta(p), (r.x + 210, r.y + 10), 12,
-               T.ACCENT if lanciato else T.DIM_2, bold=lanciato, maxw=180)
-        quante = len(p.corse) + p.restanti
-        ora = min(quante, p.indice + (0 if p.stato == "box" else 1))
-        if r.w >= 470:
-            T.text(surf, f"uscita {ora} di {quante}", (r.right - 90, r.y + 11), 11,
-                   T.DIM_2, align="right")
-        comp = C.COMPOUNDS.get(p.mescola, C.COMPOUNDS["soft"])
-        pygame.draw.circle(surf, comp["colour"], (r.right - 30, r.y + 18), 8)
-        pygame.draw.circle(surf, (12, 16, 24), (r.right - 30, r.y + 18), 8, 1)
-        T.text(surf, comp["label"].upper(), (r.right - 46, r.y + 11), 12, T.DIM,
-               align="right")
-        # ---- i tre parziali, grandi: sono quelli che si guardano
-        y = r.y + 36
-        vivo = (p.stato == "giro")
-        for k in range(3):
-            val = p.live[k] if vivo else p.settori[k]
-            col = t.sector_colour(p, k, val) if val > 0 else None
-            T.text(surf, f"S{k + 1}", (r.x + 16 + k * 96, y + 4), 11, T.DIM_2, bold=True)
-            T.text(surf, f"{val:.3f}" if val > 0 else "--.---",
-                   (r.x + 40 + k * 96, y), 15, _SETT.get(col, T.DIM_2), mono=True)
-        T.text(surf, "MIGLIORE", (r.x + 306, y + 4), 11, T.DIM_2, bold=True)
-        T.text(surf, T.fmt_time(p.tempo) if p.tempo > 0 else "--:--.---",
-               (r.x + 370, y), 15,
-               VIOLA if p.tempo > 0 and abs(p.tempo - t.best_lap) < 0.002 else T.TEXT,
-               mono=True)
-        # ---- riga tre: dove siamo rispetto agli altri
-        y = r.y + 62
-        if p.tempo > 0 and t.best_lap > 0:
-            d = p.tempo - t.best_lap
-            T.text(surf, "DAL PIU' VELOCE", (r.x + 16, y + 2), 11, T.DIM_2, bold=True)
-            T.text(surf, f"+{d:.3f}" if d > 0.0005 else "e' il piu' veloce",
-                   (r.x + 122, y), 13, T.TEXT if d > 0.0005 else VIOLA, mono=(d > 0.0005))
-        taglio = t.tempo_taglio()
-        if taglio and p.tempo > 0:
-            d = p.tempo - taglio
-            T.text(surf, "DAL TAGLIO", (r.x + 230, y + 2), 11, T.DIM_2, bold=True)
-            T.text(surf, f"{d:+.3f}", (r.x + 306, y), 13, T.BAD if d > 0 else T.OK,
-                   mono=True)
-            T.text(surf, "fuori" if d > 0 else "dentro", (r.x + 372, y + 2), 12,
-                   T.BAD if d > 0 else T.OK, bold=True)
-        elif p.tempo <= 0:
-            T.text(surf, "non ha ancora segnato un tempo", (r.x + 16, y), 13, T.DIM_2)
-        # ---- riga quattro: quante uscite restano
-        m = t.radio_of(p.e.driver_id)
-        if m:
-            chi = "MURETTO" if m["chi"] == "muretto" else p.e.code
-            T.text(surf, chi, (r.x + 16, r.bottom - 22), 11,
-                   T.ACCENT if m["chi"] == "muretto" else T.GOLD, bold=True)
-            T.text(surf, m["text"], (r.x + 88, r.bottom - 23), 13, T.DIM, maxw=r.w - 108)
-
-
-def _orologio(secondi: float) -> str:
-    """Il tempo che resta, come lo scrive il tabellone: minuti e secondi."""
-    m, sec = divmod(max(0.0, secondi), 60.0)
-    return f"{int(m)}:{int(sec):02d}"
-

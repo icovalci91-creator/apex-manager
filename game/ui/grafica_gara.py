@@ -24,7 +24,8 @@ GRIGIO = (150, 160, 178)
 def cognome(nome: str) -> str:
     """Il cognome in maiuscolo, con il Jr. attaccato se c'e'."""
     parti = nome.split()
-    if len(parti) >= 3 and parti[-1].lower().rstrip(".") in ("jr", "sr", "ii", "iii"):
+    if len(parti) >= 3 and (parti[-1].isdigit()
+                            or parti[-1].lower().rstrip(".") in ("jr", "sr", "ii", "iii")):
         return f"{parti[-2]} {parti[-1]}".upper()
     return (parti[-1] if parti else nome).upper()
 

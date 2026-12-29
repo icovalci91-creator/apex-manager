@@ -1246,6 +1246,25 @@ def _colore(gs, team_id: str, squadra: str):
     return (int(r * 255), int(g * 255), int(b * 255))
 
 
+def _sigla(nome: str, prese: set) -> str:
+    """Tre lettere dal cognome, come sul tabellone vero, e mai due uguali.
+
+    Il giro veloce si assegna per sigla, e coi due "pilota ingaggiato" che
+    avevano la stessa andava a chi capitava.
+    """
+    parole = nome.split()
+    if len(parole) > 1 and parole[-1].isdigit():
+        voluta = (parole[0][0] + parole[-2][0] + parole[-1])[:3].upper()
+    else:
+        voluta = parole[-1][:3].upper()
+    if voluta not in prese:
+        return voluta
+    for k in list(parole[0].upper()) + [str(n) for n in range(2, 10)]:
+        if voluta[:2] + k not in prese:
+            return voluta[:2] + k
+    return voluta
+
+
 def costruisci(gs, track, team=None, formato: str = "eprix") -> list:
     """Il campo partenti di un E-Prix: ventidue macchine, undici squadre.
 
@@ -1258,14 +1277,16 @@ def costruisci(gs, track, team=None, formato: str = "eprix") -> list:
     e0 = _kwh_riferimento(reg)
     base = float(getattr(track, "ref_lap", 80.0))
     fuori = []
+    prese: set = set()
     for n, c in enumerate(FE.campo_di(gs, team), 1):
         nostro = team is not None and FE.ha(team) and c["squadra"] == team.fe_nome
         d = gs.drivers.get(c.get("driver_id") or "")
         forza = float(c["forza"])
         colore = _T.hex_rgb(team.colour) if nostro else _colore(gs, "", c["squadra"])
-        codice = (d.code if d is not None
-                  else "".join(w[0] for w in c["nome"].split()[:2]).upper()[:3]
-                  or c["squadra"][:3].upper())
+        codice = d.code if d is not None else ""
+        if not codice or codice in prese:
+            codice = _sigla(c["nome"] or c["squadra"], prese)
+        prese.add(codice)
         fuori.append(Corridore(
             driver_id=c["id"], team_id=(team.id if nostro else f"fe_{c['squadra']}"),
             code=codice, squadra=c["squadra"], name=c["nome"], colour=colore, number=n,
