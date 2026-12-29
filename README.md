@@ -1051,7 +1051,7 @@ preferisce, e dal 2026/27 arrivare ai duelli dà punti iridati. Si può saltare.
 #### L'E-Prix dal muretto
 
 Da `CORRI L'E-PRIX` la gara si guarda come un gran premio, ma quello che si guarda è un'altra
-cosa. Non ci sono gomme che si consumano né benzina da caricare: c'è **una batteria che si
+cosa. Non ci sono mescole da scegliere né benzina da caricare: c'è **una batteria che si
 svuota**, e tre numeri che decidono la corsa.
 
 - **L'energia.** In alto non c'è il numero del giro, c'è **quanto tempo manca**: la gara dura
@@ -1067,6 +1067,14 @@ svuota**, e tre numeri che decidono la corsa.
 - **Il Pit Boost.** Obbligatorio, e con una finestra: si può fare **solo con la batteria fra
   il 40% e il 60%**. Il pannello dice se siamo in finestra, se manca, o se la finestra è
   passata — e se è passata la gara è finita lì, perché chi non lo fa non è classificato.
+
+**Le gomme** contano, ma poco: la mescola da asciutto è una, non si cambia, e fra un treno nuovo e
+uno finito c'è mezzo secondo al giro. I treni però sono due per evento e uno se ne va nelle
+prove. Prima del via si decide dove va quello nuovo: **in qualifica**, e si guadagna in griglia,
+o **in gara**, e si ha più gomma negli ultimi giri. Dove si passa facilmente conviene spesso la
+seconda, dove non si passa la prima. L'Attack Mode e il passo alto la consumano prima, e la mano
+del pilota sulla gomma ora conta davvero: per un errore, prima valeva uguale per tutti. Le tappe
+doppie, che nella realtà danno un treno in più, nel calendario del gioco non ci sono.
 
 E poi c'è il **piano energia**, che è la cosa che decide le gare vere: chi risparmia
 all'inizio va piano mentre gli altri spingono e si ritrova dietro, e negli ultimi giri ha in
@@ -1159,7 +1167,12 @@ nessuno staccando più tardi: lo decidono le soste, e su quelle si mette le mani
 
 - **L'energia** di un pieno dura circa cinquantacinque minuti, meno se si spinge.
 - **Le gomme** fanno due turni, il secondo a fatica: tenerle fa risparmiare quattordici secondi
-  di sosta e ne costa di più in pista, quindi dipende da quanto manca.
+  di sosta e il giro di uscita, e ne costa di più in pista, quindi dipende da quanto manca. Le
+  slick delle Hypercar sono tre, per tre temperature d'asfalto: a ogni tappa ne arrivano **due, e
+  tutte e tre a Le Mans**, dove di notte fa fresco e la morbida torna buona. Le LMGT3 ne hanno una.
+  I **treni nuovi sono contati**, uno ogni due turni più uno di scorta: finiti quelli si rimonta il
+  meno usato. E siccome le termocoperte sono vietate si esce **a gomme fredde**: il primo giro
+  costa da cinque a dodici secondi, di più con la dura, e ci si gira più facilmente.
 - **I piloti** sono tre. Uno rende il suo per un paio d'ore, poi cala e sbaglia di più, e a
   quattro ore deve scendere. Con meno di tre in squadra i posti vuoti li prende un
   professionista ingaggiato per la gara.
@@ -1170,10 +1183,11 @@ nessuno staccando più tardi: lo decidono le soste, e su quelle si mette le mani
 - **Il capo del muretto** prende tutto in mano quando si vuole, e lo rende quando si vuole.
 
 Il conto è tarato perché lasciar fare a lui valga in media quanto simulare la tappa. Misurato
-su centoventi 6 Ore di Imola con la quarta macchina del gruppo: chi spinge dall'inizio alla
-fine vince di più ma arriva mediamente peggio (posto 5,7), chi non tocca niente arriva sesto,
-il capo del muretto 4,6, chi usa le gialle e spinge solo nella seconda metà 4,5 e sale sul
-podio quasi una volta su due. Le Mans e il Fuji non hanno un tracciato disegnato: la mappa lì è
+su cento e più 6 Ore di Imola con la quarta macchina del gruppo: il capo del muretto arriva in media
+4,6, chi spinge dall'inizio alla fine 6,2, chi non tocca niente fra sesto e settimo, perché
+finisce i treni nuovi e si tiene la mescola del via anche quando l'asfalto cambia. Chi conta i
+treni, usa le gialle e spinge solo nella seconda metà arriva 4,8 e sul podio una volta su tre;
+chi fa lo stesso cambiando le gomme a ogni sosta scende a 5,6. Le Mans e il Fuji non hanno un tracciato disegnato: la mappa lì è
 un anello, che dice chi è vicino a chi e non dove sono le curve.
 
 Misurato su otto stagioni: si parte ultimi e si risale in cinque o sei anni. Una Hypercar

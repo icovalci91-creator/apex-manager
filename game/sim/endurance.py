@@ -14,8 +14,9 @@ quello di una tappa simulata.
 """
 from __future__ import annotations
 
+import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # il giro di una Hypercar, in secondi, su ogni tappa del calendario
 GIRI = {"qatar": 101.0, "imola": 92.0, "spa": 125.0, "lemans": 208.0,
@@ -36,6 +37,45 @@ SERBATOIO_H = 0.92          # un pieno di energia: cinquantacinque minuti
 GOMMA_H = 1.95              # un treno: due turni, il secondo a fatica
 GOMMA_PERDE = 0.0115        # quanto si va piano a gomma finita
 DANNO_PERDE = 0.016
+
+# Le slick. Il fornitore ne ha tre, pensate per tre temperature d'asfalto, e ne porta
+# due per gara e tutte e tre a Le Mans, dove fra il pomeriggio e le quattro di notte ci
+# sono venti gradi. Le termocoperte sono vietate: chi cambia gomme esce su un pezzo di
+# plastica, e il giro di uscita costa tanto di piu' quanto piu' la mescola e' dura.
+#   passo  quota di giro contro la media, nella sua temperatura
+#   dura   quanto resiste contro la media
+#   asfalto la temperatura per cui e' nata; fuori da li' rende meno, e col caldo si consuma
+#   fredda secondi persi nel giro di uscita, su un giro da cento
+SLICK = {
+    "soft": {"nome": "Morbida", "passo": -0.0012, "dura": 0.97, "asfalto": 20.0, "fredda": 5.5},
+    "medium": {"nome": "Media", "passo": 0.0, "dura": 1.10, "asfalto": 32.0, "fredda": 9.0},
+    "hard": {"nome": "Dura", "passo": 0.0012, "dura": 1.30, "asfalto": 44.0, "fredda": 11.5},
+}
+FUORI_PASSO = 0.00040       # per ogni grado oltre i sei di tolleranza
+FUORI_USURA = 0.035
+TOLLERANZA = 6.0
+ASFALTO = {"qatar": 32.0, "imola": 28.0, "spa": 23.0, "lemans": 33.0, "saopaulo": 38.0,
+           "cota": 40.0, "fuji": 27.0, "bahrain": 34.0}
+NOTTE_GRADI = 17.0
+# Quanti treni nuovi per la gara: uno ogni due turni e uno di scorta. Finiti quelli si
+# rimonta il meno consumato.
+TRENO_OGNI_H = 1.95
+NOMI_GOMMA = {**{k: g["nome"] for k, g in SLICK.items()}, "pioggia": "Da pioggia"}
+
+
+def porta(tappa: dict, classe: str) -> tuple:
+    """Che slick ci sono in questa tappa. Le LMGT3 ne hanno una sola."""
+    if classe != "hypercar":
+        return ("medium",)
+    if float(tappa.get("durata_h", 6)) > 12:
+        return ("soft", "medium", "hard")
+    base = ASFALTO.get(tappa.get("id", ""), 32.0)
+    return ("soft", "medium") if base < 31.0 else ("medium", "hard")
+
+
+def treni_gara(ore: float) -> int:
+    """Quanti treni nuovi, compreso quello del via."""
+    return int(math.ceil(ore / TRENO_OGNI_H)) + 1
 SBAGLIATA = 0.055           # slick sul bagnato, o gomme da pioggia sull'asciutto
 
 # la gente
@@ -80,7 +120,11 @@ class Vettura:
     turno_h: float = 0.0             # da quanto guida chi c'e' su
     energia: float = 1.0
     gomma: float = 1.0               # quanta ne resta
-    mescola: str = "slick"
+    mescola: str = "medium"          # soft | medium | hard | pioggia
+    prossima: str = "medium"         # la slick che si monta alla prossima sosta
+    treni: int = 5                   # quelli nuovi che restano
+    usati: list = field(default_factory=list)      # [mescola, quanta ne resta]
+    freddo: float = 0.0              # secondi che costa il giro di uscita in corso
     danno: float = 0.0
     ritmo: int = 0
     in_box: float = 0.0
@@ -99,7 +143,8 @@ class Vettura:
 
 
 class Endurance:
-    def __init__(self, tappa: dict, vetture: list, giro_s: float, rng: random.Random):
+    def __init__(self, tappa: dict, vetture: list, giro_s: float, rng: random.Random,
+                 classe: str = "hypercar"):
         self.tappa, self.rng = tappa, rng
         self.durata = float(tappa.get("durata_h", 6)) * 3600.0
         self.giro_s = giro_s
@@ -110,6 +155,12 @@ class Endurance:
         self.finita = False
         self.cronaca: list = []
         self._annuncio_pioggia = False
+        self.asfalto_giorno = ASFALTO.get(tappa.get("id", ""), 32.0) + rng.gauss(0.0, 4.0)
+        self.mescole = porta(tappa, classe)
+        treni = treni_gara(self.durata / 3600.0)
+        for v in vetture:
+            v.treni = treni - 1
+            v.mescola = v.prossima = self.migliore(v)
         quali = sorted(vetture, key=lambda v: -(self._forza(v) + rng.gauss(0.0, 3.0)))
         for i, v in enumerate(quali, 1):
             v.griglia = v.posto = i
@@ -136,6 +187,49 @@ class Endurance:
         ora = (16.0 + self.tempo / 3600.0) % 24.0
         return self.durata > 12 * 3600 and (ora >= 22.0 or ora < 6.0)
 
+    # ------------------------------------------------------------- le gomme
+    @property
+    def asfalto(self) -> float:
+        """Quanto scotta adesso: di notte si perdono quindici gradi e oltre."""
+        t = self.asfalto_giorno
+        if self.durata > 12 * 3600:
+            # le quattro del pomeriggio sono il massimo, le quattro di notte il minimo
+            ora = (16.0 + self.tempo / 3600.0) % 24.0
+            t -= NOTTE_GRADI * 0.5 * (1.0 - math.cos((ora - 16.0) / 24.0 * math.tau))
+        if self.pioggia > 0:
+            t -= 8.0
+        return t
+
+    def _fuori(self, mescola: str) -> float:
+        """Gradi fuori dalla sua temperatura: positivi se fa troppo caldo per lei."""
+        d = self.asfalto - SLICK[mescola]["asfalto"]
+        return math.copysign(max(0.0, abs(d) - TOLLERANZA), d)
+
+    def passo_gomma(self, mescola: str) -> float:
+        g = SLICK.get(mescola)
+        return 0.0 if g is None else g["passo"] + FUORI_PASSO * abs(self._fuori(mescola))
+
+    def durata_gomma(self, mescola: str) -> float:
+        g = SLICK.get(mescola)
+        if g is None:
+            return 1.0
+        return g["dura"] / (1.0 + FUORI_USURA * max(0.0, self._fuori(mescola)))
+
+    def costo_freddo(self, mescola: str) -> float:
+        g = SLICK.get(mescola)
+        base = 7.0 if g is None else g["fredda"] * (1.0 + max(0.0, -self._fuori(mescola)) * 0.03)
+        return base * self.giro_s / 100.0
+
+    def migliore(self, v: Vettura) -> str:
+        """La slick che conviene montare adesso, per il muretto: passo, durata e uscita."""
+        def conto(m):
+            # su due turni: il passo medio, il calo e il giro di uscita
+            finita = min(1.5, 2.0 * SERBATOIO_H / GOMMA_H / self.durata_gomma(m))
+            giri = 2.0 * SERBATOIO_H * 3600.0 / self.giro_s
+            return ((self.passo_gomma(m) + GOMMA_PERDE * finita ** 1.4 / 2.4) * giri * self.giro_s
+                    + self.costo_freddo(m))
+        return min(self.mescole, key=conto)
+
     def ordine(self) -> list:
         return sorted(self.vetture, key=lambda v: (v.stato == "ritirata", -v.giri))
 
@@ -146,6 +240,7 @@ class Endurance:
     def giro_di(self, v: Vettura) -> float:
         """Il giro che sta facendo adesso."""
         t = 1.0 - (self._forza(v) - 85.0) * PASSO_PUNTO + RITMO[v.ritmo]
+        t += self.passo_gomma(v.mescola)
         t += GOMMA_PERDE * (1.0 - v.gomma) ** 1.4 + DANNO_PERDE * v.danno
         stanco = max(0.0, v.turno_h - FRESCO_H * v.pilota.resistenza / 80.0)
         t += STANCO_PERDE * stanco * (1.4 if self.notte else 1.0)
@@ -155,7 +250,7 @@ class Endurance:
             t += SBAGLIATA
         if self.gialla > 0:
             t *= GIALLA
-        return self.giro_s * t
+        return self.giro_s * t + v.freddo
 
     def autonomia_s(self, v: Vettura) -> float:
         """Quanto si gira ancora con quello che c'e' nel serbatoio."""
@@ -186,9 +281,11 @@ class Endurance:
             v.pilota.guidate_h += ore
             piano = 0.45 if self.gialla > 0 else 1.0
             v.energia = max(0.0, v.energia - ore / SERBATOIO_H * CONSUMO[v.ritmo] * piano)
-            v.gomma = max(0.0, v.gomma - ore / GOMMA_H * USURA[v.ritmo] * piano)
+            v.gomma = max(0.0, v.gomma - ore / GOMMA_H * USURA[v.ritmo] * piano
+                          / self.durata_gomma(v.mescola))
             if int(v.giri) > prima and v.giri > 1:
                 v.ultimo = lt
+                v.freddo = 0.0
                 self._muretto(v)
             self._guai(v, ore * piano)
         for i, v in enumerate(self.ordine(), 1):
@@ -248,6 +345,8 @@ class Endurance:
             sbaglia *= 2.0 if v.mescola == "pioggia" else 5.0
         if self.notte:
             sbaglia *= 1.3
+        if v.freddo > 0:
+            sbaglia *= 2.5                  # il giro di uscita e' quello in cui si gira la macchina
         if self.rng.random() < sbaglia * ore:
             colpo = self.rng.random() ** 2
             v.giri -= (8.0 + 40.0 * colpo) / self.giro_s
@@ -284,8 +383,14 @@ class Endurance:
         else:
             v.ritmo = 0
         bagnato = self.pioggia > 0
-        v.gomme_nuove = (v.gomma < 0.60 or bagnato != (v.mescola == "pioggia")
-                         ) and self.resta > 900.0
+        # i treni sono contati: si cambia a ogni turno solo se ce n'e' per tutti, se
+        # no la gomma ne fa due. Ma una che non regge un altro turno si cambia sempre
+        turni = self.resta / 3600.0 / SERBATOIO_H
+        turno = SERBATOIO_H / GOMMA_H / self.durata_gomma(v.mescola)
+        serve = min(1.0, turni) * turno
+        v.gomme_nuove = (v.gomma < serve * 0.92 or (v.gomma < 0.60 and v.treni > turni)
+                         or bagnato != (v.mescola == "pioggia")) and self.resta > 900.0
+        v.prossima = self.migliore(v)
         v.sale = self.piu_fresco(v) if v.turno_h > 1.6 and self.resta > 1800.0 else -1
         v.ripara = v.danno > 0.12
         sbagliate = bagnato != (v.mescola == "pioggia") and (
@@ -311,14 +416,37 @@ class Endurance:
             t += 12.0 + RIPARA_S * v.danno
         return t
 
+    def _monta(self, v: Vettura) -> str:
+        if v.mescola in SLICK and v.gomma > 0.25:
+            v.usati.append([v.mescola, round(v.gomma, 3)])
+        if self.pioggia > 0:
+            v.gomma, v.mescola = 1.0, "pioggia"
+            v.freddo = self.costo_freddo("pioggia")
+            return "gomme da pioggia"
+        voluta = v.prossima if v.prossima in self.mescole else self.migliore(v)
+        nome = SLICK[voluta]["nome"].lower()
+        if v.treni > 0:
+            v.treni -= 1
+            v.gomma, v.mescola = 1.0, voluta
+            nome += " nuova"
+        elif v.usati:
+            # finiti i nuovi si riprende il treno messo meglio, della mescola che c'e'
+            i = max(range(len(v.usati)), key=lambda k: v.usati[k][1])
+            v.mescola, v.gomma = v.usati.pop(i)
+            nome = f"{SLICK[v.mescola]['nome'].lower()} usata al {100 * v.gomma:.0f}%"
+        else:
+            v.gomma, v.mescola = 0.35, voluta
+            nome += " quasi finita"
+        v.freddo = self.costo_freddo(v.mescola)
+        return nome
+
     def sosta(self, v: Vettura) -> None:
         fatto = ["pieno"]
         if v.sale < 0 and v.turno_h >= GUIDA_MAX_H - 0.95 and self.resta > 1800.0:
             v.sale = self.piu_fresco(v)         # non finirebbe il turno: il regolamento
         v.in_box = self.costo_sosta(v) + abs(self.rng.gauss(0.0, 2.5))
         if v.gomme_nuove:
-            v.gomma, v.mescola = 1.0, "pioggia" if self.pioggia > 0 else "slick"
-            fatto.append("gomme da pioggia" if v.mescola == "pioggia" else "gomme")
+            fatto.append(self._monta(v))
         if v.sale >= 0 and v.sale != v.volante:
             v.volante, v.turno_h = v.sale, 0.0
             fatto.append(f"sale {v.pilota.nome}")
@@ -367,7 +495,7 @@ def crea(gs, team, tappa: dict, rng=None) -> Endurance:
         v.delegata = not v.nostra
         vetture.append(v)
     giro = GIRI.get(tappa.get("id", ""), 100.0) * (1.0 if cl == "hypercar" else GT3_PIU_LENTA)
-    return Endurance(tappa, vetture, giro, rng)
+    return Endurance(tappa, vetture, giro, rng, cl)
 
 
 def esito(sim: Endurance) -> tuple:

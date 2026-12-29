@@ -107,8 +107,9 @@ class EnduranceScene(Scene):
             self.widgets.append(b)
         y += 34
         meta = (r.w - 40) / 2
-        self.widgets.append(Toggle((r.x + 16, y, meta, 28), "Gomme nuove", v.gomme_nuove,
-                                   on_change=lambda x: setattr(self.noi, "gomme_nuove", bool(x))))
+        self.widgets.append(Button((r.x + 16, y, meta, 28), self._gomma_scelta(),
+                                   self.gira_gomma, "normal",
+                                   tip="Cosa si monta alla prossima sosta: un clic per cambiare"))
         self.widgets.append(Toggle((r.x + 24 + meta, y, meta, 28), "Riparazioni", v.ripara,
                                    on_change=lambda x: setattr(self.noi, "ripara", bool(x))))
         self.widgets.append(Button((r.x + 16, y + 36, r.w - 32, 36),
@@ -152,6 +153,28 @@ class EnduranceScene(Scene):
         self.noi.sale = k
         self.build()
 
+    def _gomma_scelta(self) -> str:
+        """Cosa succede alle gomme alla prossima sosta, in tre parole."""
+        v, sim = self.noi, self.sim
+        if not v.gomme_nuove:
+            return "Gomme: restano queste"
+        if sim.pioggia > 0:
+            return "Gomme: da pioggia"
+        if v.treni <= 0:
+            return "Gomme: le meno usate"
+        return f"Gomme: {EN.SLICK[v.prossima]['nome'].lower()}"
+
+    def gira_gomma(self) -> None:
+        """Le mescole che ci sono, una dopo l'altra, e poi tenere quelle montate."""
+        v, sim = self.noi, self.sim
+        voci = [""] + (list(sim.mescole) if sim.pioggia <= 0 and v.treni > 0
+                       else [v.prossima])
+        ora = voci.index(v.prossima) if v.gomme_nuove and v.prossima in voci else 0
+        nuova = voci[(ora + 1) % len(voci)]
+        v.gomme_nuove = bool(nuova)
+        v.prossima = nuova or v.prossima
+        self.build()
+
     def box(self) -> None:
         self.noi.box_ora = not self.noi.box_ora
         self.build()
@@ -163,7 +186,7 @@ class EnduranceScene(Scene):
         self.sim.update(SALTO * dt if self.salto else SPEEDS[self.speed_idx] * dt)
         v = self.noi
         # i comandi si rifanno quando cambia quello che mostrano, non sempre
-        chiave = (v.stato, v.delegata, v.volante, v.box_ora, v.soste)
+        chiave = (v.stato, v.delegata, v.volante, v.box_ora, v.soste, self.sim.pioggia > 0)
         if chiave != self._chiave:
             self._chiave = chiave
             self.build()
@@ -196,6 +219,14 @@ class EnduranceScene(Scene):
             self._gara(surf, w, h)
         super().draw(surf)
 
+    def _gomme_della_tappa(self) -> str:
+        ore = float(self.tappa.get("durata_h", 6))
+        treni = EN.treni_gara(ore)
+        nomi = [EN.SLICK[m]["nome"].lower() for m in EN.porta(self.tappa, self.cl)]
+        quali = nomi[0] if len(nomi) == 1 else ", ".join(nomi[:-1]) + " e " + nomi[-1]
+        return (f"Slick: {quali}, {treni} treni nuovi in tutto. Escono fredde dai box: il primo "
+                "giro si va piano, e di piu' con la dura.")
+
     def _prima(self, surf, w: int, h: int) -> None:
         sx = pygame.Rect(28, 88, int((w - 72) * 0.5), h - 88 - 84)
         dx = pygame.Rect(sx.right + 16, 88, w - 28 - sx.right - 16, sx.h)
@@ -217,6 +248,7 @@ class EnduranceScene(Scene):
         ore = float(self.tappa.get("durata_h", 6))
         for riga in (f"Si corre per {ore:.0f} ore. Un pieno dura circa cinquantacinque minuti, un "
                      "treno di gomme due turni, il secondo a fatica.",
+                     self._gomme_della_tappa(),
                      "Un pilota rende il suo per un paio d'ore, poi cala e sbaglia di piu'; a "
                      "quattro ore deve scendere.",
                      "Fermarsi con la bandiera gialla costa meno: gli altri intanto vanno piano.",
@@ -371,10 +403,11 @@ class EnduranceScene(Scene):
         y = r.y + 58
         for lab, val, nota in (
                 ("Energia", v.energia, f"{sim.autonomia_s(v) / 60:.0f} min"),
-                ("Gomme", v.gomma, f"{v.gomma * 100:.0f}%"),
+                (EN.NOMI_GOMMA[v.mescola], v.gomma,
+                 f"{v.gomma * 100:.0f}%, {v.treni} nuov{'o' if v.treni == 1 else 'i'}"),
                 ("Carrozzeria", 1.0 - v.danno, f"{(1.0 - v.danno) * 100:.0f}%")):
             T.text(surf, lab, (r.x + 16, y), 13, T.DIM)
-            T.bar(surf, (r.x + 110, y + 5, r.w - 200, 9), val * 100, 100,
+            T.bar(surf, (r.x + 110, y + 5, r.w - 224, 9), val * 100, 100,
                   T.stat_colour(val * 100, 15, 45))
             T.text(surf, nota, (r.right - 16, y), 13, T.TEXT, align="right")
             y += 21
@@ -385,6 +418,8 @@ class EnduranceScene(Scene):
             messaggio, col = "Le gomme sono sbagliate per questa pista: conviene fermarsi", T.BAD
         elif sim.autonomia_s(v) < AVVISO_S < sim.resta and not v.delegata:
             messaggio, col = "Fra poco ci si ferma: scegli gomme e pilota", T.GOLD
+        elif v.freddo > 0:
+            messaggio, col = f"Gomme fredde: questo giro costa {v.freddo:.0f} secondi", T.WARN
         elif sim.gialla > 0 and v.energia < 0.7 and not v.delegata:
             messaggio, col = "Con la gialla la sosta costa quasi la meta'", T.GOLD
         T.text(surf, messaggio, (r.x + 16, y + 2), 13, col, bold=True, maxw=r.w - 32)

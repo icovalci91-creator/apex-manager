@@ -10,8 +10,9 @@ Da li' viene tutto il resto.
     della Formula 1, dove i giri sono scritti e l'unica cosa che conta e' il
     tempo sul giro.
   * L'energia e' una sola: cinquantacinque chilowattora, e devono bastare. Non
-    ci sono gomme da scegliere ne' benzina da caricare - una mescola sola e un
-    serbatoio elettrico - e quindi la gara e' un problema di gestione e basta.
+    ci sono mescole da scegliere ne' benzina da caricare - una gomma sola, che
+    cala poco, e un serbatoio elettrico - e quindi la gara e' un problema di
+    gestione e basta. Della gomma si decide solo dove va il treno nuovo.
     Chi spinge dall'inizio arriva in fondo a piedi.
   * L'Attack Mode non e' un pulsante: per prenderlo bisogna passare fuori
     dalla traiettoria, in un punto stabilito, e quel passaggio costa tempo
@@ -47,6 +48,19 @@ from .weekend import Weather, follow_gap
 PILOTA_S = 0.055
 # Il passo: 0.90 conserva, 1.10 spinge. Costa e rende meno che in Formula 1
 # perche' li' si guadagna col carico aerodinamico, qui col piede destro.
+GOMMA_S = 0.55                 # secondi al giro fra un treno nuovo e uno finito
+GOMMA_GARA = 0.62              # quanta se ne consuma in una gara, su una pista media
+# I treni da asciutto sono due per evento, e uno se ne va nelle prove. Quello nuovo si
+# mette dove serve di piu': in qualifica, e allora in gara si parte con quello, oppure
+# si qualifica con quello delle prove e si tiene il nuovo per la domenica.
+TRENO_PROVE = 0.55
+TRENO_QUALI = 0.84
+SCELTE_TRENO = {
+    "qualifica": ("Nuovo in qualifica", "Si guadagna in griglia, e in gara si parte con un "
+                                        "treno gia' usato."),
+    "gara": ("Nuovo in gara", "Si qualifica con le gomme delle prove, e in gara si ha piu' "
+                              "gomma negli ultimi giri."),
+}
 PASSO_S = 6.0
 PASSO_MIN = 0.86
 PASSO_MAX = 1.12
@@ -176,7 +190,9 @@ class Corridore:
     damage: float = 0.0
     push_mode: float = 1.0
     passo_manuale: float | None = None
-    # l'energia, che qui e' l'unica cosa che conta
+    gomma: float = 1.0             # quanta ne resta: una mescola sola, e non si cambia
+    treno: str = "qualifica"       # dove e' andato il treno nuovo
+    # l'energia, che qui e' la cosa che conta
     energia: float = 55.0
     energia_max: float = 55.0
     consumo_giro: float = 1.0      # quanta ne beve al giro al passo di adesso
@@ -386,8 +402,8 @@ class EPrix:
     def lap_time_of(self, e: Corridore) -> float:
         """Quanto ci mette a fare un giro, adesso.
 
-        Non c'e' gomma che si consuma ne' benzina che si svuota: quello che
-        muove il cronometro qui e' il piede destro e l'Attack Mode. E' un
+        Quello che muove il cronometro qui e' il piede destro e l'Attack Mode.
+        La gomma cala, ma poco: mezzo secondo fra nuova e finita. E' un
         modello piu' semplice di quello della Formula 1 perche' la macchina e'
         piu' semplice - una mescola, una batteria, nessuna aerodinamica da
         regolare - e perche' quello che decide la gara sta altrove.
@@ -398,6 +414,7 @@ class EPrix:
         if e.attack_attivo > 0:
             t -= ATTACK_GUADAGNO
         t += e.damage * 0.05
+        t += GOMMA_S * (1.0 - e.gomma) ** 1.3
         # la batteria vuota non e' un modo di dire: sotto il cinque per cento
         # la potenza cala e si va a passo di trasferimento
         if e.carica() < 0.05:
@@ -425,6 +442,19 @@ class EPrix:
         if self.safety_car > 0:
             base *= 0.35
         return max(0.05, base)
+
+    def usura_di(self, e: Corridore) -> float:
+        """Quanta gomma se ne va in un giro, al passo di adesso."""
+        pista = 0.6 + 0.8 * float(self.track.traits.get("tyre_wear", 0.5))
+        u = GOMMA_GARA / self.giri_previsti * pista
+        u *= max(PASSO_MIN, min(PASSO_MAX, e.push_mode)) ** 3
+        if e.attack_attivo > 0:
+            u *= 1.3               # quattro ruote motrici a seicento kilowatt
+        u *= 1.0 - 0.5 * (e.tyre_skill - 75.0) / 100.0
+        u *= 1.0 - 0.5 * min(1.0, float(self.weather.wet))
+        if self.safety_car > 0:
+            u *= 0.3
+        return max(0.0, u)
 
     def consumo_riferimento(self, e: Corridore) -> float:
         """Quanto berrebbe a gara lanciata, che e' il numero su cui si fa il conto.
@@ -687,6 +717,7 @@ class EPrix:
             risparmio = SCIA_ENERGIA * max(0.0, e.aria) / SCIA_MAX
             e.energia = max(0.0, e.energia - self.consumo_di(e) * (1.0 - risparmio) * dt / lt)
             e.consumo_giro = self.consumo_di(e)
+            e.gomma = max(0.0, e.gomma - self.usura_di(e) * dt / lt)
             nuovo = int(e.dist // self.track_len)
             if nuovo > e.lap:
                 e.lap = nuovo
@@ -1160,8 +1191,8 @@ def costruisci(gs, track, team=None, formato: str = "eprix") -> list:
             aggression=float(getattr(d, "aggression", 70.0)) if d else
             gs.rng.uniform(55, 85),
             estro=float(getattr(d, "estro", 60.0)) if d else gs.rng.uniform(45, 85),
-            wet_skill=float(getattr(d, "wet_skill", 78.0)) if d else forza,
-            tyre_skill=float(getattr(d, "tyre_skill", 78.0)) if d else forza,
+            wet_skill=float(getattr(d, "wet", 78.0)) if d else forza,
+            tyre_skill=float(getattr(d, "tyre_mgmt", 78.0)) if d else forza,
             confidence=float(getattr(d, "confidence", 65.0)) if d else 65.0,
             strategy_skill=(float(getattr(team, "strategy_strength", 70.0)) if nostro
                             else forza),
@@ -1176,6 +1207,18 @@ class Duello:
     b: str = ""
     vince: str = ""
     fase: str = ""
+
+
+def assegna_treni(gs, track, corridori: list, treno: str = "") -> None:
+    """Dove va il treno nuovo di ognuno. Il giocatore lo dice, gli altri lo decidono."""
+    # dove non si passa la griglia vale di piu', e il nuovo va in qualifica
+    passa = float(track.traits.get("overtaking", 0.5))
+    for e in corridori:
+        if e.is_player and treno in SCELTE_TRENO:
+            e.treno = treno
+        else:
+            e.treno = "gara" if gs.rng.random() < 0.15 + 0.5 * passa else "qualifica"
+        e.gomma = 1.0 if e.treno == "qualifica" else TRENO_PROVE
 
 
 def qualifica(gs, track, corridori: list, rng=None) -> dict:
@@ -1200,6 +1243,7 @@ def qualifica(gs, track, corridori: list, rng=None) -> dict:
         for e in g:
             # un giro solo, con la macchina scarica: conta il pilota
             tempi[e.driver_id] = (track.ref_lap - (e.skill - 75.0) * PILOTA_S
+                                  + GOMMA_S * (1.0 - e.gomma) ** 1.3
                                   + rng.gauss(0.0, 0.35))
     ammessi = []
     tabelle = []
@@ -1254,12 +1298,16 @@ def misura(gs, track) -> None:
         track.rimisura(gs._ref_car())
 
 
-def make_eprix(gs, track, team=None, formato: str = "eprix", weather=None) -> EPrix:
+def make_eprix(gs, track, team=None, formato: str = "eprix", weather=None,
+               treno: str = "") -> EPrix:
     """Prepara un E-Prix: griglia, meteo, energia in cassa."""
     misura(gs, track)
     w = weather or Weather.generate(track, gs.rng)
     corridori = costruisci(gs, track, team, formato)
+    assegna_treni(gs, track, corridori, treno)
     q = qualifica(gs, track, corridori)
+    for e in corridori:
+        e.gomma = 1.0 if e.treno == "gara" else TRENO_QUALI
     sim = EPrix(gs, track, q["griglia"], w, formato=formato, rng=gs.rng)
     sim.qualifica = q
     return sim

@@ -54,6 +54,7 @@ class EPrixScene(Mappa3D, Scene):
         self.track = track
         self.formato = formato
         self.sim = None
+        self.treno = "qualifica"
         self.speed_idx = 2
         self.pts = None
         self.pts_rect = None
@@ -83,10 +84,26 @@ class EPrixScene(Mappa3D, Scene):
             self._build_gara(w, h)
 
     def _build_prep(self, w: int, h: int) -> None:
-        self.widgets.append(Button((w // 2 - 130, h - 120, 260, 46),
+        self.widgets.append(Button((w // 2 - 130, h - 98, 260, 46),
                                    "VIA ALL'E-PRIX", self.via, "primary"))
+        # dove va il treno nuovo: e' l'unica scelta di gomme che c'e' in Formula E
+        r = self._riquadro_treno(w, h)
+        meta = (r.w - 8) // 2
+        for i, (k, (nome, _nota)) in enumerate(EP.SCELTE_TRENO.items()):
+            b = Button((r.x + i * (meta + 8), r.y, meta, 32), nome, style="tab")
+            b.on_click = (lambda k=k: self.scegli_treno(k))
+            b.active = self.treno == k
+            self.widgets.append(b)
         self.widgets.append(Button((40, h - 74, 140, 34), "Torna indietro",
                                    self.esci, "ghost"))
+
+    def _riquadro_treno(self, w: int, h: int) -> pygame.Rect:
+        x = 40 + int((w - 80) * 0.54) + 20
+        return pygame.Rect(x, h - 110 - 96, w - 40 - 20 - x, 32)
+
+    def scegli_treno(self, quale: str) -> None:
+        self.treno = quale
+        self.build()
 
     def _build_quali(self, w: int, h: int) -> None:
         finita = self.q_passo >= len(self._passi_quali())
@@ -242,7 +259,7 @@ class EPrixScene(Mappa3D, Scene):
     def via(self) -> None:
         w = Weather.generate(self.track, self.gs.rng)
         self.sim = EP.make_eprix(self.gs, self.track, self.gs.player,
-                                 formato=self.formato, weather=w)
+                                 formato=self.formato, weather=w, treno=self.treno)
         self.speed_idx = 2
         self.fase = "quali"
         self.q_passo = 0
@@ -579,6 +596,11 @@ class EPrixScene(Mappa3D, Scene):
             y += 24
         T.paragraph(surf, getattr(self.track, "nota", "") or "", (c.x + 20, y),
                     13, T.DIM, maxw=c.w - 40)
+        q = self._riquadro_treno(w, h)
+        T.text(surf, "I due treni da asciutto: uno e' andato nelle prove", (q.x, q.y - 24),
+               13, T.DIM_2, maxw=q.w)
+        T.paragraph(surf, EP.SCELTE_TRENO[self.treno][1], (q.x, q.bottom + 8), 13, T.DIM,
+                    maxw=q.w)
 
     def _draw_quali(self, surf, w: int, h: int) -> None:
         """I due gruppi e il tabellone dei duelli, che si riempie da solo."""
@@ -889,9 +911,9 @@ class EPrixScene(Mappa3D, Scene):
         T.text(surf, f"{margine:+.1f} giri", (r.right - 14, y - 1), 13, cm, mono=True,
                align="right", bold=True)
         if e.push_mode < 0.995:
-            GG.pastiglia(surf, r.right - 150, y - 2, "RISPARMIO", T.WARN)
+            GG.pastiglia(surf, r.right - 172, y - 2, "RISPARMIO", T.WARN)
         elif e.push_mode > 1.005:
-            GG.pastiglia(surf, r.right - 150, y - 2, "SPINGE", T.OK)
+            GG.pastiglia(surf, r.right - 172, y - 2, "SPINGE", T.OK)
         # ---- riga tre: Attack Mode e Pit Boost
         y = r.y + 64
         if e.attack_attivo > 0:
@@ -929,6 +951,9 @@ class EPrixScene(Mappa3D, Scene):
                (r.x + 224, y), 13,
                GG.VIOLA if e.best_lap and abs(e.best_lap - sim.best_lap) < 0.002
                else T.WHITE, mono=True, bold=True)
+        T.text(surf, f"{e.gomma * 100:.0f}%", (r.right - 14, y), 13,
+               T.stat_colour(e.gomma * 100, 20, 45), mono=True, bold=True, align="right")
+        T.text(surf, "GOMME", (r.right - 54, y + 2), 10, GG.GRIGIO, bold=True, align="right")
         # ---- la radio
         if e.domanda:
             resta = e.domanda["scadenza"] - e.lap
