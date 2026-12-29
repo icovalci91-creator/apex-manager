@@ -364,7 +364,7 @@ class Collaudo:
         ws = S.WeekendState(track=tr, weather=self.Weather.generate(tr, gs.rng))
         # le gomme si consegnano prima di scendere in pista: il giocatore prende
         # il consiglio degli ingegneri, le altre scelgono da se'
-        self.TY.allocate(gs, ws, self.TY.suggested(tr))
+        self.TY.allocate(gs, ws)
         for _ in range(S.practice_sessions(tr)):
             S.run_practice(gs, ws)
         if tr.sprint:

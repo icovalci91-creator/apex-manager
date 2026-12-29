@@ -35,14 +35,14 @@ class WeekendState:
     sprint_times: dict = field(default_factory=dict)
     quali_phase: dict = field(default_factory=dict)   # fin dove e' arrivato ognuno
     sprint_phase: dict = field(default_factory=dict)
-    tyre_choice: dict = field(default_factory=dict)  # team_id -> set scelti per mescola
+    tenute: dict = field(default_factory=dict)       # team_id -> i treni tenuti per la gara
     tyre_stock: dict = field(default_factory=dict)   # driver_id -> set ancora a disposizione
     tyre_used: dict = field(default_factory=dict)    # driver_id -> [[mescola, consumo], ...]
     vita_vera: dict = field(default_factory=dict)    # quanto durano davvero, contro il previsto
     lunghi: dict = field(default_factory=dict)       # team_id -> quello che ha misurato
     lungo_scelto: dict = field(default_factory=dict) # driver_id -> mescola del prossimo lungo
     limite_giri: int = 0                             # massimo per treno, zero se non c'e'
-    tyres_published: bool = False                    # le scelte sono state rese pubbliche
+    tyres_published: bool = False                    # i treni sono nel camion
     practice_times: dict = field(default_factory=dict)  # il meglio di ognuno nelle libere
     # quanta gomma e' stata stesa sull'asfalto: cresce turno dopo turno e la
     # pioggia la porta via. E' il motivo per cui la domenica si gira piu' forte

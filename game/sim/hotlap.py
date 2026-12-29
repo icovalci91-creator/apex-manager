@@ -518,6 +518,9 @@ class LapSession:
             voluta = lunghi.scelta(gs, ws, e.driver_id)
             return tyres.best_available(ws, e.driver_id,
                                         (voluta, "medium", "hard", "soft")), True
+        if self.kind == "sprint" and precedente:
+            # nella Sprint Qualifying e' concesso un treno solo per turno
+            return precedente, False
         st = tyres.stock_of(ws, e.driver_id)
         voluta = imposta or "soft"
         # quanti se ne devono lasciare stare: quelli della domenica sempre,

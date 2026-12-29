@@ -101,7 +101,7 @@ def scelta(gs, ws, driver_id: str) -> str:
     team = next((t for t in gs.teams.values() if driver_id in t.drivers), None)
     if team is None:
         return "medium"
-    tenute = tyres.reserves(ws.track)
+    tenute = tyres.reserves(ws.track, tyres.tenuta_di(gs, ws, driver_id))
     sa = stima(ws, team.id)
     peso = {"medium": 1.0, "hard": 0.97, "soft": 0.75}
     voti = sorted(tyres.MESCOLE, key=lambda m: -sa[m][1] * peso[m])
@@ -111,21 +111,28 @@ def scelta(gs, ws, driver_id: str) -> str:
     return libere[min(seconda, len(libere) - 1)]
 
 
-def previsione(gs, ws, team) -> list:
-    """(mescola, giri attesi in gara, di quanto si puo' sbagliare), dalla morbida."""
+def macchina_tipo(gs, ws, team):
+    """Come questa squadra tratta le gomme qui, per i conti che si fanno senza una gara."""
     from . import gomme as GO
-    from . import weekend as W
     from . import pace
     from ..core import driving
     d = next(iter(gs.drivers_of(team.id)), None)
     if d is None:
-        return []
+        return None
     dolci = [GO.dolcezza(t.car) for t in gs.teams.values()]
     cura, asse = GO.carattere(team, ws.track, driving.setup_of(team, d),
                               team.car.optimal_setup(ws.track, d, pace.of_weekend(ws, "gp")),
                               sum(dolci) / max(1, len(dolci)))
-    e = SimpleNamespace(tyre_skill=d.tyre_mgmt, stima_vita=None, cura_gomme=cura,
-                        asse_gomme=asse)
+    return SimpleNamespace(tyre_skill=d.tyre_mgmt, stima_vita=None, cura_gomme=cura,
+                           asse_gomme=asse, stock=None)
+
+
+def previsione(gs, ws, team) -> list:
+    """(mescola, giri attesi in gara, di quanto si puo' sbagliare), dalla morbida."""
+    from . import weekend as W
+    e = macchina_tipo(gs, ws, team)
+    if e is None:
+        return []
     deg = float((gs.regulations.get("tyres") or {}).get("deg_multiplier", 1.0))
     s = stima(ws, team.id)
     fuori = []

@@ -286,7 +286,7 @@ def avanza(gs, note: list, gran_premi: int = 1, massimo: int = 12) -> list:
         return []
     servono = [(SEASON, "prossimo_evento"), (SEASON, "apply_result"), (SEASON, "after_race"),
                (S, "WeekendState"), (S, "run_qualifying"), (S, "make_race"),
-               (TY, "allocate"), (TY, "suggested"), (Weather, "generate"),
+               (TY, "allocate"), (Weather, "generate"),
                (FE, "simula_gara"), (WEC, "avanza")]
     manca = [n for m, n in servono if not hasattr(m, n)]
     if manca:
@@ -307,7 +307,7 @@ def avanza(gs, note: list, gran_premi: int = 1, massimo: int = 12) -> list:
         else:
             tr = ev["pista"]
             ws = S.WeekendState(track=tr, weather=Weather.generate(tr, gs.rng))
-            TY.allocate(gs, ws, TY.suggested(tr))
+            TY.allocate(gs, ws)
             S.run_qualifying(gs, ws, "gp")
             sim = S.make_race(gs, ws, kind="gp")
             sim.fast_forward()

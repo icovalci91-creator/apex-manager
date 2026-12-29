@@ -238,7 +238,7 @@ class Gioco:
         S = self.session
         ws = S.WeekendState(track=tr, weather=self.Weather.generate(tr, gs.rng))
         if self.tyres is not None and hasattr(self.tyres, "allocate"):
-            self.tyres.allocate(gs, ws, self.tyres.suggested(tr))
+            self.tyres.allocate(gs, ws)
         for _ in range(S.practice_sessions(tr)):
             S.run_practice(gs, ws)
         if getattr(tr, "sprint", False):

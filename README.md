@@ -1229,18 +1229,23 @@ perde 4 M$ all'inizio e ne guadagna 4 quando vince.
 
 Il weekend comincia prima di scendere in pista. Il fornitore nomina tre mescole della sua
 gamma - da C1, la più dura, a C5 - scelte in base a quanta energia il tracciato mette
-nelle gomme: **C1-C2-C3 a Losail**, **C2-C3-C4 a Bahrain e Silverstone**, **C3-C4-C5 a
+nelle gomme: **C1-C2-C3 a Losail e Silverstone**, **C2-C3-C4 a Bahrain e Madrid**, **C3-C4-C5 a
 Monaco**. Nel 2026 le mescole sono tornate cinque: la C6 provata nel 2025 non c'è più. E non è
 solo un'etichetta: ognuna ha il suo passo, la sua durata e la sua temperatura. La "morbida" di
 Monaco e quella di Silverstone sono due gomme diverse, e fra C4 e C5 c'è più differenza che
 fra C2 e C3. Quanto vale ogni mescola in gara, al giro contro la media, è scritto accanto al
-nome quando si scelgono i set.
+nome nella pagina delle gomme.
 
-Poi si scelgono i set. Tredici per pilota (dodici nei weekend con la sprint), di cui tre
-li decide il regolamento - due mescole tenute per la gara e una morbida riservata al Q3 -
-e **dieci si dividono come si vuole**. La scelta si consegna prima di arrivare in pista e
-da quel momento e' pubblica: finche' non consegni la tua non sai cosa hanno in mano gli
-altri, e appena consegni le vedi tutte.
+**I treni sono uguali per tutti**, come nel 2026 vero: **due dure, tre medie e otto morbide** per
+pilota su ogni pista, e **due, quattro e sei** nei weekend con la sprint. La squadra non sceglie
+quanti averne, sceglie come spenderli. Le libere ne bruciano due a sessione, quattro morbide
+servono il sabato, e prima di scendere in pista si decide **quanti treni nuovi tenere per la
+gara**: una dura e una media, oppure un terzo treno, dura o media, che si paga con un venerdì
+meno completo. Su quasi tutte le piste il terzo treno sulla carta non cambia niente; dove si va
+su due soste, come a Budapest, vale da qualche secondo a mezzo minuto, e il muretto lo dice. Nella Sprint
+Qualifying è concesso un solo treno per turno.
+
+Le sprint sono quelle del 2026: Shanghai, Miami, Montréal, Silverstone, Zandvoort e Singapore.
 
 **I lunghi del venerdì misurano quanto dura la gomma.** Ogni fine settimana le mescole durano
 un po' più o un po' meno del previsto, fino a un quinto, e nessuno lo sa prima di girare. Nella

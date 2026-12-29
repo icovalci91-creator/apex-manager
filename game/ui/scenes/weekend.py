@@ -59,13 +59,15 @@ class WeekendScene(Mappa3D, Scene):
             gs.weekend = S.WeekendState(track=self.track, gara=gs.round,
                                         weather=Weather.generate(self.track, gs.rng))
         self.ws = gs.weekend
-        # il weekend comincia prima di scendere in pista: si scelgono le gomme.
+        # il weekend comincia prima di scendere in pista: si decide cosa fare delle gomme.
         # Con la sprint in programma il fine settimana ha due qualifiche: la
         # Sprint Qualifying schiera la sprint, poi si rimette mano alla macchina
         # e la qualifica vera schiera il gran premio.
         self.stage = self.ws.fase if ripreso is not None else "gomme"
         # gomme|prove|sq|sprint|assetto|qualifica|gara|fine
-        self.tyre_pick = TY.suggested(self.track)
+        self.conti_gomme = TY.conti_tenuta(gs, self.ws, gs.player)
+        self.tenuta = ((self.ws.tenute or {}).get(gs.player_team)
+                       or TY.tenuta_consigliata(self.conti_gomme))
         self.sim = None
         self.turno = None          # il turno in pista che si sta guardando
         self.speed_idx = 2
@@ -87,7 +89,7 @@ class WeekendScene(Mappa3D, Scene):
         # chi e' pagato per farlo
         self.spettatore = not ruoli.decide(gs, "gara")
         if self.spettatore and self.stage == "gomme":
-            TY.allocate(gs, self.ws, self.tyre_pick)
+            TY.allocate(gs, self.ws, self.tenuta)
             self.stage = "prove"
         # la preparazione delle squadre del computer e' gia' stata fatta quando
         # il calendario e' avanzato: qui si corre e basta
@@ -157,58 +159,31 @@ class WeekendScene(Mappa3D, Scene):
                                        "ghost"))
 
     # ------------------------------------------------------------- gomme
+    def _riga_tenuta(self, w: int, h: int, i: int) -> pygame.Rect:
+        return pygame.Rect(44, 92 + 196 + i * 38, int(w * 0.42) - 32, 32)
+
     def _build_tyres(self, w: int, h: int) -> None:
-        left = pygame.Rect(28, 92, w * 0.42, h - 190)
-        self.tyre_buttons = []
-        if not self.ws.tyres_published:
-            y = left.y + 120
-            for m in TY.MESCOLE:
-                # ancorati al bordo destro del pannello: su finestre strette la
-                # colonna "quanti set in tutto" arrivava a coprirli
-                meno = Button((left.right - 250, y, 34, 30), "-")
-                meno.on_click = (lambda k=m: self._bump(k, -1))
-                piu = Button((left.right - 190, y, 34, 30), "+")
-                piu.on_click = (lambda k=m: self._bump(k, +1))
-                self.widgets += [meno, piu]
-                y += 40
-            self.widgets.append(Button((left.x + 20, left.bottom - 118, 240, 38),
-                                       "Consiglio degli ingegneri", self.suggest_tyres,
-                                       "ghost"))
-            b = Button((left.x + 20, left.bottom - 68, 300, 44),
-                       "Consegna la scelta", self.confirm_tyres, "primary")
-            b.enabled = TY.is_valid(self.track, self.tyre_pick)[0]
+        for i, k in enumerate(TY.opzioni(self.track)):
+            b = Button(self._riga_tenuta(w, h, i), TY.TENUTE[k][0], style="tab")
+            b.on_click = (lambda k=k: self.tieni(k))
+            b.active = self.tenuta == k
+            b.enabled = not self.ws.tyres_published
             self.widgets.append(b)
-        else:
-            self.widgets.append(Button((w - 300, h - 140, 260, 44),
-                                       "Vai alle prove libere", self.to_practice,
-                                       "primary"))
-        self.widgets.append(Button((40, h - 96, 180, 40), "Abbandona", self.app.pop, "ghost"))
+        self.widgets.append(Button((w - 300, h - 90, 260, 44), "Vai alle prove libere",
+                                   self.to_practice, "primary"))
+        self.widgets.append(Button((40, h - 88, 180, 40), "Abbandona", self.app.pop, "ghost"))
 
     def _bottone_analisi(self, rect, scritta: str) -> None:
         if self.gs.analisi:
             self.widgets.append(Button(rect, scritta, lambda: apri_analisi(self.app), "normal"))
 
-    def _bump(self, mescola: str, verso: int) -> None:
-        n = self.tyre_pick.get(mescola, 0) + verso
-        liberi = TY.free_sets(self.track)
-        usati = sum(self.tyre_pick.values()) - self.tyre_pick.get(mescola, 0)
-        self.tyre_pick[mescola] = max(0, min(liberi - usati, n))
-        self.build()
-
-    def suggest_tyres(self) -> None:
-        self.tyre_pick = TY.suggested(self.track)
-        self.build()
-
-    def confirm_tyres(self) -> None:
-        ok, why = TY.is_valid(self.track, self.tyre_pick)
-        if not ok:
-            self.app.toast(why)
-            return
-        TY.allocate(self.gs, self.ws, self.tyre_pick)
-        self.app.toast("Scelte consegnate: adesso sono pubbliche per tutti.")
+    def tieni(self, quale: str) -> None:
+        self.tenuta = quale
         self.build()
 
     def to_practice(self) -> None:
+        if not self.ws.tyres_published:
+            TY.allocate(self.gs, self.ws, self.tenuta)
         self.stage = "prove"
         self.build()
 
@@ -910,85 +885,84 @@ class WeekendScene(Mappa3D, Scene):
 
     def _draw_tyres(self, surf) -> None:
         w, h = surf.get_size()
-        gs, tr, ws = self.gs, self.track, self.ws
+        tr = self.track
         pygame.draw.rect(surf, T.PANEL_2, (0, 0, w, 72))
         T.text(surf, tr.gp.upper(), (28, 12), 24, T.TEXT, bold=True)
         T.text(surf, f"{tr.name} - mescole portate dal fornitore: "
                      f"{TY.nomination_label(tr)}"
                      + (f", massimo {TY.limite(tr)} giri per treno" if TY.limite(tr) else ""),
                (28, 42), 14, T.DIM)
-        T.text(surf, "SCELTA DELLE GOMME", (w - 28, 20), 22, T.ACCENT, bold=True,
+        T.text(surf, "LE GOMME DEL WEEKEND", (w - 28, 20), 22, T.ACCENT, bold=True,
                align="right")
 
         left = pygame.Rect(28, 92, w * 0.42, h - 190)
         T.panel(surf, left, T.PANEL, radius=10, border=T.LINE)
-        T.text(surf, "LA NOSTRA SCELTA", (left.x + 20, left.y + 16), 12, T.DIM_2, bold=True)
-        liberi = TY.free_sets(tr)
-        messi = sum(self.tyre_pick.values())
-        nom = TY.nomination(tr)
-        T.text(surf, f"{liberi} set liberi, piu' i {sum(TY.OBBLIGATORI.values())} "
-                     f"del regolamento", (left.x + 20, left.y + 44), 13, T.DIM,
-               maxw=left.w - 170)
-        T.text(surf, f"assegnati {messi} su {liberi}", (left.right - 20, left.y + 44), 13,
-               T.OK if messi == liberi else T.WARN, bold=True, align="right")
-
-        y = left.y + 120
+        treni = TY.assegnati(tr)
+        T.text(surf, f"I {sum(treni.values())} TRENI DI OGNI PILOTA, UGUALI PER TUTTI",
+               (left.x + 20, left.y + 16), 12, T.DIM_2, bold=True, maxw=left.w - 40)
+        colori = {"soft": (225, 6, 0), "medium": (255, 214, 0), "hard": (235, 235, 235)}
+        y = left.y + 40
         for m in TY.MESCOLE:
-            n = self.tyre_pick.get(m, 0)
-            tot = n + TY.OBBLIGATORI[m]
-            col = {"soft": (225, 6, 0), "medium": (255, 214, 0),
-                   "hard": (235, 235, 235)}[m]
-            pygame.draw.circle(surf, col, (left.x + 34, y + 15), 11, 4)
-            T.text(surf, TY.LABEL[m], (left.x + 56, y + 6), 16, T.TEXT, bold=True)
-            T.text(surf, self._mescola_in_breve(tr, m), (left.x + 150, y + 8), 13, T.DIM,
-                   maxw=left.w - 380)
-            if not ws.tyres_published:
-                T.text(surf, f"{n}", (left.right - 200, y + 4), 18, T.TEXT, bold=True,
-                       align="right")
-            T.text(surf, f"{tot} set in tutto", (left.right - 20, y + 8), 13, T.DIM,
+            pygame.draw.circle(surf, colori[m], (left.x + 34, y + 13), 10, 4)
+            T.text(surf, TY.LABEL[m], (left.x + 56, y + 4), 16, T.TEXT, bold=True)
+            T.text(surf, self._mescola_in_breve(tr, m), (left.x + 150, y + 6), 13, T.DIM,
+                   maxw=left.w - 230)
+            T.text(surf, str(treni[m]), (left.right - 24, y + 2), 20, T.TEXT, bold=True,
                    align="right")
-            y += 40
-
-        if not ws.tyres_published:
-            T.text(surf, "Chi carica morbide fa un giro secco migliore e finisce le gomme",
-                   (left.x + 20, left.bottom - 176), 12, T.DIM_2, maxw=left.w - 40)
-            T.text(surf, "in gara; chi carica dure vive peggio il venerdi' e meglio la",
-                   (left.x + 20, left.bottom - 160), 12, T.DIM_2, maxw=left.w - 40)
-            T.text(surf, "domenica. Consegnata la scelta non si torna indietro.",
-                   (left.x + 20, left.bottom - 144), 12, T.DIM_2, maxw=left.w - 40)
-        else:
-            T.text(surf, "Scelta consegnata e pubblicata.", (left.x + 20, left.bottom - 144),
-                   13, T.OK, maxw=left.w - 40)
+            y += 36
+        T.text(surf, "TRENI NUOVI DA TENERE PER LA GARA", (left.x + 20, left.y + 170), 12,
+               T.DIM_2, bold=True, maxw=left.w - 40)
+        opz = TY.opzioni(tr)
+        y = self._riga_tenuta(w, h, len(opz)).y + 6
+        y += T.paragraph(surf, TY.TENUTE[self.tenuta][2], (left.x + 20, y), 13, T.DIM,
+                         maxw=left.w - 40) + 8
+        T.paragraph(surf, self._consiglio_gomme(), (left.x + 20, y), 13, T.OK,
+                    maxw=left.w - 40)
 
         right = pygame.Rect(w * 0.44 + 28, 92, w * 0.56 - 60, h - 190)
         T.panel(surf, right, T.PANEL, radius=10, border=T.LINE)
-        T.text(surf, "SCELTE DI TUTTI", (right.x + 20, right.y + 16), 12, T.DIM_2, bold=True)
-        if not ws.tyres_published:
-            T.text(surf, "Le scelte si consegnano insieme e vengono pubblicate tutte",
-                   (right.x + 20, right.y + 60), 14, T.DIM, maxw=right.w - 40)
-            T.text(surf, "in una volta: finche' non consegniamo la nostra, cosa hanno",
-                   (right.x + 20, right.y + 80), 14, T.DIM, maxw=right.w - 40)
-            T.text(surf, "in mano gli altri non lo sa nessuno.",
-                   (right.x + 20, right.y + 100), 14, T.DIM, maxw=right.w - 40)
-            return
-        T.text(surf, "morbide   medie   dure", (right.right - 20, right.y + 16), 11,
-               T.DIM_2, align="right")
-        yy = right.y + 46
-        ordine = sorted(gs.teams.values(), key=lambda t: t.last_position)
-        for team in ordine:
-            st = TY.full_stock_from(ws.tyre_choice.get(team.id, {}))
-            mio = team.is_player
-            T.panel(surf, (right.x + 16, yy, right.w - 32, 26),
-                    T.PANEL_3 if mio else T.PANEL_2, radius=6)
-            pygame.draw.rect(surf, T.hex_rgb(team.colour), (right.x + 20, yy + 5, 3, 16))
-            T.text(surf, team.short, (right.x + 32, yy + 5), 14,
-                   T.TEXT if mio else T.DIM, bold=mio, maxw=right.w * 0.4)
-            x = right.right - 150
-            for m, col in (("soft", (225, 6, 0)), ("medium", (255, 214, 0)),
-                           ("hard", (235, 235, 235))):
-                T.text(surf, f"{st[m]}", (x, yy + 5), 15, col, bold=True, align="right")
-                x += 48
-            yy += 30
+        T.text(surf, "DOVE VANNO A FINIRE", (right.x + 20, right.y + 16), 12, T.DIM_2, bold=True)
+        y = right.y + 46
+        for titolo, testo in self._programma_gomme():
+            T.text(surf, titolo, (right.x + 20, y), 15, T.TEXT, bold=True)
+            y += 22
+            y += T.paragraph(surf, testo, (right.x + 20, y), 13, T.DIM, maxw=right.w - 40) + 12
+
+    def _consiglio_gomme(self) -> str:
+        """Cosa ne pensa il muretto, coi secondi che ci ballano."""
+        conti = self.conti_gomme
+        if not conti:
+            return ""
+        scelta = TY.tenuta_consigliata(conti)
+        nome = TY.TENUTE[scelta][0]
+        if scelta == "due":
+            return (f"Il muretto terrebbe {nome}: qui il terzo treno nuovo sulla carta non "
+                    "cambia la gara. Serve solo se la domenica va storta.")
+        return (f"Il muretto terrebbe {nome}: sulla carta vale {conti['due'] - conti[scelta]:.0f} "
+                "secondi di gara.")
+
+    def _programma_gomme(self) -> list:
+        """Sessione per sessione, quanti treni se ne vanno."""
+        n = S.practice_sessions(self.track)
+        prove = ("Libere" if n == 1 else f"Libere, {n} sessioni",
+                 f"{TY.SET_PER_SESSIONE} treni a sessione, uno per il lungo e uno per il giro "
+                 "secco, che poi si restituiscono. Su cosa si fa il lungo lo scegli nella pagina "
+                 "delle prove.")
+        gara = ("Gara", "I treni tenuti da parte e quelli gia' usati ancora buoni. Con l'asciutto "
+                        "servono almeno due mescole diverse.")
+        if self.track.sprint:
+            return [prove,
+                    ("Qualifica sprint", "Una media nuova in SQ1, una in SQ2, una morbida in SQ3: "
+                                         "un treno solo per turno."),
+                    ("Sprint", "Una media, se ne resta una nuova."),
+                    ("Qualifica", "Le morbide rimaste. Chi le ha bruciate prima gira su gomme "
+                                  "usate."),
+                    gara]
+        return [prove,
+                ("Qualifica", f"{TY.MORBIDE_SABATO} morbide nuove: una "
+                              "per turno e la seconda uscita in Q3. Una resta da parte per l'ultimo "
+                              "turno."),
+                gara]
 
     def _draw_prep(self, surf) -> None:
         w, h = surf.get_size()

@@ -11765,7 +11765,7 @@
    "laps": 72,
    "corners": 14,
    "pit_loss": 20.0,
-   "sprint": false,
+   "sprint": true,
    "traits": {
     "downforce": 0.85,
     "power": 0.45,
@@ -16709,7 +16709,7 @@
    "laps": 71,
    "corners": 15,
    "pit_loss": 20.0,
-   "sprint": true,
+   "sprint": false,
    "traits": {
     "downforce": 0.65,
     "power": 0.7,
@@ -18364,7 +18364,7 @@
    "laps": 57,
    "corners": 16,
    "pit_loss": 22.0,
-   "sprint": true,
+   "sprint": false,
    "traits": {
     "downforce": 0.8,
     "power": 0.6,

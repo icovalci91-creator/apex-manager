@@ -40,7 +40,7 @@ def _gara(pista: str, seme: int, squadra: str = "ferrari", durata: float = 1.0):
     track = next(t for t in gs.tracks if t.id == pista)
     # tempo fisso e asciutto: la pioggia, quando serve, la si mette a mano
     ws = S.WeekendState(track=track, weather=Weather(track_temp=36.0, air_temp=24.0))
-    tyres.allocate(gs, ws, tyres.suggested(track))
+    tyres.allocate(gs, ws)
     S.run_qualifying(gs, ws, "gp")
     gs.race_distance = durata
     sim = S.make_race(gs, ws)

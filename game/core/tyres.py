@@ -1,17 +1,15 @@
-"""Le gomme del weekend: cosa porta il fornitore, e quante se ne sceglie ciascuno.
+"""Le gomme del weekend: cosa porta il fornitore, e cosa ne resta la domenica.
 
 Prima di ogni gran premio il fornitore nomina tre mescole della sua gamma - la
 piu' dura, la media e la morbida di quel fine settimana - scelte in base a
-quanta energia il tracciato mette nelle gomme: a Losail e a Barcellona le piu'
+quanta energia il tracciato mette nelle gomme: a Losail e a Silverstone le piu'
 dure, a Monaco e a Las Vegas le piu' morbide.
 
-Poi ogni squadra decide come riempire i tredici set che le spettano. Tre sono
-obbligati dal regolamento: due mescole diverse tenute per la gara e un set
-della morbida riservato al Q3. Gli altri dieci se li divide come vuole, e la
-scelta va comunicata prima di arrivare in pista, dopodiche' la federazione
-pubblica quella di tutti. Da li' in avanti si corre con quello che si e'
-portato: chi ha caricato morbide fa un giro secco migliore e finisce le gomme
-in gara, chi ha caricato dure vive il venerdi' peggio e la domenica meglio.
+Quanti treni di ognuna non lo decide la squadra: lo dice il regolamento, uguale
+per tutti e su tutte le piste. Due dure, tre medie e otto morbide; con la sprint
+due, quattro e sei. Quello che si decide e' come spenderli: nelle libere se ne
+bruciano due a sessione, che poi si restituiscono, e chi vuole avere tre treni da
+gara la domenica deve fare i lunghi del venerdi' con quello che gli resta.
 """
 from __future__ import annotations
 
@@ -23,9 +21,29 @@ LABEL = {"soft": "Morbida", "medium": "Media", "hard": "Dura"}
 
 SETS_GP = 13              # set a disposizione in un weekend normale
 SETS_SPRINT = 12          # nel weekend con la sprint se ne portano meno
-# Quelli che il regolamento decide al posto tuo: due mescole diverse messe da
-# parte per la gara e una morbida che si puo' usare solo in Q3.
-OBBLIGATORI = {"hard": 1, "medium": 1, "soft": 1}
+# Quanti per mescola: articolo 30.2 del regolamento sportivo, e le schede dei gran
+# premi del 2026 danno gli stessi numeri a Monaco, a Losail e a Silverstone.
+ASSEGNATI_GP = {"hard": 2, "medium": 3, "soft": 8}
+ASSEGNATI_SPRINT = {"hard": 2, "medium": 4, "soft": 6}
+
+# I treni nuovi da gara che si tengono da parte: due per mescola diversa li impone
+# il regolamento, il terzo e' una scelta e costa un lungo del venerdi'.
+TENUTE = {
+    "due": ("1 dura e 1 media", {"hard": 1, "medium": 1},
+            "Il minimo del regolamento. Resta un treno in piu' da spendere il venerdi', ma per "
+            "due soste serve gomma usata."),
+    "dure": ("2 dure e 1 media", {"hard": 2, "medium": 1},
+             "Per chi pensa a due soste, o a un tratto lungo in fondo. La dura il venerdi' non "
+             "la si prova."),
+    "medie": ("1 dura e 2 medie", {"hard": 1, "medium": 2},
+              "Per due soste veloci. Il venerdi' un lungo lo si fa sulla morbida."),
+}
+
+
+def opzioni(track) -> tuple:
+    """I modi di tenersi i treni da gara. Con la sprint le medie sono gia' impegnate:
+    due in SQ1 e SQ2 e una nella sprint, e per la domenica ne resta una sola."""
+    return ("due", "dure") if getattr(track, "sprint", False) else tuple(TENUTE)
 
 # Che gomma e' ognuna, col suo numero e non col colore che le si dipinge la
 # domenica: la morbida di Silverstone e quella di Monaco sono due mescole
@@ -51,9 +69,11 @@ SPECIFICA = {
 PASSO_GARA = 0.58
 
 # Dove il fornitore non ha portato quello che direbbe il consumo da solo, nel
-# 2026: a Suzuka e' andato sul durissimo per le curve veloci, a Budapest e a
-# San Paolo sul morbido perche' la dura non la montava nessuno.
-NOMINE = {"suzuka": 1, "hungaroring": 3, "interlagos": 3}
+# Dove il fornitore non ha portato quello che direbbe il consumo da solo, nel
+# 2026: a Suzuka e a Silverstone e' andato sul durissimo per le curve veloci, a
+# Budapest e a San Paolo sul morbido perche' la dura non la montava nessuno.
+NOMINE = {"suzuka": 1, "silverstone": 1, "madrid": 2, "miami": 3, "redbullring": 3,
+          "hungaroring": 3, "singapore": 3, "interlagos": 3}
 
 
 def nomination(track) -> dict:
@@ -153,88 +173,70 @@ def total_sets(track) -> int:
     return SETS_SPRINT if getattr(track, "sprint", False) else SETS_GP
 
 
-def free_sets(track) -> int:
-    return total_sets(track) - sum(OBBLIGATORI.values())
-
-
-def is_valid(track, scelta: dict) -> tuple:
-    """Una scelta sta in piedi se i conti tornano. Ritorna (va bene, perche')."""
-    if any(scelta.get(m, 0) < 0 for m in MESCOLE):
-        return False, "Non si possono scegliere set negativi."
-    n = sum(scelta.get(m, 0) for m in MESCOLE)
-    liberi = free_sets(track)
-    if n != liberi:
-        return False, f"Vanno assegnati esattamente {liberi} set liberi: ne hai messi {n}."
-    return True, ""
-
-
-def full_stock(track, scelta: dict) -> dict:
-    """I set totali per pilota: quelli scelti piu' quelli obbligatori."""
-    return {m: int(scelta.get(m, 0)) + OBBLIGATORI[m] for m in MESCOLE}
+def assegnati(track) -> dict:
+    """I treni di un pilota per questo weekend, mescola per mescola."""
+    return dict(ASSEGNATI_SPRINT if getattr(track, "sprint", False) else ASSEGNATI_GP)
 
 
 # ------------------------------------------------------------------ le scelte
-def suggested(track, aggressivita: float = 0.5) -> dict:
-    """Come la riempirebbe un ingegnere di gara.
+def conti_tenuta(gs, ws, team) -> dict:
+    """Quanto costerebbe la gara, in secondi, coi treni tenuti da parte in ogni modo.
 
-    Dove le gomme si consumano si portano piu' dure, dove il giro secco decide
-    tutto si portano piu' morbide. L'aggressivita' e' quanto si e' disposti a
-    scommettere sulla qualifica invece che sulla domenica.
+    E' il conto del muretto prima di scendere in pista, con la durata prevista e non
+    quella vera: la stessa penna con cui la domenica si scrive il piano.
     """
-    liberi = free_sets(track)
-    wear = float(track.traits.get("tyre_wear", 0.6))
-    sorpassi = float(track.traits.get("overtaking", 0.5))
-    # dove non si sorpassa la qualifica vale doppio, quindi morbide
-    voglia = (0.12 + 0.45 * (1.0 - wear) + 0.25 * (1.0 - sorpassi)
-              + 0.75 * (aggressivita - 0.5))
-    voglia = max(0.0, min(1.0, voglia))
-    soft = int(round(liberi * (0.35 + 0.42 * voglia)))
-    hard = int(round(liberi * (0.05 + 0.30 * wear) * (1.20 - 0.40 * voglia)))
-    soft = max(2, min(liberi - 3, soft))
-    hard = max(0, min(liberi - soft - 2, hard))
-    medium = liberi - soft - hard
-    # senza medie la domenica non si va da nessuna parte, e nel weekend sprint
-    # il regolamento ne vuole due buone per SQ1 e SQ2
-    minimo = 3 if getattr(track, "sprint", False) else 2
-    if medium < minimo:
-        soft -= minimo - medium
-        medium = minimo
-    return {"soft": soft, "medium": medium, "hard": hard}
+    from ..sim import lunghi
+    from ..sim import session as S
+    from ..sim import strategia as ST
+    e = lunghi.macchina_tipo(gs, ws, team)
+    if e is None:
+        return {}
+    track, reg = ws.track, gs.regulations
+    laps = S.race_laps(gs, track, "gp")
+    quota = laps / max(1.0, float(track.laps))
+    sport = reg["sporting"]
+    obbligo = int(sport.get("mandatory_compounds", 2) or 0) if quota >= 0.5 else 0
+    minime = max(int(sport.get("mandatory_stops") or 0), obbligo - 1, 1)
+    deg = float(reg.get("tyres", {}).get("deg_multiplier", 1.0))
+    box = track.perdita_box(float(reg.get("pit_lane_kmh", 80.0)))
+    # le morbide sono quelle usate in qualifica, ce ne sono sempre
+    piani = ST.stime(track, e, laps, ws.weather.track_temp, quota, deg, box, minime, obbligo,
+                     {"hard": 2, "medium": 2, "soft": 2}, limite(track))
+    out = {}
+    for k in opzioni(track):
+        casa = {"soft": 2, **TENUTE[k][1]}
+        out[k] = next((t for t, via, soste in piani
+                       if all(([via] + [m for _g, m in soste]).count(m) <= n
+                              for m, n in casa.items())), 9999.0)
+    return out
 
 
-def ai_choice(gs, team, track) -> dict:
-    """Quanto osa una squadra del computer.
-
-    Chi parte davanti difende la gara, chi insegue si jetta sulla qualifica:
-    e' l'unico modo che ha di trovarsi davanti la domenica.
-    """
-    pos = team.last_position
-    aggressivita = 0.20 + 0.075 * max(0, pos - 1) + gs.rng.uniform(-0.15, 0.15)
-    return suggested(track, max(0.02, min(0.98, aggressivita)))
+def tenuta_consigliata(conti: dict) -> str:
+    """Il terzo treno si tiene solo se rende: un venerdi' completo vale qualcosa."""
+    if not conti:
+        return "due"
+    meglio = min(conti, key=conti.get)
+    return meglio if conti[meglio] < conti["due"] - 1.0 else "due"
 
 
-def allocate(gs, ws, player_choice: dict | None = None) -> None:
-    """Fissa la scelta di tutti e la rende pubblica.
-
-    Le scelte si consegnano prima di arrivare in pista e vengono pubblicate
-    tutte insieme: da quel momento si sa cosa hanno in mano gli altri, e non
-    si puo' piu' cambiare idea.
-    """
+def allocate(gs, ws, tenuta: str = "") -> None:
+    """Mette i treni nel camion di tutti, uguali, e segna cosa si tiene per la gara."""
+    import math
     track = ws.track
-    ws.tyre_choice = {}
+    ws.tenute = {}
     for team in gs.teams.values():
-        if team.is_player and player_choice is not None:
-            scelta = dict(player_choice)
-        elif team.is_player:
-            scelta = suggested(track)
-        else:
-            scelta = ai_choice(gs, team, track)
-        ws.tyre_choice[team.id] = scelta
-    ws.tyre_stock = {}
-    for team in gs.teams.values():
-        stock = full_stock(track, ws.tyre_choice[team.id])
-        for did in team.drivers:
-            ws.tyre_stock[did] = dict(stock)
+        if team.is_player and tenuta in opzioni(track):
+            ws.tenute[team.id] = tenuta
+            continue
+        conti = conti_tenuta(gs, ws, team)
+        scelta = tenuta_consigliata(conti)
+        if conti and not team.is_player:
+            # i conti vicini i muretti li chiudono ognuno a modo suo
+            meglio = min(conti.values())
+            pesi = [math.exp(-min(50.0, (t - meglio) / 3.0)) for t in conti.values()]
+            scelta = gs.rng.choices(list(conti), weights=pesi)[0]
+        ws.tenute[team.id] = scelta
+    ws.tyre_stock = {did: assegnati(track) for t in gs.teams.values() for did in t.drivers}
     ws.tyre_used = {}
     ws.tyres_published = True
     from ..sim import lunghi
@@ -332,26 +334,29 @@ def best_available(ws, driver_id: str, preferite: tuple) -> str:
 # gara e uno per la simulazione di qualifica. Il giro di controllo e il pezzo
 # di passo dopo la simulazione si fanno su gomme gia' usate, e non contano.
 SET_PER_SESSIONE = 2
-# Quello che il venerdi' non si tocca: quattro morbide per il sabato - una per
-# turno di qualifica piu' quella della seconda uscita in Q3, che e' il conto
-# esatto di chi arriva in fondo - e le due mescole che il regolamento tiene da
-# parte per la domenica. Chi le brucia il venerdi' il sabato gira su gomme
-# gia' usate, e si vede.
-RISERVE = {"soft": 4, "medium": 1, "hard": 1}
+# Le morbide che il venerdi' non si toccano: una per turno di qualifica piu' quella
+# della seconda uscita in Q3, che e' il conto esatto di chi arriva in fondo. Chi le
+# brucia il venerdi' il sabato gira su gomme gia' usate, e si vede.
+MORBIDE_SABATO = 4
 
 
-def reserves(track) -> dict:
-    """Quello che il venerdi' non si tocca.
+def reserves(track, tenuta: str = "due") -> dict:
+    """Quello che il venerdi' non si tocca: le morbide del sabato e i treni da gara.
 
-    Due morbide per il sabato e le due mescole che il regolamento tiene da parte
-    per la domenica. Nel fine settimana con la sprint si mettono via anche due
-    medie: SQ1 e SQ2 si corrono per forza con quelle, e presentarsi senza vuol
-    dire buttare la Sprint Qualifying.
+    Nel fine settimana con la sprint si mettono via anche tre medie: SQ1 e SQ2 si
+    corrono per forza con quelle, nuove, e presentarsi senza vuol dire buttare la
+    Sprint Qualifying. La terza e' quella della sprint.
     """
-    r = dict(RISERVE)
+    r = {"soft": MORBIDE_SABATO, **TENUTE.get(tenuta, TENUTE["due"])[1]}
     if getattr(track, "sprint", False):
-        r["medium"] = 2
+        r["medium"] = ASSEGNATI_SPRINT["medium"]
     return r
+
+
+def tenuta_di(gs, ws, driver_id: str) -> str:
+    tenute = getattr(ws, "tenute", None) or {}
+    return next((tenute.get(t.id, "due") for t in gs.teams.values() if driver_id in t.drivers),
+                "due")
 
 
 # Le due uscite di una sessione che vogliono gomme nuove, nell'ordine in cui
@@ -371,9 +376,9 @@ def spend_practice(gs, ws) -> None:
     c'e' altro.
     """
     from ..sim import lunghi
-    tenute = reserves(ws.track)
     for did in list(getattr(ws, "tyre_stock", {})):
         st = ws.tyre_stock[did]
+        tenute = reserves(ws.track, tenuta_di(gs, ws, did))
         lungo = lunghi.scelta(gs, ws, did)
         for prefer in ((lungo,) + tuple(m for m in PROGRAMMA_SET[0] if m != lungo),
                        PROGRAMMA_SET[1])[:SET_PER_SESSIONE]:
@@ -420,13 +425,3 @@ def quali_run(gs, ws, driver_id: str, imposta: str | None = None) -> str:
     if use(ws, driver_id, m):
         metti_da_parte(ws, driver_id, m, CONSUMO_QUALI, GIRI_QUALI)
     return m
-
-
-def summary(ws, team_id: str) -> str:
-    scelta = (getattr(ws, "tyre_choice", None) or {}).get(team_id) or {}
-    tot = full_stock_from(scelta)
-    return "  ".join(f"{LABEL[m][0]}{tot[m]}" for m in MESCOLE)
-
-
-def full_stock_from(scelta: dict) -> dict:
-    return {m: int(scelta.get(m, 0)) + OBBLIGATORI[m] for m in MESCOLE}
