@@ -80,6 +80,12 @@ def institution_votes(gs, proposal: dict) -> tuple:
     return fia + gs.rng.gauss(0, 0.3) > 0, fom + gs.rng.gauss(0, 0.3) > 0
 
 
+def voti_del_capo(gs) -> dict:
+    """Come vota la nostra squadra quando chi gioca fa solo il proprietario: in
+    Commissione ci va il team principal, e vota quello che ci conviene."""
+    return {p["id"]: appeal_score(gs, gs.player, p) > 0.0 for p in gs.pending_votes}
+
+
 def tally(gs, proposal: dict, player_vote: bool | None = None) -> dict:
     com = gs.commission
     yes = 0

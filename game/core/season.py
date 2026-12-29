@@ -305,8 +305,13 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
     msgs += powertrain.develop(gs, pu_budget)
     msgs += powertrain.advance_program(gs, pu_budget)
     if powertrain.ready_to_debut(gs):
-        gs.push("Il reparto puo' portare in pista la nostra power unit quando vogliamo.",
-                "tecnico")
+        if ruoli.solo_proprietario(gs):
+            # aspettare ancora ha senso solo finche' quella comprata e' migliore
+            if powertrain.debut_outlook(gs)["gap_now"] > -1.5:
+                gs.push(powertrain.debut(gs)[1], "tecnico")
+        else:
+            gs.push("Il reparto puo' portare in pista la nostra power unit quando vogliamo.",
+                    "tecnico")
     for m in msgs:
         gs.push(m, "tecnico")
     gs.round += 1

@@ -2121,9 +2121,15 @@ stesse regole.
 
 | Ruolo | Decidi | Non decidi |
 |---|---|---|
-| Proprietario | soldi, sponsor, strutture, persone, obiettivo della stagione | la macchina, il muretto, il tavolo tecnico |
-| Team principal | macchina, sviluppo, gare, tavolo tecnico | soldi e strutture: si chiedono al proprietario |
+| Proprietario | chi guida la squadra e l'obiettivo della stagione; soldi, sponsor, strutture e programmi solo se vuoi | la macchina, il muretto, il tavolo tecnico |
+| Team principal | macchina, sviluppo, gare, tavolo tecnico, col parere dei responsabili | soldi e strutture: si chiedono al proprietario |
 | Tutti e due | tutto | niente, ma rispondi di tutto |
+
+**Se fai solo il proprietario va tutto da sé**: riunioni, imprevisti della settimana, pacchetti,
+omologazioni, prove private, contratti, voto in Commissione, sponsor, sede, organico e programmi
+li decidono il team principal e i responsabili. Puoi sempre metterci mano, e in Riunioni (vista
+*Squadra e accordo*) riprenderti soldi e sede. **Se ti siedi tu al muretto** le deleghe tornano
+indietro: decidi tu, e i responsabili ti dicono cosa farebbero.
 
 Le pagine che non sono tue restano aperte da guardare. Il proprietario assiste alle riunioni,
 viene a sapere le decisioni col loro perche', puo' chiedere spiegazioni, mettere soldi o imporsi:

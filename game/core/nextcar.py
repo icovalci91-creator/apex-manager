@@ -216,10 +216,11 @@ def ai_brief(gs, team) -> None:
 
 def end_season(gs) -> list:
     """Tutte le macchine nuove scendono in pista insieme."""
+    from . import ruoli
     msgs = []
     for team in gs.teams.values():
         msgs += build(gs, team)
-        if not team.is_player:
+        if ruoli.da_solo(gs, team):
             ai_brief(gs, team)
     msgs += vetture_cliente(gs)
     return msgs

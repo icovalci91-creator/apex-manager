@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pygame
 
-from ...core import development, rules
+from ...core import development, rules, ruoli
 from .. import theme as T
 from ..app import Scene
 from ..widgets import Button
@@ -36,6 +36,9 @@ class CommissionScene(Scene):
         w, h = self.app.screen.get_size()
         self.widgets = []
         if self.step == "voto":
+            capo = ruoli.solo_proprietario(self.gs)
+            if capo:             # in Commissione ci va lui
+                self.votes = rules.voti_del_capo(self.gs)
             for i, p in enumerate(self.gs.pending_votes):
                 y = 176 + i * 150
                 voto = self.votes.get(p["id"])
@@ -47,6 +50,7 @@ class CommissionScene(Scene):
                 no.on_click = (lambda k=p["id"]: self.vote(k, False))
                 si.active = self.votes.get(p["id"]) is True
                 no.active = self.votes.get(p["id"]) is False
+                si.enabled = no.enabled = not capo
                 self.widgets += [si, no]
             self.widgets.append(Button((w // 2 - 140, h - 78, 280, 46),
                                        "Chiudi la votazione", self.tally, "primary"))

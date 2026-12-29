@@ -224,13 +224,13 @@ def prendi_il_posto(gs, vice: bool) -> tuple:
 
 def _cambia(gs, ruolo: str) -> None:
     vecchio = ruoli.accordo(gs)["obiettivo"]
-    gs.ruolo = ruolo
+    prima, gs.ruolo = gs.ruolo, ruolo
     gs.accordo = {}
     a = ruoli.accordo(gs)
     # l'obiettivo di chi ha messo i soldi non cambia perche' cambia la persona
     a["obiettivo"] = vecchio
     gs.player.autorita = 74.0
-    ruoli.applica(gs)
+    ruoli.applica(gs, prima)
 
 
 def vice(gs):

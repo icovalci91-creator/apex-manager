@@ -94,6 +94,7 @@ class GameState:
     difficolta: str = "normale"    # facile | normale | difficile (core.difficolta)
     guida: dict = field(default_factory=dict)      # la guida alla prima stagione (core.guida)
     ruolo: str = "entrambi"        # proprietario | principal | entrambi (core.ruoli)
+    mandato: bool = True           # da proprietario: soldi e sede li manda avanti la squadra
     accordo: dict = field(default_factory=dict)    # obiettivo e fiducia fra i due
     ricerca: dict = field(default_factory=dict)    # colloqui coi team principal (core.passaggio)
     persone: int = 2               # quale raccolta di persone vere c'e' dentro
@@ -539,7 +540,7 @@ class GameState:
             "nome_partita": self.nome_partita,
             "analisi": self.analisi,
             "difficolta": self.difficolta, "guida": self.guida,
-            "ruolo": self.ruolo, "accordo": self.accordo,
+            "ruolo": self.ruolo, "mandato": self.mandato, "accordo": self.accordo,
             "ricerca": self.ricerca, "persone": self.persone,
             # il fine settimana a meta': senza, ricaricando dopo la sprint la si
             # rigiocava da capo e i punti si sommavano
@@ -881,6 +882,7 @@ class GameState:
         gs.difficolta = str(data.get("difficolta") or "normale")
         gs.guida = dict(data.get("guida") or {})
         gs.ruolo = str(data.get("ruolo") or "entrambi")
+        gs.mandato = bool(data.get("mandato", True))
         gs.accordo = dict(data.get("accordo") or {})
         gs.ricerca = dict(data.get("ricerca") or {})
         gs.persone = 2

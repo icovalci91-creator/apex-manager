@@ -944,6 +944,8 @@ def _nasce(gs, team, s) -> None:
 def mia(gs, team, area: str) -> bool:
     """Se tocca a chi gioca, e non l'ha lasciato fare ad altri."""
     from . import ruoli
+    if ruoli.solo_proprietario(gs) and gs.mandato:
+        return False
     return bool(team.is_player and not team.settimana_auto and ruoli.decide(gs, area))
 
 

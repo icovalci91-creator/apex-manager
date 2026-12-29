@@ -257,8 +257,9 @@ def end_season(gs) -> list:
 
 def ai_plan(gs) -> None:
     """Le squadre del computer usano le loro giornate durante la stagione."""
+    from . import ruoli
     for team in gs.teams.values():
-        if team.is_player or days_left(gs, team) <= 0:
+        if not ruoli.da_solo(gs, team) or days_left(gs, team) <= 0:
             continue
         # piu' giornate restano rispetto alle gare che mancano, piu' spesso si esce:
         # nessuno arriva a dicembre con meta' del pacchetto ancora in mano
