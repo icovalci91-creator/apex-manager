@@ -11,17 +11,18 @@ from dataclasses import dataclass, field
 
 from .. import config as C
 
-from ..core.penalties import INFRAZIONI as PENALTY_RULES
+from ..core import tyres
 from . import bandiere_gara as BG
+from . import direzione as DG
 from . import energia as EN
 from . import analisi as AN
 from . import freni as FR
 from . import benzina as BZ
 from . import gomme as GO
+from . import lunghi
 from . import manovre as MV
 from . import muretto as MU
 
-PENALTY_LABELS = {k: v["label"] for k, v in PENALTY_RULES.items()}
 
 # Quanto pesano, sul giro, le cose che cambiano da un giro all'altro. Sono i
 # livelli: tarati su quello che si vede nel mondo vero, e uguali per tutti. La
@@ -31,7 +32,8 @@ PENALTY_LABELS = {k: v["label"] for k, v in PENALTY_RULES.items()}
 # quasi il doppio che a Monza, e adesso la gara lo sa.
 DRIVER_S_PER_POINT = 0.046     # un punto di valutazione pilota
 FUEL_S_PER_KG = 0.032          # un chilo di benzina nel serbatoio
-MESCOLA_S = 28.0               # tutta la forbice di aderenza fra le mescole
+MEDIA_S = 0.42                 # quanto la media perde sulla morbida di riferimento
+MESCOLA_S = 28.0               # e la forbice di aderenza delle gomme da bagnato
 GOMMA_S = 22.0                 # e quella fra una gomma nuova e una finita
 # Come si consuma quella gomma dentro alla sua vita. L'esponente poco sopra a
 # uno da' la curva vera: il degrado non aspetta la fine dello stint, comincia
@@ -39,8 +41,10 @@ GOMMA_S = 22.0                 # e quella fra una gomma nuova e una finita
 # giro, ed e' quello che rende sensato provare l'undercut. Era 0.11, e col
 # confronto delle strategie si e' visto cosa voleva dire: una sosta sola vinceva
 # dappertutto, di dieci secondi anche in Bahrain e a Barcellona, dove il muretto
-# ne programmava giustamente due.
-PERDITA_GOMMA = 0.15           # quanto vale, in quota di GOMMA_S, l'intera vita
+# ne programmava giustamente due. Con 0.15 e una morbida che serve a qualcosa le
+# soste diventavano due quasi dappertutto: il resto adesso lo fa il calore, che
+# si paga dove scotta e non dove la gomma si consuma e basta.
+PERDITA_GOMMA = 0.12           # quanto vale, in quota di GOMMA_S, l'intera vita
 ESPONENTE_GOMMA = 1.25         # quasi lineare: la parabola regalava mezzo stint
 CADUTA_GOMMA = 0.55            # e dopo la vita nominale la gomma non cala: cade
 
@@ -51,6 +55,7 @@ CADUTA_GOMMA = 0.55            # e dopo la vita nominale la gomma non cala: cade
 # restituisce un pezzo, e quello che resta si accumula per tutti i giri in cui
 # l'altro resta fuori. Se quel totale copre il distacco, ai box si prende una
 # posizione che in pista non si prenderebbe mai.
+ASFALTO_SOTTO = 67.0      # di quanto l'asfalto sta sotto alla finestra della gomma
 ANTICIPO_MAX = 7          # di quanti giri il muretto si permette di anticipare
 RITARDO_MAX = 5           # e di quanti di ritardare, quando conviene l'overcut
 FINESTRA_UNDERCUT = 2.4   # entro quanti secondi chi sta davanti e' a tiro
@@ -167,11 +172,9 @@ PUSH_S_PER_LAP = 7.5      # 0.1 di push_mode = 0.75 s sul giro
 PUSH_WEAR_EXP = 2.5       # attaccare consuma circa il 27% di gomma in piu'
 PUSH_FUEL_EXP = 2.5       # e altrettanta benzina
 
-# Giri che una mescola nuova regge sulla pista di riferimento, prima di
-# tener conto di asfalto, temperatura e pilota.
-# La dura faceva piu' del doppio dei giri della media (qui e nel consumo, che la
-# premia gia'): adesso sono i sette, otto giri su dieci in piu' che si vedono.
-VITA_BASE = {"soft": 17.0, "medium": 26.0, "hard": 27.0, "inter": 22.0, "wet": 26.0}
+# Giri che regge una gomma da bagnato sulla pista di riferimento. Quelle da
+# asciutto lo dicono col loro numero, in `tyres.SPECIFICA`.
+VITA_ACQUA = {"inter": 20.0, "wet": 27.4}
 
 
 def abrasivita(track) -> float:
@@ -189,8 +192,31 @@ def tenuta(track) -> float:
     return 1.50 - 0.78 * float(track.traits.get("tyre_wear", 0.6))
 
 
-def stint_atteso(track, tyre_skill: float, track_temp: float,
-                 distance: float = 1.0, comp: str = "medium") -> float:
+def vita_treno(track, e, track_temp: float, comp: str, distance: float = 1.0) -> float:
+    """Quanta vita ha un treno nuovo di quella mescola, su questa macchina."""
+    if comp in tyres.MESCOLE:
+        gomma = tyres.specifica(track, comp)
+        # sopra la sua finestra si sfoglia, sotto non si accende. L'asfalto a cui
+        # lavora bene sta una settantina di gradi sotto alla gomma
+        fuori = (track_temp - (gomma["finestra"] - ASFALTO_SOTTO)) / 18.0
+        finestra = 1.0 - 0.22 * max(0.0, fuori) ** 1.6 - 0.10 * max(0.0, -fuori) ** 1.6
+        base = gomma["durata"] * max(0.55, finestra)
+    else:
+        base = VITA_ACQUA[comp]
+    return base * tenuta(track) * (0.78 + 0.42 * e.tyre_skill / 100.0) * distance
+
+
+def consumo_giro(track, e, track_temp: float, deg: float = 1.0) -> float:
+    """Quanta di quella vita se ne va in un giro normale. Il regolamento ci entra
+    qui, cosi' il muretto e la pista fanno lo stesso conto: prima una stagione di
+    gomme piu' fragili la si scopriva soltanto correndo."""
+    caldo = max(0.72, min(1.55, 1.0 + 0.020 * (track_temp - 35.0)))
+    return (abrasivita(track) * (1.30 - 0.55 * e.tyre_skill / 100.0)
+            * caldo * deg * e.cura_gomme)
+
+
+def stint_atteso(track, e, track_temp: float, distance: float = 1.0,
+                 comp: str = "medium", deg: float = 1.0) -> float:
     """Giri che regge un treno di gomme qui: il conto che il muretto fa prima
     di scrivere il piano gara.
 
@@ -198,13 +224,9 @@ def stint_atteso(track, tyre_skill: float, track_temp: float,
     quello che in gara si scopre soltanto correndo: il traffico, la safety
     car, la pioggia, quanto forte si e' deciso di andare.
     """
-    from ..core import tyres
-    vita = (VITA_BASE[comp] * tyres.life_scale(tyres.nomination(track)[comp])
-            * tenuta(track) * (0.78 + 0.42 * tyre_skill / 100.0) * distance)
-    caldo = max(0.72, min(1.55, 1.0 + 0.020 * (track_temp - 35.0)))
-    tasso = (C.COMPOUNDS[comp]["wear"] * abrasivita(track)
-             * (1.30 - 0.55 * tyre_skill / 100.0) * caldo)
-    return vita / max(0.05, tasso)
+    tasso = consumo_giro(track, e, track_temp, deg) * max(GO.assali(track, e.asse_gomme))
+    crede = (e.stima_vita or {}).get(comp, 1.0)
+    return vita_treno(track, e, track_temp, comp, distance) * crede / max(0.05, tasso)
 
 
 DRY_TANK_PENALTY = 8.0    # secondi al giro quando il serbatoio e' vuoto
@@ -477,6 +499,21 @@ class Entrant:
     freni_usura: float = 0.0      # quanto se n'e' consumato, da 0 a 1 e oltre
     raffredda: float = 0.5        # quanto e' raffreddata questa vettura, 0..1
     tyre_life: float = 25.0
+    # la gomma per davvero: i due assali si consumano separati, e `tyre_age` e'
+    # quello messo peggio. Poi i giri fatti, il calore che ha dentro e quanta
+    # vita aveva gia' lasciato quando la si e' montata
+    usura_a: float = 0.0
+    usura_p: float = 0.0
+    giri_gomma: float = 0.0
+    carcassa_t: float = 70.0
+    finestra_t: float = 104.0
+    treno: float = 0.0
+    cura_gomme: float = 1.0       # quanto questa macchina le consuma, contro la media
+    asse_gomme: float = 0.0       # +1 carica l'anteriore, -1 il posteriore
+    usati: list = None            # i treni usati nel camion: [mescola, consumo, giri]
+    giri_treno: int = 0           # i giri che il treno aveva gia' quando lo si e' montato
+    stima_vita: dict = None       # quanto il muretto crede che durino, contro il previsto
+    dubbio_vita: dict = None      # e di quanto pensa di potersi sbagliare
     fuel: float = 100.0
     consumo: float = 1.0          # quanta benzina beve questo motore, in quote
     total_time: float = 0.0
@@ -586,6 +623,10 @@ class Entrant:
     scarto_giro: float | None = None  # quanto questo giro viene diverso dal solito
     avviso_mescole: int = 0          # quante ne mancavano all'ultimo avviso
     track_warnings: int = 0
+    # la bandiera che gli stanno mostrando (vedi `direzione`), e per quanto
+    bandiera: str = ""
+    bandiera_t: float = 0.0
+    nera_arancio: bool = False       # deve rientrare a riparare
 
     def lap_fraction(self, track_len: float) -> float:
         """A che punto del giro si e', contato sul cronometro."""
@@ -622,10 +663,15 @@ class Entrant:
 
 
 # ------------------------------------------------------------------ simulazione
-class RaceSim:
+class RaceSim(DG.Commissari):
+    NOME_VIRTUALE = "VIRTUAL SAFETY CAR"
+
     def __init__(self, gs, track, entrants: list, weather: Weather, laps: int,
-                 kind: str = "gp", rng: random.Random | None = None, cond=None):
+                 kind: str = "gp", rng: random.Random | None = None, cond=None,
+                 vita_vera: dict | None = None, limite_giri: int = 0):
         self.gs = gs
+        self.vita_vera = dict(vita_vera or {})   # come si comportano le gomme oggi
+        self.limite_giri = int(limite_giri)      # massimo per treno, zero se non c'e'
         self.track = track
         self.entrants = entrants
         self.weather = weather
@@ -650,6 +696,7 @@ class RaceSim:
         self.via_t = 0.0                   # quando e' stato l'ultimo via da fermi
         # quando il primo ha tagliato il traguardo: da li' chi passa ha finito
         self.bandiera_t: float | None = None
+        self._apri_direzione()
         from . import pace
         self.cond = cond if cond is not None else pace.from_weather(track, weather)
         # l'asfalto che si sono trovati - freddo o caldo, verde o gommato - sta
@@ -658,9 +705,6 @@ class RaceSim:
         self.evo = 1.004
         self.follow = follow_gap(track)
         self.wind_noise = pace.wind_noise(self.cond)
-        # su un asfalto che scotta la gomma dura meno: e' la ragione per cui la
-        # stessa mescola fa venti giri in Bahrain e trentacinque a Montreal
-        self.temp_wear = max(0.72, min(1.55, 1.0 + 0.020 * (self.cond.track_temp - 35.0)))
         # la previsione diventa un programma: a che giro l'acqua arriva e quanta
         self.meteo_prog = [(max(1, int(q * laps)), forza)
                            for q, forza in (getattr(weather, "rain_forecast", None) or [])]
@@ -675,6 +719,7 @@ class RaceSim:
         # degrado imposto dal regolamento in vigore: fisso per tutta la gara
         reg = getattr(gs, "regulations", None) or {}
         self.tyre_deg = float(reg.get("tyres", {}).get("deg_multiplier", 1.0))
+        self.due_inter = bool(reg.get("tyres", {}).get("due_intermedie"))
         # gare accorciate: gomme e soglie di strategia si accorciano con loro,
         # altrimenti una gara al 50% si correrebbe senza mai fermarsi
         self.distance = float(getattr(gs, "race_distance", 1.0))
@@ -716,7 +761,7 @@ class RaceSim:
         # in griglia le gomme sono quelle che escono dalle coperte, e senza
         # coperte sono quelle dell'asfalto: il primo giro non e' un giro
         for e in entrants:
-            e.gomma_t = GO.dai_box(self, e.tyre)
+            GO.monta(self, e, e.tyre, e.treno)
             # i dischi in griglia sono quelli scaldati nel giro di
             # ricognizione: dentro la finestra, ma appena
             e.freni_t = FR.FREDDO + 60.0
@@ -726,6 +771,9 @@ class RaceSim:
         self._coda = list(entrants)
 
     # ------------------------------------------------------------ utilita'
+    def giri_mancanti(self, e=None) -> int:
+        return self.laps - (e.lap if e is not None else self.leader_lap)
+
     def log(self, text: str, kind: str = "info", **dati) -> None:
         # t e i dati in piu' (chi ha passato chi) servono alla regia per i replay
         self.events.insert(0, {"lap": self.leader_lap + 1, "text": text, "kind": kind,
@@ -810,8 +858,12 @@ class RaceSim:
         t += (85.0 - e.skill) * DRIVER_S_PER_POINT * tr.pilota_rel
         t += e.fuel * FUEL_S_PER_KG * tr.benzina_rel
         comp = C.COMPOUNDS[e.tyre]
-        t += (1.0 - comp["grip"]) * MESCOLA_S * tr.grip_rel
+        if e.tyre in tyres.MESCOLE:
+            t += (MEDIA_S + tyres.distacco_gara(tr, e.tyre)) * tr.grip_rel
+        else:
+            t += (1.0 - comp["grip"]) * MESCOLA_S * tr.grip_rel
         t += (1.0 - e.compound_state()) * GOMMA_S * tr.grip_rel
+        t += GO.calore(self, e)
         t += e.damage * 0.06
         t *= self.evo
         t -= (max(0.90, min(1.10, e.push_mode)) - 1.0) * PUSH_S_PER_LAP
@@ -837,11 +889,13 @@ class RaceSim:
             # quando si monta la slick su una pista che si sta asciugando
             mismatch = 0.0
             if acqua > 0.45 and e.tyre != "wet":
-                mismatch = 12.0 if e.tyre in ("soft", "medium", "hard") else 2.5
+                # con due intermedie quella per l'acqua vera arriva piu' in la'
+                mismatch = (12.0 if e.tyre in ("soft", "medium", "hard")
+                            else 1.2 if self.due_inter else 2.5)
             elif 0.15 < acqua <= 0.45 and e.tyre not in ("inter", "wet"):
                 mismatch = 7.0
             elif acqua <= 0.15 and e.tyre in ("inter", "wet"):
-                mismatch = 4.0
+                mismatch = 2.8 if self.due_inter and e.tyre == "inter" else 4.0
             t += mismatch
             t += (85.0 - e.wet_skill) * 0.06 * acqua * 4.0
             # e con l'acqua alta non e' piu' una questione di aderenza: e'
@@ -888,9 +942,12 @@ class RaceSim:
         if self.safety_car > 0:
             self.safety_car = max(0.0, self.safety_car - dt)
             if self.safety_car == 0.0:
-                self.log("Safety car rientrata: si riparte!", "sc")
+                self.log("Virtual finita: si riparte!" if self.vsc
+                         else "Safety car rientrata: si riparte!", "verde")
                 self.vsc = False
+                self.verde_t = DG.VERDE_S
 
+        self._direzione(dt)
         self._aria()
         # sotto safety car il gruppo si mette in fila dietro a lei
         rincorsa = MV.rincorsa_sc(self._coda) if self.safety_car > 0 and not self.vsc else {}
@@ -912,7 +969,8 @@ class RaceSim:
             v = self.track_len / lt * (1.0 + e.aria)
             # al via si parte da fermi, ognuno col suo scatto
             v *= (MV.lancio(e, self.time - self.via_t, self.rng)
-                  * rincorsa.get(e.driver_id, 1.0) * BG.perdi(e, dt))
+                  * rincorsa.get(e.driver_id, 1.0) * BG.perdi(e, dt)
+                  * self.passo_bandiere(e, dt))
             e.dist += v * dt
             # e le manovre: chi si affianca, chi rientra, chi perde l'uscita
             for testo, tipo, dati in MV.avanza(e, dt):
@@ -924,8 +982,7 @@ class RaceSim:
 
             GO.aggiorna(self, e, dt / lt)
             FR.aggiorna(self, e, dt / lt)
-            wear_rate = self._wear_rate(e)
-            e.tyre_age += wear_rate * dt / lt
+            GO.consuma(self, e, self._wear_rate(e) * dt / lt, dt / lt)
             burn = (self.burn_per_lap * e.consumo
                     * (e.push_mode ** BZ.esponente(e, PUSH_FUEL_EXP))
                     * EN.BENZINA_MAPPA.get(e.mappa, 1.0))
@@ -1132,13 +1189,12 @@ class RaceSim:
         return 1.0 if valore >= 0 else -1.0
 
     def _wear_rate(self, e: Entrant) -> float:
-        comp = C.COMPOUNDS[e.tyre]
-        base = comp["wear"] * self.tyre_deg * abrasivita(self.track)
-        skill = 1.30 - 0.55 * (e.tyre_skill / 100.0)
+        """La vita che se ne va in un giro, prima di dividerla fra i due assali."""
+        base = consumo_giro(self.track, e, self.cond.track_temp, self.tyre_deg)
         push = e.push_mode ** PUSH_WEAR_EXP
         sc = 0.45 if self.safety_car > 0 else 1.0
         wet = 1.0 - 0.35 * self.bagnato
-        return base * skill * push * sc * wet * self.temp_wear * GO.usura(e)
+        return base * push * sc * wet * GO.usura(e)
 
     def _on_lap_complete(self, e: Entrant, lt: float) -> None:
         # il giro che il cronometro ha visto davvero: dentro ci sono la coda
@@ -1193,6 +1249,7 @@ class RaceSim:
                 "problema idraulico", "cedimento power unit", "surriscaldamento",
                 "guasto al cambio", "perdita di pressione olio", "rottura sospensione"])
             self.log(f"RITIRO: {e.name} - {e.dnf_reason}", "dnf")
+            self.ferma(e, e.dnf_reason)
             # una macchina che si spegne la si parcheggia: la bandiera
             # gialla basta quasi sempre
             self._maybe_safety_car(0.12)
@@ -1204,6 +1261,7 @@ class RaceSim:
             err *= 0.68        # con l'elettronica che tiene, gli errori calano
         err *= 1.0 + 1.7 * self.bagnato + 0.7 * self.weather.wet
         err *= 1.0 + (1.0 - e.compound_state()) * 1.2
+        err *= self.errore_in_pista(e)
         # chi non si fida di quello che ha sotto sbaglia di piu': non e' che
         # guidi peggio, e' che la macchina lo sorprende
         err *= max(0.60, 1.0 + (65.0 - e.confidence) * 0.008)
@@ -1212,6 +1270,7 @@ class RaceSim:
                 e.status = "retired"
                 e.dnf_reason = "incidente"
                 self.log(f"INCIDENTE: {e.name} finisce contro le barriere!", "dnf")
+                self.ferma(e, "incidente")
                 if BG.puo(self) and self.rng.random() < BG.PROB_INCIDENTE:
                     BG.chiedi(self, "le barriere sono da rifare")
                 else:
@@ -1223,6 +1282,8 @@ class RaceSim:
                 MV.fuori(e, loss, self.track_len / lt, self.rng.choice((-1.0, 1.0)))
                 e.damage = min(100.0, e.damage + self.rng.uniform(2, 14))
                 self.log(f"Errore di {e.name}: perde {loss:.1f}s", "warn")
+                if loss > 3.5:
+                    self.segnala("gialla", e, self.rng.uniform(8.0, 18.0))
 
         # il traguardo si taglia dentro al passo di calcolo: il pezzo in piu'
         # si toglie dal tempo. E dopo la bandiera il doppiato non fa i giri che
@@ -1245,6 +1306,8 @@ class RaceSim:
             self.classification.append(e)
             return
 
+        self.giro_lento(e, lt)
+        self.controlla_danni(e)
         self._fuel_check(e)
         self._check_pit(e)
 
@@ -1334,7 +1397,12 @@ class RaceSim:
         if vita < 0.05:
             voci.append((8, "pilota", "Le gomme sono finite, sto scivolando dappertutto."))
         elif vita < 0.20:
-            voci.append((5, "pilota", "Comincio a perdere il posteriore in trazione."))
+            voci.append((5, "pilota", "L'anteriore non morde piu', vado largo."
+                         if GO.limite(e) == "davanti" else
+                         "Comincio a perdere il posteriore in trazione."))
+        elif GO.calore(self, e) > 0.55:
+            voci.append((5, "muretto", "Le gomme sono calde dentro, non consumate: "
+                                       "tre giri piu' calmi e tornano."))
         # e la gomma: adesso e' un numero che si muove, e alla radio si sente
         caldo = GO.fuori(e)
         if caldo < -1.0:
@@ -1346,7 +1414,7 @@ class RaceSim:
         elif caldo > 1.0:
             voci.append((6, "muretto", "Sei sopra la finestra di temperatura: "
                                        "molla un decimo in staccata e rientrano."))
-        elif e.tyre_age < 1.5 and e.stops:
+        elif e.giri_gomma < 1.5 and e.stops:
             voci.append((6, "muretto", "Gomme nuove: due curve per metterle in temperatura."))
         if FR.fuori(e) > 0.6:
             voci.append((9, "pilota", f"Freni a {e.freni_t:.0f} gradi, il pedale "
@@ -1578,7 +1646,8 @@ class RaceSim:
     # ------------------------------------------------------------- strategia
     def _guadagno_fresco(self, e: Entrant) -> float:
         """Quanti secondi al giro renderebbe montare adesso una gomma nuova."""
-        return (1.0 - e.compound_state()) * GOMMA_S * self.track.grip_rel
+        return ((1.0 - e.compound_state()) * GOMMA_S * self.track.grip_rel
+                + GO.calore(self, e))
 
     def _gap_secondi(self, a: Entrant, b: Entrant) -> float:
         """Distacco fra due vetture in secondi, con il passo di chi insegue."""
@@ -1654,7 +1723,7 @@ class RaceSim:
             if self.rng.random() > 0.15 + 0.85 * passa:
                 return None
         comp = e.plan[0][1] if e.plan else self._pick_compound(e)
-        if e.stock and e.stock.get(comp, 0) <= 0:
+        if e.stock and comp in tyres.MESCOLE and tyres.in_casa(e).get(comp, 0) <= 0:
             comp = self._pick_compound(e)
         if comp == e.tyre and not andata:
             return None
@@ -1687,7 +1756,7 @@ class RaceSim:
         anticipo = lap_prog - e.lap
         if anticipo <= 0 or anticipo > ANTICIPO_MAX:
             return None
-        if e.stock and e.stock.get(comp, 0) <= 0:
+        if e.stock and tyres.in_casa(e).get(comp, 0) <= 0:
             return None
         guadagno = self._guadagno_fresco(e)
         if guadagno < GUADAGNO_UNDERCUT:
@@ -1789,6 +1858,10 @@ class RaceSim:
             comp, e.box_richiesto = e.box_richiesto, ""
             self._fai_sosta(e, comp)
             return
+        if e.nera_arancio:
+            # non e' una scelta del muretto: e' un ordine della direzione gara
+            self._fai_sosta(e, self._pick_compound(e))
+            return
         # l'occasione viene prima di qualunque piano scritto il venerdi': con
         # la safety car in pista la sosta costa un terzo di meno, e chi era
         # nella finestra giusta entra adesso
@@ -1811,6 +1884,14 @@ class RaceSim:
         # scavalca chi non si riesce a passare in pista
         if target is None and not bagnato and not e.piano_bloccato:
             target = self._sosta_reattiva(e)
+        # il massimo di giri del fornitore non e' un consiglio
+        if (target is None and self.limite_giri and e.tyre in tyres.MESCOLE
+                and e.giri_treno + e.giri_gomma >= self.limite_giri - 0.5
+                and e.lap < self.laps):
+            target = e.plan.pop(0)[1] if e.plan else self._pick_compound(e)
+            stessa_vale = True
+            self.radio_say(e, f"Il treno e' a {self.limite_giri} giri, il massimo consentito: "
+                              "devi rientrare.", "muretto")
         # sosta d'emergenza se la gomma e' andata
         if target is None and e.tyre_age > e.tyre_life * 1.35 and e.lap < self.laps - 2:
             target = self._pick_compound(e)
@@ -1835,6 +1916,7 @@ class RaceSim:
 
     def _fai_sosta(self, e: Entrant, target: str) -> None:
         """La sosta vera e propria: il tempo fermi, la gomma nuova, la benzina."""
+        lunghi.in_gara(self, e)
         # chi si aveva intorno entrando ai box: e' con questo che il muretto
         # degli altri capisce se quella sosta era una mossa su di loro
         vicino_a = self._chi_davanti(e)
@@ -1851,6 +1933,9 @@ class RaceSim:
             stop += e.penalty_pending
             self.log(f"{e.name} sconta {e.penalty_pending:.0f}s di penalita' ai box", "pen")
             e.penalty_pending = 0.0
+        if e.nera_arancio:
+            stop += self.ripara(e)
+            self.log(f"{e.name} ripara ai box e torna in regola", "pit")
         if self.rng.random() < 0.035:
             stop += self.rng.uniform(2.0, 9.0)
             self.log(f"Sosta lenta per {e.name}!", "warn")
@@ -1867,13 +1952,7 @@ class RaceSim:
         # la distanza equivalente la farebbe pagare due volte.
         e.pit_timer = MV.entra_box(e, stop, loss, self.track,
                                    self.track_len / max(20.0, e.base_lap))
-        e.tyre = target
-        e.used_compounds.add(target)
-        if e.stock and target in e.stock:
-            e.stock[target] = max(0, e.stock[target] - 1)
-        e.tyre_age = 0.0
-        e.tyre_life = self._tyre_life(e, target)
-        e.gomma_t = GO.dai_box(self, target)
+        GO.monta(self, e, target, tyres.prendi_treno(e, target))
         e.stops += 1
         self.registro.sosta(e)
         # e se il regolamento permette di rifornire, alla sosta si rimette
@@ -1952,32 +2031,17 @@ class RaceSim:
         if self.mescole_mancanti(e) > len({c for _g, c in e.plan} - e.used_compounds):
             # manca ancora una mescola e il piano non la prevede: si monta quella
             voluta = tuple(sorted(voluta, key=lambda m: m in e.used_compounds))
-        if not e.stock:
+        casa = tyres.in_casa(e)
+        if casa is None:
             return voluta[0]
         for m in voluta:
-            if e.stock.get(m, 0) > 0:
+            if casa.get(m, 0) > 0:
                 return m
         return voluta[0]           # non resta niente: si monta l'usato
 
-    # A che temperatura d'asfalto lavora ogni mescola. La morbida arriva in
-    # temperatura subito e va oltre altrettanto in fretta; la dura sull'asfalto
-    # freddo non si accende e scivola tutta la gara.
-    FINESTRA = {"soft": 30.0, "medium": 37.0, "hard": 44.0, "inter": 22.0, "wet": 18.0}
-
     def _tyre_life(self, e: Entrant, comp: str) -> float:
-        base = VITA_BASE[comp]
-        # non tutte le "morbide" sono uguali: quella che il fornitore porta a
-        # Monaco e quella che porta a Silverstone sono due gomme diverse
-        if comp in ("soft", "medium", "hard"):
-            from ..core import tyres
-            base *= tyres.life_scale(tyres.nomination(self.track)[comp])
-        # e nemmeno la stessa mescola e' uguale a se stessa: sopra la sua
-        # finestra si sfoglia, sotto non si accende
-        fuori = (self.cond.track_temp - self.FINESTRA.get(comp, 37.0)) / 18.0
-        finestra = 1.0 - 0.22 * max(0.0, fuori) ** 1.6 - 0.10 * max(0.0, -fuori) ** 1.6
-        life = (base * tenuta(self.track) * (0.78 + 0.42 * e.tyre_skill / 100.0)
-                * max(0.55, finestra))
-        return life * self.distance
+        return (vita_treno(self.track, e, self.cond.track_temp, comp, self.distance)
+                * self.vita_vera.get(comp, 1.0))
 
     # --------------------------------------------------------------- duelli
     def _scambio_manuale(self, davanti: Entrant, dietro: Entrant) -> bool:
@@ -2075,7 +2139,7 @@ class RaceSim:
                     continue
             behind.dirty_air = min(1.0, behind.dirty_air + dt * 0.9) * (1.0 - 0.55 * ot_track)
             if (self.safety_car > 0 or behind.overtake_cd > 0
-                    or gap_t > TIRO_S):
+                    or gap_t > TIRO_S or self.niente_sorpassi(behind)):
                 continue
             # chi e' gia' dentro a una manovra la finisce prima di cominciarne un'altra
             if MV.occupato(behind) or MV.occupato(ahead):
@@ -2227,61 +2291,8 @@ class RaceSim:
                             x.status = "retired"
                             x.dnf_reason = "danni da contatto"
                             self.log(f"RITIRO: {x.name} - danni da contatto", "dnf")
+                            self.ferma(x, "incidente")
                 self._maybe_safety_car(0.18)
-
-    # ------------------------------------------------------------ commissari
-    def _investigate(self, e, kind: str) -> None:
-        """Apre un'investigazione. I commissari non decidono subito."""
-        if e.under_review > 0 or e.status != "running":
-            return
-        e.under_review = self.rng.uniform(25.0, 70.0)
-        e.review_kind = kind
-        self.log(f"{e.name} sotto investigazione: "
-                 f"{PENALTY_LABELS.get(kind, kind).lower()}", "warn")
-
-    def _resolve_reviews(self, dt: float) -> None:
-        """Le decisioni arrivano dopo qualche minuto, come in pista."""
-        for e in self.entrants:
-            if e.under_review <= 0:
-                continue
-            e.under_review -= dt
-            if e.under_review > 0:
-                continue
-            kind, e.review_kind = e.review_kind, ""
-            meta = PENALTY_RULES.get(kind, {})
-            # un pilota pulito viene creduto piu' facilmente
-            scusante = 0.10 + 0.35 * (e.consistency / 100.0)
-            if self.rng.random() < scusante:
-                self.log(f"{e.name}: nessun provvedimento", "info")
-                continue
-            secondi = meta.get("secondi", 5.0)
-            if e.status == "finished":
-                # ha gia' tagliato il traguardo: non c'e' piu' una sosta dove
-                # scontarli, e vanno dritti sul tempo finale
-                e.finished_time += secondi
-            else:
-                e.penalty_pending += secondi
-            e.penalty_total += secondi
-            e.penalties_given.append(kind)
-            self.log(f"PENALITA': {secondi:.0f} secondi a {e.name} - "
-                     f"{PENALTY_LABELS.get(kind, kind).lower()}", "pen")
-
-    def _track_limits(self, e, dt: float) -> None:
-        """Uscite di pista ripetute: tre avvertimenti e arriva la penalita'."""
-        if e.status != "running" or self.safety_car > 0:
-            return
-        # Probabilita' al secondo, tarata perche' un pilota medio raccolga circa
-        # un avvertimento a gara: servendone tre per la penalita', ne esce
-        # qualcuna sparsa nell'arco del weekend, non una a ogni curva.
-        rischio = (100.0 - e.consistency) * 0.0000052 * (0.6 + 0.9 * e.push_mode)
-        rischio *= 1.0 + 0.8 * self.track.traits.get("bumpiness", 0.4)
-        if self.rng.random() < rischio * dt:
-            e.track_warnings += 1
-            if e.track_warnings % 3 == 0:
-                self._investigate(e, "limiti_pista")
-            else:
-                self.log(f"{e.name}: avvertimento per i limiti della pista "
-                         f"({e.track_warnings})", "info")
 
     def _update_positions(self) -> None:
         for i, e in enumerate(self.order(), 1):

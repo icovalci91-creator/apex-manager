@@ -90,6 +90,7 @@ class Caso:
     giorno, scade = 0, 1
     peso = 1.0
     cap = True
+    fisso = False            # vero se quando nasce capita di sicuro, e non a sorte
 
 
 class Cena(Caso):
@@ -817,7 +818,51 @@ class Durata(Caso):
                 "Era la pastiglia." if su > 0 else "Non era la pastiglia.")
 
 
-CASI = {"cena": Cena, "notte": Notte, "telefonata": Telefonata, "conti": Conti,
+class Prototipi(Caso):
+    """Il fornitore chiama per provare le gomme dell'anno dopo: non e' il caso a
+    portarlo, e' il suo calendario (core.gomme_nuove)."""
+    ruolo, tema, giorno, scade, fisso = "technical_director", "gomme", 0, 2, True
+
+    @staticmethod
+    def nasce(gs, t, r):
+        from . import gomme_nuove
+        q = gomme_nuove.invito(gs, t)
+        return None if q is None else {"quale": q, "anno": gs.season + 1}
+
+    @staticmethod
+    def testo(gs, t, d):
+        cosa = "la costruzione" if d["quale"] < 2 else "le mescole"
+        return (f"Prove delle gomme {d['anno']}",
+                f"Il fornitore ci vuole in pista dopo la gara coi prototipi, per decidere "
+                f"{cosa}. Chi gira adesso arriva all'inverno sapendo per che gomma sta "
+                f"disegnando la macchina. I meccanici pero' tornano a casa due giorni dopo.")
+
+    @staticmethod
+    def scelte(gs, t, d):
+        from .gomme_nuove import COSTO_GIORNO
+        return [("due", "Due giorni", "si impara tutto, meccanici stanchi", 2 * COSTO_GIORNO),
+                ("uno", "Un giorno solo", "si impara la meta'", COSTO_GIORNO),
+                ("no", "Non questa volta", "la gomma nuova la vedremo d'inverno", 0)]
+
+    @staticmethod
+    def consiglio(gs, t, d):
+        if t.pit_strength < 55:
+            return "uno", "i meccanici sono gia' al limite"
+        return "due", "e' l'unico modo di vedere quella gomma prima di dicembre"
+
+    @staticmethod
+    def fai(gs, t, d, k, r):
+        from . import gomme_nuove
+        giorni = {"due": 2, "uno": 1, "no": 0}[k]
+        if not giorni:
+            return "Il fornitore ha chiamato un'altra squadra."
+        gomme_nuove.prova(gs, t, giorni)
+        _soste(t, -0.7 * giorni)
+        return (f"{'Due giorni' if giorni == 2 else 'Un giorno'} coi prototipi: sulla gomma "
+                f"nuova siamo al {100 * min(1.0, gomme_nuove.preparazione(gs, t)):.0f}%.")
+
+
+CASI = {"prototipi": Prototipi, "cena": Cena, "notte": Notte, "telefonata": Telefonata, "conti": Conti,
         "pilota_giu": PilotaGiu, "stampa": Stampa, "cassoni": Cassoni,
         "influenza": Influenza, "carbonio": Carbonio, "compagni": Compagni, "turni": Turni,
         "reclamo": Reclamo, "riserva": Riserva, "troupe": Troupe, "elettrica": Elettrica,
@@ -862,12 +907,24 @@ def stato(gs, team) -> dict:
     return s
 
 
+def _caso(gs, tipo: str, d: dict) -> dict:
+    return {"tipo": tipo, "dati": d, "giorno": CASI[tipo].giorno, "scade": CASI[tipo].scade,
+            "scelta": "", "chi": "", "perche": "", "esito": "", "gara": gs.round,
+            "stagione": gs.season}
+
+
 def _nasce(gs, team, s) -> None:
     r = _dado("settimana", gs.seed, gs.season, gs.round, team.id)
     quanti = r.choices([q for q, _p in QUANTI], [p for _q, p in QUANTI])[0]
     recenti = {c["tipo"] for c in s["storia"][-8:]}
     voci = []
     for tipo, caso in CASI.items():
+        if caso.fisso:
+            d = caso.nasce(gs, team, r)
+            if d is not None:
+                s["casi"].append(_caso(gs, tipo, d))
+                quanti += 1
+            continue
         if tipo in recenti:
             continue
         d = caso.nasce(gs, team, r)
@@ -880,9 +937,7 @@ def _nasce(gs, team, s) -> None:
         # due cose dello stesso argomento nella stessa settimana si pestano
         if any(CASI[c["tipo"]].tema == caso.tema for c in s["casi"]):
             continue
-        s["casi"].append({"tipo": tipo, "dati": d, "giorno": caso.giorno,
-                          "scade": caso.scade, "scelta": "", "chi": "", "perche": "",
-                          "esito": "", "gara": gs.round, "stagione": gs.season})
+        s["casi"].append(_caso(gs, tipo, d))
     s["casi"].sort(key=lambda c: (c["giorno"], c["scade"]))
 
 

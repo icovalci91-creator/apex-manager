@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from . import pace
+from . import lunghi, pace
 
 # I tre turni della qualifica, come stanno sul regolamento: nome, minuti,
 # quante volte si esce al massimo e la mescola imposta (None = la sceglie la
@@ -103,8 +103,8 @@ ETICHETTA = {"controllo": "controllo", "passo": "passo gara",
 # controllo non si spinge affatto, si guardano i sensori.
 RITMO = {"controllo": 1.075, "passo": 1.042, "qualifica": 1.006}
 
-# Quanto si perde a ogni giro di un lungo: le gomme calano, il serbatoio si
-# svuota, e le due cose quasi si annullano - quasi.
+# Quanto si perde a ogni giro di un lungo con le gomme da bagnato. Per le altre
+# il calo e' quello vero di quella mescola, quel giorno, su quella macchina.
 DEGRADO_GIRO = 0.0016
 
 # Il minimo che ci vuole ai box fra un'uscita e l'altra: si scaricano i dati,
@@ -178,6 +178,7 @@ class Corsa:
     tipo: str = "qualifica"            # controllo | passo | qualifica
     giri: int = 1                      # quanti giri buoni si fanno in questa uscita
     nuovo: bool = True                 # treno nuovo o quello che si aveva addosso
+    regge: float = 0.0                 # quanti giri dura quella gomma, qui e oggi
 
 
 @dataclass
@@ -323,7 +324,7 @@ class LapSession:
         from ..core import tyres
         t = e.base_lap + (85.0 - e.skill) * DRIVER_S_PER_POINT * self.track.pilota_rel
         t += BENZINA_QUALI * FUEL_S_PER_KG * self.track.benzina_rel
-        t -= tyres.QUALI_GAIN.get(self.imposta or "soft", 0.35)
+        t -= tyres.quali_gain(self.track, self.imposta or "soft")
         t *= 1.0 - 0.0022 * self.phase - 0.0012
         if self.weather.wet > 0.05:
             t += (85.0 - e.wet_skill) * 0.06 * self.weather.wet * 4.0
@@ -467,7 +468,17 @@ class LapSession:
         mescola, nuovo = self._gomma(e, tipo, imposta, indice, precedente)
         tempo = self._tempo_di(e, tipo, mescola, nuovo)
         return Corsa(mescola=mescola, tempo=tempo, settori=self._spezza(tempo, e),
-                     tipo=tipo, giri=giri, nuovo=nuovo)
+                     tipo=tipo, giri=giri, nuovo=nuovo, regge=self._regge(e, mescola))
+
+    def _regge(self, e, mescola: str) -> float:
+        """Quanti giri dura davvero quella gomma, qui e oggi."""
+        from ..core import tyres
+        from .weekend import stint_atteso
+        if mescola not in tyres.MESCOLE:
+            return 0.0
+        deg = float((self.gs.regulations.get("tyres") or {}).get("deg_multiplier", 1.0))
+        return (stint_atteso(self.track, e, self.cond.track_temp, 1.0, mescola, deg)
+                * (getattr(self.ws, "vita_vera", None) or {}).get(mescola, 1.0))
 
     def _gomma(self, e, tipo: str, imposta, indice: int,
                precedente: str = "") -> tuple:
@@ -502,8 +513,11 @@ class LapSession:
                 # il passo gara dopo la simulazione: stesse gomme di prima
                 return tyres.best_available(ws, e.driver_id,
                                             ("soft", "medium", "hard")), False
+            # e' il lungo che misura quanto dura: la mescola la decide il
+            # muretto, o chi gioca
+            voluta = lunghi.scelta(gs, ws, e.driver_id)
             return tyres.best_available(ws, e.driver_id,
-                                        ("medium", "hard", "soft")), True
+                                        (voluta, "medium", "hard", "soft")), True
         st = tyres.stock_of(ws, e.driver_id)
         voluta = imposta or "soft"
         # quanti se ne devono lasciare stare: quelli della domenica sempre,
@@ -536,7 +550,7 @@ class LapSession:
         t += (85.0 - e.skill) * DRIVER_S_PER_POINT * self.track.pilota_rel
         # il serbatoio da qualifica: pochi chili, ma dove pesano pesano
         t += BENZINA_QUALI * FUEL_S_PER_KG * self.track.benzina_rel
-        t -= tyres.QUALI_GAIN.get(mescola, 0.35)
+        t -= tyres.quali_gain(self.track, mescola)
         if not nuovo:
             t += PENALITA_USATE
         # la pista si gomma turno dopo turno: in Q3 si gira sull'asfalto
@@ -848,7 +862,17 @@ class LapSession:
         ancora dentro alla finestra e mezzo secondo se ne va li'. Chi guarda
         il tabellone lo sa e il primo giro di uno stint non lo guarda.
         """
-        t = c.tempo * (1.0 + DEGRADO_GIRO * k)
+        t = c.tempo
+        if k and c.regge > 0:
+            # il calo e' quello vero della gomma, meno la benzina che se ne va:
+            # guardando i tempi di un lungo si vede se dura
+            from .weekend import (ESPONENTE_GOMMA, FUEL_S_PER_KG, GOMMA_S, PERDITA_GOMMA)
+            from .session import kg_giro
+            persa = PERDITA_GOMMA * (k / c.regge) ** ESPONENTE_GOMMA * GOMMA_S
+            t += persa * self.track.grip_rel
+            t -= k * kg_giro(self.track) * FUEL_S_PER_KG * self.track.benzina_rel
+        elif k:
+            t *= 1.0 + DEGRADO_GIRO * k
         if k == 0 and c.giri > 1:
             t *= 1.0 + PRIMO_GIRO
         return t

@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field, fields
 from .. import diario
 from .. import config as C
 from . import benzina as BZ
+from . import gomme as GO
 from . import pace
 from ..model import track as TK
 from . import weekend as W
@@ -36,6 +37,11 @@ class WeekendState:
     sprint_phase: dict = field(default_factory=dict)
     tyre_choice: dict = field(default_factory=dict)  # team_id -> set scelti per mescola
     tyre_stock: dict = field(default_factory=dict)   # driver_id -> set ancora a disposizione
+    tyre_used: dict = field(default_factory=dict)    # driver_id -> [[mescola, consumo], ...]
+    vita_vera: dict = field(default_factory=dict)    # quanto durano davvero, contro il previsto
+    lunghi: dict = field(default_factory=dict)       # team_id -> quello che ha misurato
+    lungo_scelto: dict = field(default_factory=dict) # driver_id -> mescola del prossimo lungo
+    limite_giri: int = 0                             # massimo per treno, zero se non c'e'
     tyres_published: bool = False                    # le scelte sono state rese pubbliche
     practice_times: dict = field(default_factory=dict)  # il meglio di ognuno nelle libere
     # quanta gomma e' stata stesa sull'asfalto: cresce turno dopo turno e la
@@ -162,7 +168,7 @@ FORMA_WEEKEND_S = 0.07     # quanto balla la forma di una squadra da un weekend 
 def build_entrants(gs, track, cond, quali: bool = False) -> list:
     """Chi scende in pista, con che passo e in che condizioni."""
     from ..core.driving import FIDUCIA_BASE
-    from ..core import engineering
+    from ..core import driving, engineering
     aff = pace.affinities(gs, track)
     # la punta di velocita' di ogni vettura, per il tachimetro in pista: e' il
     # modello di giro, non un numero scritto a mano
@@ -173,6 +179,9 @@ def build_entrants(gs, track, cond, quali: bool = False) -> list:
         punte = {}
     out = []
     terze = terze_vetture(gs)
+    # chi tratta bene le gomme lo si giudica contro la griglia di oggi
+    dolci = [GO.dolcezza(t.car) for t in gs.teams.values()]
+    media_dolci = sum(dolci) / max(1, len(dolci))
     for team in gs.teams.values():
         # il pacchetto lavora uguale per tutti e due, l'assetto no. La forma
         # del fine settimana balla poco: con tredici centesimi di scarto il
@@ -191,12 +200,15 @@ def build_entrants(gs, track, cond, quali: bool = False) -> list:
             base = pace.lap_base(gs, team, track, d, cond, aff.get(team.id, 0.0)) + pacchetto
             reso = pace.quali_rating(d, cond) if quali else pace.race_rating(d, cond)
             col = _hex(team.colour)
+            cura, asse = GO.carattere(team, track, driving.setup_of(team, d),
+                                      team.car.optimal_setup(track, d, cond), media_dolci)
             out.append(Entrant(
                 driver_id=d.id, team_id=team.id, code=d.code, name=d.short,
                 colour=col, number=d.number, base_lap=base,
                 skill=reso - gs.rng.gauss(0.0, 1.3),
                 consistency=d.consistency,
-                tyre_skill=d.tyre_mgmt, aggression=d.aggression, racecraft=d.racecraft,
+                tyre_skill=d.tyre_mgmt, cura_gomme=cura, asse_gomme=asse,
+                aggression=d.aggression, racecraft=d.racecraft,
                 estro=float(getattr(d, "estro", 60.0)),
                 wet_skill=d.wet, stamina=d.fitness,
                 confidence=float(getattr(d, "confidence", FIDUCIA_BASE)),
@@ -310,6 +322,10 @@ def run_practice(gs, ws: WeekendState, delegate_player: bool = True, turno=None)
             gs.push(f"{team.name}: {riga}", "tecnico")
 
     from ..core import tyres
+    from . import lunghi
+    # prima si leggono i lunghi e poi si buttano i treni: la mescola della
+    # sessione si sceglie su quello che si sapeva entrando
+    righe_gomme = lunghi.chiudi_sessione(gs, ws, turno)
     tyres.spend_practice(gs, ws)
     ws.practice_done += 1
     # la pista si gomma e il weekend insegna: sono le due cose che rendono la
@@ -351,6 +367,7 @@ def run_practice(gs, ws: WeekendState, delegate_player: bool = True, turno=None)
         notes.append(f"{who}: asfalto {abs(scarto):.0f} gradi {dove} del solito, {cosa}.")
     if ws.weather.wind >= 22:
         notes.append(f"{who}: con questo vento la macchina cambia a ogni passaggio.")
+    notes = righe_gomme + notes
     ws.practice_notes = notes
     return notes
 
@@ -544,15 +561,14 @@ def kg_giro(track) -> float:
     return BURN_KG_PER_LAP * lungo * getattr(track, "benzina_rel_giro", 1.0)
 
 
-# Il muretto non aspetta che la gomma sia finita: si ferma quando il treno
-# nuovo comincia a rendere piu' di quello vecchio, e quel momento arriva a
-# poco piu' di due terzi della vita utile.
-PRIMA_DEL_GRADINO = 0.68
-# E quanto pesa la posizione contro la gomma, dove sorpassare e' difficile.
-POSIZIONE_CONTA = 0.47
+# Quanto un muretto si allontana dal piano che sulla carta e' il piu' rapido: il
+# primo numero vale per tutti, perche' fra due piani a un secondo non c'e' un
+# giusto e uno sbagliato, il secondo e' quello che ci mette chi legge male.
+DUBBIO_S = 1.4
+DUBBIO_MANO_S = 7.0
 
 
-def plan_strategy(gs, e: Entrant, track, laps: int, weather: Weather) -> list:
+def plan_strategy(gs, e: Entrant, track, laps: int, weather: Weather, limite: int = 0) -> list:
     """Piano soste scelto dal muretto: dipende da pista, gomme e da cosa c'e' ancora.
 
     Il piano non si disegna sulla lavagna: si disegna su quello che e' rimasto
@@ -565,89 +581,41 @@ def plan_strategy(gs, e: Entrant, track, laps: int, weather: Weather) -> list:
     if weather.wet > 0.18:
         e.tyre = "inter"
         return []
+    from ..core import tyres
+    from . import strategia as ST
+    # Quante soste e con che gomme non lo decide una tabella per circuito: si
+    # stimano tutti i piani che i treni rimasti permettono e si guarda quanto
+    # costano. Il numero di soste viene fuori da solo: quanto si perde ai box,
+    # quanto regge la gomma qui, e quanto e' caro rientrare nel traffico dove
+    # non si passa.
     quota = laps / max(1.0, float(track.laps))
-    # Quante soste servano non lo decide una tabella per circuito: lo decidono
-    # due cose. Quanto regge un treno di gomme qui dentro contro quanto e'
-    # lunga la gara - ed e' il motivo per cui a Spa e in Ungheria, che
-    # consumano uguale, non si fa lo stesso numero di soste, perche' a Spa la
-    # gara finisce prima - e quanto costa perdere la posizione.
-    def regge(mescola: str) -> float:
-        """Giri che quel treno arriva a fare qui prima di essere finito."""
-        return W.stint_atteso(track, e.tyre_skill, weather.track_temp, quota, mescola)
-
-    stint = regge("medium")
-    # Ai box non ci si va con la gomma finita: ci si va quando il treno nuovo
-    # rende piu' di quello vecchio, e quel momento arriva parecchio prima del
-    # gradino.
-    stint *= PRIMA_DEL_GRADINO
-    # E dove non si passa, la gomma buona non serve a niente: meglio una sosta
-    # in meno e la posizione in mano. E' quello che tiene Monaco a una sosta
-    # sola senza bisogno di scriverlo da nessuna parte.
-    stint *= 1.0 + POSIZIONE_CONTA * (1.0 - track.traits.get("overtaking", 0.5))
-    attese = max(1.0, laps / max(1.0, stint) - 1.0)
-    # e sul filo fra due e tre il muretto si divide, ed e' giusto cosi': la
-    # stessa gara si vede finire con chi ne ha fatte due e chi tre
-    stops = int(attese)
-    if gs.rng.random() < attese - stops:
-        stops += 1
-    stops = max(1, stops)
-    # e se il regolamento ne impone un numero minimo, quello viene prima di
-    # qualunque conto sul degrado
-    stops = max(stops, int(gs.regulations["sporting"].get("mandatory_stops") or 0))
-    # e lo stesso per le mescole: per usarne tre ci si deve fermare due volte
-    obbligo = int(gs.regulations["sporting"].get("mandatory_compounds", 2) or 0)
-    if quota >= 0.5:
-        stops = max(stops, obbligo - 1)
+    reg = gs.regulations
+    sport = reg["sporting"]
+    obbligo = int(sport.get("mandatory_compounds", 2) or 0) if quota >= 0.5 else 0
+    minime = max(int(sport.get("mandatory_stops") or 0), obbligo - 1, 1)
+    deg = float(reg.get("tyres", {}).get("deg_multiplier", 1.0))
+    box = track.perdita_box(float(reg.get("pit_lane_kmh", 80.0)))
+    piani = (ST.stime(track, e, laps, weather.track_temp, quota, deg, box, minime, obbligo,
+                      tyres.in_casa(e), limite)
+             or ST.stime(track, e, laps, weather.track_temp, quota, deg, box, minime, obbligo,
+                         None, limite))
     noise = (100.0 - e.strategy_skill) / 100.0
-    plan = []
-    # i set si prenotano mano a mano: quello montato alla partenza non e' piu'
-    # disponibile per la sosta, ed e' cosi' che un venerdi' speso male si paga
-    # la domenica
-    resto = dict(e.stock) if e.stock else None
-
-    def prendi(prefer, usate=()):
-        """Prenota la prima mescola che si ha davvero, fra quelle che si vorrebbero."""
-        if resto is None:
-            return prefer[0]
-        ordine = list(prefer) + [m for m in ("medium", "hard", "soft") if m not in prefer]
-        # il regolamento vuole mescole diverse in gara: se si puo', si cambia
-        preferite = [m for m in ordine if m not in usate] + [m for m in ordine if m in usate]
-        for m in preferite:
-            if m and resto.get(m, 0) > 0:
-                resto[m] -= 1
-                return m
-        return prefer[0]
-
-    def per(giri: int, usate=()) -> str:
-        """La mescola piu' morbida che arriva in fondo a un tratto cosi' lungo.
-
-        E' il conto che manca a tutti i piani sbagliati: partire con la gomma
-        che va forte e scoprire al quindicesimo giro che la sosta era scritta
-        al trentacinquesimo. Se nessuna ci arriva si monta la piu' dura che
-        resta e si stringe i denti.
-        """
-        buone = [m for m in ("soft", "medium", "hard") if regge(m) >= giri * 0.92]
-        return prendi(tuple(buone) or ("hard", "medium", "soft"), usate)
-
-    passo = laps / (stops + 1.0)
-    start = per(int(passo))
-    corrente, ultimo = start, 0
-    montate = {start}
-    for i in range(stops):
-        # il tratto finisce quando finisce la gomma, non quando lo dice la
-        # divisione in parti uguali
-        durata = min(passo, regge(corrente))
-        lap = int(ultimo + durata + gs.rng.gauss(0, 2.5 * noise) + gs.rng.uniform(-1.5, 1.5))
-        lap = max(ultimo + 5, min(laps - 5, lap))
-        nuova = per(laps - lap if i == stops - 1 else int(passo),
-                    montate if len(montate) < max(2, obbligo) else ())
-        montate.add(nuova)
-        plan.append((lap, nuova))
-        corrente, ultimo = nuova, lap
+    plan, start = [], "medium"
+    if piani:
+        # fra i piani vicini i muretti si dividono, ed e' giusto cosi': la stessa
+        # gara si vede finire con chi si e' fermato una volta e chi due
+        dubbio = DUBBIO_S + DUBBIO_MANO_S * noise
+        meglio = piani[0][0]
+        pesi = [math.exp(-(t - meglio) / dubbio) for t, _p, _s in piani[:12]]
+        _t, start, soste = gs.rng.choices(piani[:12], weights=pesi)[0]
+        ultimo = 0
+        for giro, m in soste:
+            giro = int(giro + gs.rng.gauss(0, 2.5 * noise) + gs.rng.uniform(-1.5, 1.5))
+            ultimo = max(ultimo + 3, min(laps - 3, giro))
+            plan.append((ultimo, m))
     e.tyre = start
     e.used_compounds.add(start)
-    if e.stock:
-        e.stock[start] = max(0, e.stock.get(start, 0) - 1)
+    e.treno = tyres.prendi_treno(e, start)
     return plan
 
 
@@ -676,6 +644,10 @@ def make_race(gs, ws: WeekendState, kind: str = "gp") -> RaceSim:
     by_id = {e.driver_id: e for e in ents}
     grid = (ws.sprint_grid if kind == "sprint" else ws.grid) or list(by_id.keys())
 
+    from . import lunghi
+    lunghi.prepara(ws, ents)
+    # una gara accorciata accorcia anche il limite, come fa con la vita delle gomme
+    limite = int(math.ceil(getattr(ws, "limite_giri", 0) * float(getattr(gs, "race_distance", 1.0))))
     ordered = []
     for i, did in enumerate(grid):
         e = by_id.get(did)
@@ -691,7 +663,8 @@ def make_race(gs, ws: WeekendState, kind: str = "gp") -> RaceSim:
             # una copia: chi prepara la gara e poi torna indietro prima del via
             # non deve ritrovarsi con un treno in meno
             e.stock = dict(e.stock)
-        e.plan = plan_strategy(gs, e, track, laps, weather) if kind == "gp" else []
+        e.usati = [list(x) for x in (getattr(ws, "tyre_used", None) or {}).get(did, [])]
+        e.plan = plan_strategy(gs, e, track, laps, weather, limite) if kind == "gp" else []
         # benzina per i giri che si corrono davvero. Quanta ne serve lo dice il
         # circuito - un giro di Spa costa piu' del doppio di uno di Monte Carlo
         # - e quanto se ne puo' caricare lo dice il regolamento: su certe piste
@@ -711,7 +684,8 @@ def make_race(gs, ws: WeekendState, kind: str = "gp") -> RaceSim:
         e.tyre_life = 25.0
         ordered.append(e)
 
-    sim = RaceSim(gs, track, ordered, weather, laps, kind=kind, rng=gs.rng, cond=cond)
+    sim = RaceSim(gs, track, ordered, weather, laps, kind=kind, rng=gs.rng, cond=cond,
+                  vita_vera=getattr(ws, "vita_vera", None), limite_giri=limite)
     # il serbatoio e' quello che e', e su certe piste non ci sta tutta la gara
     # tirata: chi attacca dall'inizio alla fine resta a piedi prima della
     # bandiera, e su otto circuiti su ventiquattro non serve nemmeno attaccare
@@ -719,7 +693,5 @@ def make_race(gs, ws: WeekendState, kind: str = "gp") -> RaceSim:
         # il consumo nominale e' quello del circuito, al passo normale: e' il
         # metro con cui in gara si misura se si sta arrivando in fondo o no
         sim.burn_per_lap = kg_giro(track)
-    for e in ordered:
-        e.tyre_life = sim._tyre_life(e, e.tyre)
     sim.log(f"Semaforo verde a {track.name} - {laps} giri - {weather.label}", "flag")
     return sim

@@ -22,17 +22,33 @@ tutto quello che succede in gara:
   * dietro alla safety car si gela, e alla ripartenza si e' su gomme fredde;
   * e sul bagnato la gomma non arriva mai dove vorrebbe.
 
+E poi ci sono due modi di finire una gomma, e sono diversi. Il **consumo** e'
+battistrada che resta sull'asfalto, e non torna. Il **calore** e' la carcassa che
+si scalda giro dopo giro finche' la mescola non tiene piu': quello torna indietro,
+in parte, se si alza il piede per qualche giro. Il primo si conta sui due assali
+separati, perche' una macchina finisce sempre prima da una parte.
+
 Non e' un numero in piu' sul cronometro: e' quello che rende diverso un giro
 di lancio da un giro di gara, e una gomma tenuta bene da una buttata via in
 cinque giri.
 """
 from __future__ import annotations
 
+from ..core import tyres
+
 # Dove vuole stare ogni mescola, in gradi, e quanto e' larga la finestra. Le
 # morbide lavorano piu' fredde e si accendono prima; le dure vogliono essere
-# maltrattate, e finche' non lo sono non danno niente.
-FINESTRA = {"soft": 98.0, "medium": 104.0, "hard": 110.0,
-            "inter": 72.0, "wet": 58.0}
+# maltrattate, e finche' non lo sono non danno niente. Per l'asciutto lo dice il
+# numero della mescola (`tyres.SPECIFICA`), qui ci sono le due da bagnato.
+FINESTRA_ACQUA = {"inter": 72.0, "wet": 58.0}
+
+
+def finestra(track, comp: str) -> float:
+    if comp in tyres.MESCOLE:
+        return tyres.specifica(track, comp)["finestra"]
+    return FINESTRA_ACQUA.get(comp, 100.0)
+
+
 # Quanti gradi si puo' stare fuori senza pagarla. I due numeri non sono uguali
 # apposta, ed e' la gomma a non essere simmetrica: sotto la finestra la mescola
 # rende meno ma la si riporta su - basta spingere un giro - mentre sopra si
@@ -74,32 +90,131 @@ ESPONENTE = 1.6
 # e sopra la finestra si consuma piu' in fretta, che e' il vero prezzo
 SOVRA_USURA = 0.55
 
+# Il calore dentro la gomma. La superficie si scalda e si raffredda in due o tre
+# giri; la carcassa ci mette uno stint, ed e' lei che decide quanto si perde a
+# meta' gara su una pista che scotta. Parte tiepida dai box e insegue la
+# superficie piano piano, in su e in giu': chi molla per cinque giri qualcosa
+# ritrova, chi si ferma riparte da zero.
+CARCASSA = 0.11             # quanto si avvicina alla superficie, a ogni giro
+CARCASSA_BOX = 14.0         # e quanto e' piu' fredda della superficie, appena montata
+CARCASSA_SOGLIA = -8.0      # da quanti gradi, contro la finestra, si comincia a pagare
+CALORE_S = 0.045            # secondi al giro per ogni grado oltre, sulla pista media
 
-def bersaglio(sim, e) -> float:
-    """Dove sta andando la gomma di questa vettura, in gradi."""
-    lavoro = LAVORO * float(getattr(sim.track, "pilota_rel", 1.0))
+# L'assale che finisce prima. Le curve veloci mangiano l'anteriore, le uscite dalle
+# curve lente il posteriore, e la macchina ci mette il suo: chi ha il muso che
+# morde fa lavorare il retrotreno. Quando le due cose vanno dalla stessa parte la
+# gomma dura meno; quando si compensano dura di piu', ed e' una delle ragioni per
+# cui l'assetto giusto la domenica non e' quello del sabato.
+ASSE_PISTA = 0.075          # quanto pesa il circuito, dal tutto dietro al tutto davanti
+ASSE_MACCHINA = 0.060       # e quanto ci mette la macchina
+
+
+def asse_pista(track) -> float:
+    """Che assale soffre qui: +1 l'anteriore, -1 il posteriore."""
+    v = getattr(track, "_asse_gomma", None)
+    if v is None:
+        mappa = getattr(track, "domain_map", None) or []
+        n = float(len(mappa) or 1)
+        q = {d: mappa.count(d) / n for d in ("veloci", "medie", "trazione", "lente")}
+        v = q["veloci"] + 0.6 * q["medie"] - 0.5 * q["trazione"] - 0.9 * q["lente"]
+        v = max(-1.0, min(1.0, (v - 0.04) / 0.08)) if mappa else 0.0
+        track._asse_gomma = v
+    return v
+
+
+def assali(track, asse_auto: float) -> tuple:
+    """Quanto consuma davanti e quanto dietro, contro una macchina in pari."""
+    s = ASSE_PISTA * (asse_pista(track) + 0.5 * getattr(track, "gomma_asse", 0.0))
+    s += ASSE_MACCHINA * max(-1.0, min(1.0, asse_auto))
+    return 1.0 + s, 1.0 - s
+
+
+def carattere(team, track, piloti_assetto: dict, ottimo: dict, media: float) -> tuple:
+    """Come questa vettura tratta le gomme: (quanto le consuma, che assale).
+
+    Conta la macchina contro la griglia di oggi e non un numero assoluto: se
+    tutti crescono, nessuno le tratta meglio degli altri. Il resto lo fa
+    l'assetto di quel pilota: troppa campanatura cuoce la spalla, una macchina
+    troppo rigida pattina e una troppo morbida rolla.
+    """
+    car = team.car
+    z = max(-1.0, min(1.0, (dolcezza(car) - media) / 11.0))
+    fuori = {k: max(-1.0, min(1.0, (piloti_assetto.get(k, 50.0) - ottimo.get(k, 50.0)) / 40.0))
+             for k in ("camber", "stiffness", "brake_bias")}
+    rigida = float((car.parts["suspension"].disegno or {}).get("rigidezza", 0.0) or 0.0) \
+        if "suspension" in car.parts else 0.0
+    cura = (1.0 - 0.085 * z + 0.030 * max(-0.4, fuori["camber"])
+            + 0.030 * abs(fuori["stiffness"]) + 0.015 * rigida)
+    asse = (-0.6 * float(getattr(car, "balance", 0.0) or 0.0)
+            + 0.8 * fuori["brake_bias"] + 0.4 * fuori["camber"])
+    # e chi la gomma di quest'anno non la conosce ancora la consuma di piu'
+    from ..core.gomme_nuove import NON_ADATTA
+    ignota = 1.0 + NON_ADATTA * (1.0 - float(getattr(team, "gomme_adatta", 1.0)))
+    return max(0.88, min(1.12, cura)) * ignota, max(-1.0, min(1.0, asse))
+
+
+def dolcezza(car) -> float:
+    """Quanto e' gentile con le gomme per com'e' fatta: gli stessi pezzi, con gli
+    stessi pesi, dell'obiettivo "Piu' gentile con le gomme" dell'inverno."""
+    from ..core.nextcar import AREE
+    return sum(w * car.p(k) for k, w in AREE["gomme"]["parts"].items())
+
+
+def regime(track, e, comp: str, track_temp: float, spinta: float = 1.0) -> float:
+    """A che temperatura si assesta quella mescola, girando da soli."""
+    lavoro = LAVORO * float(getattr(track, "pilota_rel", 1.0))
     lavoro += (1.0 - LAVORO)
     # quanto le si sta chiedendo: il passo scelto pesa piu' che linearmente,
     # perche' e' scivolando che la gomma si scalda. Ma non al quadrato: la
     # maggior parte del calore lo fa l'energia che passa nella gomma in curva,
     # e quella non cala del venti per cento perche' si e' alzato di un decimo
-    spinta = max(0.85, min(1.15, e.push_mode)) ** 1.3
-    deg = 0.72 + 0.55 * float(sim.track.traits.get("tyre_wear", 0.6))
-    t = sim.cond.track_temp + SALTO * lavoro * spinta * deg
+    spinta = max(0.85, min(1.15, spinta)) ** 1.3
+    deg = 0.72 + 0.55 * float(track.traits.get("tyre_wear", 0.6))
+    return track_temp + SALTO * lavoro * spinta * deg
+
+
+def bersaglio(sim, e) -> float:
+    """Dove sta andando la gomma di questa vettura, in gradi."""
+    t = regime(sim.track, e, e.tyre, sim.cond.track_temp, e.push_mode)
     t += ARIA_SPORCA * e.dirty_air
     if sim.safety_car > 0:
         # dietro alla safety car non si scalda niente: si va piano e basta
         t = sim.cond.track_temp + 0.30 * (t - sim.cond.track_temp)
     t -= 26.0 * sim.weather.wet
-    # chi le gomme le sa tenere le porta dove vuole invece di subirle
-    centro = FINESTRA.get(e.tyre, 100.0)
-    return t + (centro - t) * 0.22 * (e.tyre_skill / 100.0)
+    return tenuta_di_mano(sim.track, e, e.tyre, t)
+
+
+def tenuta_di_mano(track, e, comp: str, t: float) -> float:
+    """Chi le gomme le sa tenere le porta dove vuole invece di subirle."""
+    return t + (finestra(track, comp) - t) * 0.22 * (e.tyre_skill / 100.0)
 
 
 def aggiorna(sim, e, quota: float = 1.0) -> None:
     """Avvicina la gomma a dove sta andando. `quota` e' la frazione di giro."""
     passo = min(1.0, RILASSA * max(0.0, quota))
     e.gomma_t += (bersaglio(sim, e) - e.gomma_t) * passo
+    e.carcassa_t += (e.gomma_t - e.carcassa_t) * min(1.0, CARCASSA * max(0.0, quota))
+    e.finestra_t = finestra(sim.track, e.tyre)
+
+
+def consuma(sim, e, vita: float, quota: float) -> None:
+    """Un pezzo di giro in piu' sui due assali. Vale quello messo peggio."""
+    a, p = assali(sim.track, e.asse_gomme)
+    e.usura_a += vita * a
+    e.usura_p += vita * p
+    e.tyre_age = max(e.usura_a, e.usura_p)
+    e.giri_gomma += quota
+
+
+def calore(sim, e) -> float:
+    """Secondi al giro che si perdono per il calore accumulato dentro."""
+    if e.tyre not in tyres.MESCOLE:
+        return 0.0
+    oltre = e.carcassa_t - e.finestra_t - CARCASSA_SOGLIA
+    if oltre <= 0.0:
+        return 0.0
+    return (CALORE_S * oltre * float(getattr(sim.track, "grip_rel", 1.0)) * sim.tyre_deg
+            * getattr(sim.track, "gomma_calore", 1.0))
 
 
 def fuori(e) -> float:
@@ -108,7 +223,7 @@ def fuori(e) -> float:
     Le due meta' si misurano con due righelli diversi, perche' la finestra non
     e' simmetrica: uno vale ventitre gradi sotto e uno quattordici sopra.
     """
-    scarto = e.gomma_t - FINESTRA.get(e.tyre, 100.0)
+    scarto = e.gomma_t - e.finestra_t
     return scarto / (LARGO_CALDO if scarto > 0 else LARGO_FREDDO)
 
 
@@ -132,7 +247,28 @@ def dai_box(sim, comp: str) -> float:
     """Con che temperatura esce dai box una gomma nuova."""
     if getattr(sim, "senza_coperte", False):
         return sim.cond.track_temp + 6.0
-    return min(COPERTE, FINESTRA.get(comp, 100.0))
+    return min(COPERTE, finestra(sim.track, comp))
+
+
+def monta(sim, e, comp: str, consumata: float = 0.0) -> None:
+    """Mette sotto un treno: nuovo, o con la vita che ha gia' lasciato."""
+    e.tyre = comp
+    e.used_compounds.add(comp)
+    e.treno = consumata
+    e.tyre_life = sim._tyre_life(e, comp)
+    e.usura_a = e.usura_p = e.tyre_age = consumata * e.tyre_life
+    e.giri_gomma = 0.0
+    e.finestra_t = finestra(sim.track, comp)
+    e.gomma_t = dai_box(sim, comp)
+    e.carcassa_t = e.gomma_t - CARCASSA_BOX
+
+
+def limite(e) -> str:
+    """Da che parte sta finendo la gomma, se da una parte finisce."""
+    if max(e.usura_a, e.usura_p) < 0.25 * e.tyre_life:
+        return ""
+    scarto = (e.usura_a - e.usura_p) / max(0.1, e.usura_a + e.usura_p)
+    return "davanti" if scarto > 0.02 else ("dietro" if scarto < -0.02 else "")
 
 
 def etichetta(e) -> str:

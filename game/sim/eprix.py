@@ -10,8 +10,9 @@ Da li' viene tutto il resto.
     della Formula 1, dove i giri sono scritti e l'unica cosa che conta e' il
     tempo sul giro.
   * L'energia e' una sola: cinquantacinque chilowattora, e devono bastare. Non
-    ci sono gomme da scegliere ne' benzina da caricare - una mescola sola e un
-    serbatoio elettrico - e quindi la gara e' un problema di gestione e basta.
+    ci sono mescole da scegliere ne' benzina da caricare - una gomma sola, che
+    cala poco, e un serbatoio elettrico - e quindi la gara e' un problema di
+    gestione e basta. Della gomma si decide solo dove va il treno nuovo.
     Chi spinge dall'inizio arriva in fondo a piedi.
   * L'Attack Mode non e' un pulsante: per prenderlo bisogna passare fuori
     dalla traiettoria, in un punto stabilito, e quel passaggio costa tempo
@@ -37,6 +38,8 @@ from dataclasses import dataclass, field
 from .. import diario
 from ..core import formulae as FE
 from . import analisi as AN
+from . import bandiere_gara as BG
+from . import direzione as DG
 from . import manovre as MV
 from . import muretto as MU
 from .weekend import Weather, follow_gap
@@ -47,6 +50,19 @@ from .weekend import Weather, follow_gap
 PILOTA_S = 0.055
 # Il passo: 0.90 conserva, 1.10 spinge. Costa e rende meno che in Formula 1
 # perche' li' si guadagna col carico aerodinamico, qui col piede destro.
+GOMMA_S = 0.55                 # secondi al giro fra un treno nuovo e uno finito
+GOMMA_GARA = 0.62              # quanta se ne consuma in una gara, su una pista media
+# I treni da asciutto sono due per evento, e uno se ne va nelle prove. Quello nuovo si
+# mette dove serve di piu': in qualifica, e allora in gara si parte con quello, oppure
+# si qualifica con quello delle prove e si tiene il nuovo per la domenica.
+TRENO_PROVE = 0.55
+TRENO_QUALI = 0.84
+SCELTE_TRENO = {
+    "qualifica": ("Nuovo in qualifica", "Si guadagna in griglia, e in gara si parte con un "
+                                        "treno gia' usato."),
+    "gara": ("Nuovo in gara", "Si qualifica con le gomme delle prove, e in gara si ha piu' "
+                              "gomma negli ultimi giri."),
+}
 PASSO_S = 6.0
 PASSO_MIN = 0.86
 PASSO_MAX = 1.12
@@ -113,6 +129,9 @@ COSTO_SORPASSO = 0.09      # e passare la spende: kWh
 # compatto - ma si rompe poco: le macchine sono uguali e affidabili
 RISCHIO_CONTATTO = 0.045
 RISCHIO_ROTTURA = 0.0045
+PROB_ROSSA = 0.22           # quanti incidenti grossi bloccano la pista: i muri sono vicini
+FCY_GIRO = 2.3              # a cinquanta all'ora un giro dura piu' del doppio
+FCY_S = (35.0, 90.0)
 SC_DA_CONTATTO = 0.18
 
 
@@ -176,7 +195,9 @@ class Corridore:
     damage: float = 0.0
     push_mode: float = 1.0
     passo_manuale: float | None = None
-    # l'energia, che qui e' l'unica cosa che conta
+    gomma: float = 1.0             # quanta ne resta: una mescola sola, e non si cambia
+    treno: str = "qualifica"       # dove e' andato il treno nuovo
+    # l'energia, che qui e' la cosa che conta
     energia: float = 55.0
     energia_max: float = 55.0
     consumo_giro: float = 1.0      # quanta ne beve al giro al passo di adesso
@@ -212,6 +233,17 @@ class Corridore:
     is_player: bool = False
     finished_time: float = 0.0
     laps_led: int = 0
+    # quello che gli dice la direzione gara: vedi `direzione`
+    da_perdere: float = 0.0
+    bandiera: str = ""
+    bandiera_t: float = 0.0
+    nera_arancio: bool = False
+    under_review: float = 0.0
+    review_kind: str = ""
+    penalty_pending: float = 0.0
+    penalty_total: float = 0.0
+    penalties_given: list = field(default_factory=list)
+    track_warnings: int = 0
 
     def carica(self) -> float:
         """Quanta batteria resta, da 0 a 1: e' il numero che guarda il muretto."""
@@ -221,8 +253,10 @@ class Corridore:
         return (self.dist % track_len) / track_len
 
 
-class EPrix:
+class EPrix(DG.Commissari):
     """Una gara di Formula E, dal via alla bandiera."""
+
+    NOME_VIRTUALE = "FULL COURSE YELLOW"
 
     def __init__(self, gs, track, corridori: list, weather: Weather,
                  formato: str = "eprix", rng: random.Random | None = None):
@@ -271,6 +305,11 @@ class EPrix:
         self.boost_kwh = float(pb.get("energia_kwh", 5.5))
         self.boost_min = float(pb.get("carica_min", 0.40))
         self.boost_max = float(pb.get("carica_max", 0.60))
+        self.kind = "eprix"
+        self.doppiati: dict = {}
+        self.rosse, self.rossa_giro, self.rossa_chiesta = 0, 0, False
+        self.sospesa_t, self.via_t = 0.0, 0.0
+        self._apri_direzione()
         self.penale_sc = float((self.reg.get("energia") or {})
                                .get("penale_neutralizzazione_kwh_min", 1.0))
         for e in self.entrants:
@@ -386,8 +425,8 @@ class EPrix:
     def lap_time_of(self, e: Corridore) -> float:
         """Quanto ci mette a fare un giro, adesso.
 
-        Non c'e' gomma che si consuma ne' benzina che si svuota: quello che
-        muove il cronometro qui e' il piede destro e l'Attack Mode. E' un
+        Quello che muove il cronometro qui e' il piede destro e l'Attack Mode.
+        La gomma cala, ma poco: mezzo secondo fra nuova e finita. E' un
         modello piu' semplice di quello della Formula 1 perche' la macchina e'
         piu' semplice - una mescola, una batteria, nessuna aerodinamica da
         regolare - e perche' quello che decide la gara sta altrove.
@@ -398,6 +437,7 @@ class EPrix:
         if e.attack_attivo > 0:
             t -= ATTACK_GUADAGNO
         t += e.damage * 0.05
+        t += GOMMA_S * (1.0 - e.gomma) ** 1.3
         # la batteria vuota non e' un modo di dire: sotto il cinque per cento
         # la potenza cala e si va a passo di trasferimento
         if e.carica() < 0.05:
@@ -407,7 +447,7 @@ class EPrix:
         if bagnato > 0.02:
             t += bagnato * 12.0 * (1.0 + (80.0 - e.wet_skill) / 120.0)
         if self.safety_car > 0:
-            t *= 1.45 if not self.vsc else 1.28
+            t *= 1.45 if not self.vsc else FCY_GIRO
         # una volta a giro, non a ogni passo: vedi la gara di Formula 1
         if e.scarto_giro is None:
             e.scarto_giro = self.rng.gauss(0.0, (100.0 - e.consistency) * 0.00012)
@@ -425,6 +465,19 @@ class EPrix:
         if self.safety_car > 0:
             base *= 0.35
         return max(0.05, base)
+
+    def usura_di(self, e: Corridore) -> float:
+        """Quanta gomma se ne va in un giro, al passo di adesso."""
+        pista = 0.6 + 0.8 * float(self.track.traits.get("tyre_wear", 0.5))
+        u = GOMMA_GARA / self.giri_previsti * pista
+        u *= max(PASSO_MIN, min(PASSO_MAX, e.push_mode)) ** 3
+        if e.attack_attivo > 0:
+            u *= 1.3               # quattro ruote motrici a seicento kilowatt
+        u *= 1.0 - 0.5 * (e.tyre_skill - 75.0) / 100.0
+        u *= 1.0 - 0.5 * min(1.0, float(self.weather.wet))
+        if self.safety_car > 0:
+            u *= 0.3
+        return max(0.0, u)
 
     def consumo_riferimento(self, e: Corridore) -> float:
         """Quanto berrebbe a gara lanciata, che e' il numero su cui si fa il conto.
@@ -640,9 +693,17 @@ class EPrix:
         if self.finished:
             return
         if all(x.status in ("finished", "retired") for x in self.entrants):
-            self.finished = True
+            self._chiudi()
             return
         self.time += dt
+        if self.sospesa_t > 0:
+            # bandiera rossa: l'orologio della gara si ferma, quindi la fine si
+            # sposta di quanto si sta fermi
+            self.durata += dt
+            self.sospesa_t = max(0.0, self.sospesa_t - dt)
+            if self.sospesa_t == 0.0:
+                BG.riparti(self)
+            return
         if self.safety_car > 0:
             self.safety_car = max(0.0, self.safety_car - dt)
             # la neutralizzazione non regala tempo: toglie energia a tutti,
@@ -652,8 +713,10 @@ class EPrix:
                 if e.status == "running":
                     e.energia = max(0.0, e.energia - via)
             if self.safety_car == 0.0:
-                self.log("Si riparte.", "sc")
+                self.log("Bandiera verde: si riparte.", "verde")
                 self.vsc = False
+                self.verde_t = DG.VERDE_S
+        self._direzione(dt)
 
         self._aria()
         rincorsa = MV.rincorsa_sc(self._coda) if self.safety_car > 0 and not self.vsc else {}
@@ -673,7 +736,9 @@ class EPrix:
             # la scia e l'aria sporca non cambiano il passo sul giro: cambiano
             # la velocita' in quel punto, e quindi la distanza da chi sta davanti
             e.dist += ((self.track_len / lt) * (1.0 + e.aria) * dt
-                       * MV.lancio(e, self.time, self.rng) * rincorsa.get(e.driver_id, 1.0))
+                       * MV.lancio(e, self.time - self.via_t, self.rng)
+                       * rincorsa.get(e.driver_id, 1.0) * BG.perdi(e, dt)
+                       * self.passo_bandiere(e, dt))
             for testo, tipo, dati in MV.avanza(e, dt):
                 self.log(testo, tipo, **dati)
             e.total_time += dt
@@ -687,13 +752,22 @@ class EPrix:
             risparmio = SCIA_ENERGIA * max(0.0, e.aria) / SCIA_MAX
             e.energia = max(0.0, e.energia - self.consumo_di(e) * (1.0 - risparmio) * dt / lt)
             e.consumo_giro = self.consumo_di(e)
+            e.gomma = max(0.0, e.gomma - self.usura_di(e) * dt / lt)
+            self._track_limits(e, dt)
             nuovo = int(e.dist // self.track_len)
             if nuovo > e.lap:
                 e.lap = nuovo
                 self._giro_chiuso(e, lt)
 
+        if self.rossa_chiesta and self.leader_lap > self.rossa_giro:
+            BG.esponi(self)
+            self._posizioni()
+            return
+        if self.safety_car <= 0 and self.bandiera_t is None:
+            BG.blu(self)
         self._coda_dietro(dt)
         self._duelli(dt)
+        self._resolve_reviews(dt)
         self._posizioni()
         self._forse_incidente(dt)
         self._coda = [e for e in self.entrants if e.status == "running"]
@@ -749,13 +823,48 @@ class EPrix:
         if e.boost_chiesto and (self.finestra_boost(e) or e.carica() < self.boost_min):
             self._fai_boost(e)
             return
+        self.giro_lento(e, lt)
+        self.controlla_danni(e)
+        if e.nera_arancio:
+            # qui ai box non ci si va mai: rientrare a riparare costa la gara
+            self._rientra_a_riparare(e)
+            return
         self._forse_rottura(e)
+
+    def _rientra_a_riparare(self, e: Corridore) -> None:
+        e.status = "pitting"
+        fermo = self.ripara(e) + e.penalty_pending
+        e.penalty_pending = 0.0
+        e.pit_timer = MV.entra_box(e, fermo, self.perdita_box, self.track,
+                                   self.track_len / max(20.0, e.base_lap))
+        e.stops += 1
+        self.registro.sosta(e)
+        self.log(f"{e.name} ripara ai box e torna in regola", "pit")
+
+    def giri_mancanti(self, e=None) -> int:
+        lap = e.lap if e is not None else self.leader_lap
+        if self.giri_totali is not None:
+            return self.giri_totali - lap
+        return int(self.tempo_restante() / max(20.0, self._giro_base())) + 1
+
+    def _chiudi(self) -> None:
+        """L'ultimo e' arrivato: le indagini ancora aperte si chiudono qui."""
+        for e in self.entrants:
+            if e.under_review > 0:
+                e.under_review = 1e-6
+        self._resolve_reviews(1.0)
+        self._posizioni()
+        self.finished = True
 
     def _taglia(self, e: Corridore, quando: float) -> None:
         e.status = "finished"
         e.finished_time = quando
         if self.bandiera_t is None:
             self.bandiera_t = quando
+        if e.penalty_pending > 0:
+            e.finished_time += e.penalty_pending
+            self.log(f"{e.name}: {e.penalty_pending:.0f}s aggiunti al tempo finale", "pen")
+            e.penalty_pending = 0.0
         e.position = len(self.classification) + 1
         if not self.classification:
             self.log(f"BANDIERA A SCACCHI: vince {e.name}!", "flag")
@@ -765,7 +874,7 @@ class EPrix:
             self.log(f"{e.name} non ha fatto il Pit Boost: penalita'", "pen")
         self.classification.append(e)
         if all(x.status in ("finished", "retired") for x in self.entrants):
-            self.finished = True
+            self._chiudi()
 
     def _posizioni(self) -> None:
         for i, e in enumerate(self.order(), 1):
@@ -862,7 +971,8 @@ class EPrix:
             else:
                 dietro.bloccato_da = davanti.driver_id
                 dietro.bloccato_giri = 0
-            if self.safety_car > 0 or dietro.overtake_cd > 0 or gap_t > TIRO_S:
+            if (self.safety_car > 0 or dietro.overtake_cd > 0 or gap_t > TIRO_S
+                    or self.niente_sorpassi(dietro)):
                 continue
             if MV.occupato(dietro) or MV.occupato(davanti):
                 continue
@@ -936,11 +1046,13 @@ class EPrix:
                 davanti.damage = min(100.0, davanti.damage + danno * 0.8)
                 MV.annuncia(dietro, quando + 0.05, f"Contatto tra {dietro.name} e {davanti.name}!",
                             "warn")
+                self._investigate(dietro, "contatto" if danno > 12 else "contatto_lieve")
                 for x, quota in ((dietro, 0.26), (davanti, 0.20)):
                     if danno > 18 and x.status == "running" and self.rng.random() < quota:
                         x.status = "retired"
                         x.dnf_reason = "danni da contatto"
                         self.log(f"RITIRO: {x.name} - danni da contatto", "dnf")
+                        self.ferma(x, "incidente")
                 self._forse_sc(SC_DA_CONTATTO)
 
     def _forse_rottura(self, e: Corridore) -> None:
@@ -952,6 +1064,7 @@ class EPrix:
                 ["problema all'inverter", "guasto al software", "surriscaldamento",
                  "perdita di potenza", "rottura sospensione"])
             self.log(f"RITIRO: {e.name} - {e.dnf_reason}", "dnf")
+            self.ferma(e, e.dnf_reason)
             self._forse_sc(0.15)
 
     def _forse_incidente(self, dt: float) -> None:
@@ -961,6 +1074,9 @@ class EPrix:
         base = 0.000052 * (1.0 + 2.2 * self.weather.wet)
         base *= 1.0 + 1.6 * (1.0 - self.track.traits.get("overtaking", 0.5))
         if self.rng.random() < base * dt:
+            if BG.puo(self) and self.rng.random() < PROB_ROSSA:
+                BG.chiedi(self, "la pista e' bloccata")
+                return
             self._forse_sc(0.55, forzata=True)
 
     def _forse_sc(self, quota: float, forzata: bool = False) -> None:
@@ -971,7 +1087,8 @@ class EPrix:
         self.sc_conta += 1
         # meta' delle volte basta la neutralizzazione a distanza
         self.vsc = self.rng.random() < 0.5
-        self.safety_car = self.rng.uniform(90.0, 240.0)
+        # la virtuale e' a cinquanta all'ora: costa quanto prima, ma dura meno
+        self.safety_car = self.rng.uniform(*(FCY_S if self.vsc else (90.0, 240.0)))
         nome = "Full course yellow" if self.vsc else "Safety car in pista"
         self.log(f"{nome}: si perde un chilowattora al minuto.", "sc")
 
@@ -1160,8 +1277,8 @@ def costruisci(gs, track, team=None, formato: str = "eprix") -> list:
             aggression=float(getattr(d, "aggression", 70.0)) if d else
             gs.rng.uniform(55, 85),
             estro=float(getattr(d, "estro", 60.0)) if d else gs.rng.uniform(45, 85),
-            wet_skill=float(getattr(d, "wet_skill", 78.0)) if d else forza,
-            tyre_skill=float(getattr(d, "tyre_skill", 78.0)) if d else forza,
+            wet_skill=float(getattr(d, "wet", 78.0)) if d else forza,
+            tyre_skill=float(getattr(d, "tyre_mgmt", 78.0)) if d else forza,
             confidence=float(getattr(d, "confidence", 65.0)) if d else 65.0,
             strategy_skill=(float(getattr(team, "strategy_strength", 70.0)) if nostro
                             else forza),
@@ -1176,6 +1293,18 @@ class Duello:
     b: str = ""
     vince: str = ""
     fase: str = ""
+
+
+def assegna_treni(gs, track, corridori: list, treno: str = "") -> None:
+    """Dove va il treno nuovo di ognuno. Il giocatore lo dice, gli altri lo decidono."""
+    # dove non si passa la griglia vale di piu', e il nuovo va in qualifica
+    passa = float(track.traits.get("overtaking", 0.5))
+    for e in corridori:
+        if e.is_player and treno in SCELTE_TRENO:
+            e.treno = treno
+        else:
+            e.treno = "gara" if gs.rng.random() < 0.15 + 0.5 * passa else "qualifica"
+        e.gomma = 1.0 if e.treno == "qualifica" else TRENO_PROVE
 
 
 def qualifica(gs, track, corridori: list, rng=None) -> dict:
@@ -1200,6 +1329,7 @@ def qualifica(gs, track, corridori: list, rng=None) -> dict:
         for e in g:
             # un giro solo, con la macchina scarica: conta il pilota
             tempi[e.driver_id] = (track.ref_lap - (e.skill - 75.0) * PILOTA_S
+                                  + GOMMA_S * (1.0 - e.gomma) ** 1.3
                                   + rng.gauss(0.0, 0.35))
     ammessi = []
     tabelle = []
@@ -1254,12 +1384,16 @@ def misura(gs, track) -> None:
         track.rimisura(gs._ref_car())
 
 
-def make_eprix(gs, track, team=None, formato: str = "eprix", weather=None) -> EPrix:
+def make_eprix(gs, track, team=None, formato: str = "eprix", weather=None,
+               treno: str = "") -> EPrix:
     """Prepara un E-Prix: griglia, meteo, energia in cassa."""
     misura(gs, track)
     w = weather or Weather.generate(track, gs.rng)
     corridori = costruisci(gs, track, team, formato)
+    assegna_treni(gs, track, corridori, treno)
     q = qualifica(gs, track, corridori)
+    for e in corridori:
+        e.gomma = 1.0 if e.treno == "gara" else TRENO_QUALI
     sim = EPrix(gs, track, q["griglia"], w, formato=formato, rng=gs.rng)
     sim.qualifica = q
     return sim

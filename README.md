@@ -697,7 +697,7 @@ Tornando su una voce si ritrova l'ultima scheda aperta.
 | Sede e tecnologie | La sede in 3D con le tecnologie di ogni edificio e i cantieri; dieci strutture da potenziare o costruire, budget capitale a parte dal cap, obsolescenza, confronto con gli avversari |
 | Test privati | Otto giornate l'anno (dieci con una pista di proprieta') (le prove collettive stanno in calendario): dove girare, con chi, per quale programma |
 | Finanze e sponsor | Bilancio per mese e per anno, trattative con gli sponsor |
-| Regolamento | Tre schede: **In vigore** (il libro delle regole con i numeri veri: motore, energia, componenti, telaio, aero, gomme, punti, soldi, scala ATR e le norme straordinarie che una Commissione ha votato), **Il ciclo che verrà** (a che punto è il tavolo, la bozza sul motore, la spinta verso l'elettrico, il nostro programma e le architetture a confronto con quanto siamo attrezzati per ognuna), **Commissione** (chi vota, cosa è già passato, cosa si vota adesso) |
+| Regolamento | Quattro schede: **In vigore** (il libro delle regole con i numeri veri: motore, energia, componenti, telaio, aero, gomme, punti, soldi, scala ATR e le norme straordinarie che una Commissione ha votato), **Il ciclo che verrà** (a che punto è il tavolo, la bozza sul motore, la spinta verso l'elettrico, il nostro programma e le architetture a confronto con quanto siamo attrezzati per ognuna), **Gomme** (la gamma di quest'anno e il cantiere di quella dopo), **Commissione** (chi vota, cosa è già passato, cosa si vota adesso) |
 | Classifiche / Calendario / Storico | Mondiali, i tracciati con la scheda di ogni gran premio, cicli tecnici e albo d'oro |
 
 ### La scheda di un gran premio
@@ -744,9 +744,12 @@ senza fermarsi finisce in `diario.txt`, accanto ai salvataggi: se qualcosa non t
 file da mandare.
 
 **La difficoltà.** Facile, normale, difficile, scelta alla nuova carriera e cambiabile dal
-menu. Tocca due cose sole, e solo per noi: quanto rende lo sviluppo (+18%, pari, −12%) e
-quanto pagano gli sponsor (+12%, pari, −8%). In pista le regole restano uguali per tutti: gli
-avversari non vanno più forte perché abbiamo scelto difficile.
+menu. Tocca una cosa sola: **quanto in fretta crescono gli avversari**. A facile le squadre del
+computer ricavano dal loro sviluppo il 18% in meno, a difficile il 15% in più; il nostro lavoro
+e i nostri soldi rendono sempre uguale. In pista non cambia niente, perché chi va forte lo
+decide la macchina: la prima gara è la stessa a ogni livello, e la differenza cresce con le
+stagioni. Misurato con una Williams lasciata al reparto, dopo tre anni la distanza dalla media
+degli altri va da 3,1 punti a 2,3 a facile, 3,9 a normale e 6,0 a difficile.
 
 **La guida alla prima stagione.** Nove cose da fare nell'ordine in cui servono, con il perché
 e il pulsante che porta alla pagina giusta. Un passo si spunta da solo quando la cosa è stata
@@ -1051,7 +1054,7 @@ preferisce, e dal 2026/27 arrivare ai duelli dà punti iridati. Si può saltare.
 #### L'E-Prix dal muretto
 
 Da `CORRI L'E-PRIX` la gara si guarda come un gran premio, ma quello che si guarda è un'altra
-cosa. Non ci sono gomme che si consumano né benzina da caricare: c'è **una batteria che si
+cosa. Non ci sono mescole da scegliere né benzina da caricare: c'è **una batteria che si
 svuota**, e tre numeri che decidono la corsa.
 
 - **L'energia.** In alto non c'è il numero del giro, c'è **quanto tempo manca**: la gara dura
@@ -1067,6 +1070,14 @@ svuota**, e tre numeri che decidono la corsa.
 - **Il Pit Boost.** Obbligatorio, e con una finestra: si può fare **solo con la batteria fra
   il 40% e il 60%**. Il pannello dice se siamo in finestra, se manca, o se la finestra è
   passata — e se è passata la gara è finita lì, perché chi non lo fa non è classificato.
+
+**Le gomme** contano, ma poco: la mescola da asciutto è una, non si cambia, e fra un treno nuovo e
+uno finito c'è mezzo secondo al giro. I treni però sono due per evento e uno se ne va nelle
+prove. Prima del via si decide dove va quello nuovo: **in qualifica**, e si guadagna in griglia,
+o **in gara**, e si ha più gomma negli ultimi giri. Dove si passa facilmente conviene spesso la
+seconda, dove non si passa la prima. L'Attack Mode e il passo alto la consumano prima, e la mano
+del pilota sulla gomma ora conta davvero: per un errore, prima valeva uguale per tutti. Le tappe
+doppie, che nella realtà danno un treno in più, nel calendario del gioco non ci sono.
 
 E poi c'è il **piano energia**, che è la cosa che decide le gare vere: chi risparmia
 all'inizio va piano mentre gli altri spingono e si ritrova dietro, e negli ultimi giri ha in
@@ -1182,21 +1193,29 @@ nessuno staccando più tardi: lo decidono le soste, e su quelle si mette le mani
 
 - **L'energia** di un pieno dura circa cinquantacinque minuti, meno se si spinge.
 - **Le gomme** fanno due turni, il secondo a fatica: tenerle fa risparmiare quattordici secondi
-  di sosta e ne costa di più in pista, quindi dipende da quanto manca.
+  di sosta e il giro di uscita, e ne costa di più in pista, quindi dipende da quanto manca. Le
+  slick delle Hypercar sono tre, per tre temperature d'asfalto: a ogni tappa ne arrivano **due, e
+  tutte e tre a Le Mans**, dove di notte fa fresco e la morbida torna buona. Le LMGT3 ne hanno una.
+  I **treni nuovi sono contati**, uno ogni due turni più uno di scorta: finiti quelli si rimonta il
+  meno usato. E siccome le termocoperte sono vietate si esce **a gomme fredde**: il primo giro
+  costa da cinque a dodici secondi, di più con la dura, e ci si gira più facilmente.
 - **I piloti** sono tre. Uno rende il suo per un paio d'ore, poi cala e sbaglia di più, e a
   quattro ore deve scendere. Con meno di tre in squadra i posti vuoti li prende un
   professionista ingaggiato per la gara.
 - **Il ritmo** è conserva, normale o spingi: spingere vale tre decimi e mezzo ogni cento
   secondi di giro, e costa energia, gomme e il 60% di rischio in più.
-- **La full course yellow** quasi dimezza il prezzo di una sosta. La **pioggia** arriva senza
-  chiedere, e con le gomme sbagliate si va a passeggio. A Le Mans c'è anche la notte.
+- **La safety car** quasi dimezza il prezzo di una sosta; con la **Full Course Yellow** invece i
+  box sono chiusi (vedi *Le bandiere*). La **pioggia** arriva senza chiedere, e con le gomme
+  sbagliate si va a passeggio. A Le Mans c'è anche la notte.
 - **Il capo del muretto** prende tutto in mano quando si vuole, e lo rende quando si vuole.
 
 Il conto è tarato perché lasciar fare a lui valga in media quanto simulare la tappa. Misurato
-su centoventi 6 Ore di Imola con la quarta macchina del gruppo: chi spinge dall'inizio alla
-fine vince di più ma arriva mediamente peggio (posto 5,7), chi non tocca niente arriva sesto,
-il capo del muretto 4,6, chi usa le gialle e spinge solo nella seconda metà 4,5 e sale sul
-podio quasi una volta su due. Le Mans e il Fuji non hanno un tracciato disegnato: la mappa lì è
+su centoventi 6 Ore di Imola con la quarta macchina del gruppo: il capo del muretto arriva in media
+quarto, chi spinge dall'inizio alla fine 6,4, chi non tocca niente 6,5, perché finisce i treni
+nuovi e si tiene la mescola del via anche quando l'asfalto cambia. Chi conta i treni, usa le
+safety car e spinge solo nella seconda metà arriva in media 4,4, ma vince una volta su cinque
+invece di una su otto.
+Le Mans e il Fuji non hanno un tracciato disegnato: la mappa lì è
 un anello, che dice chi è vicino a chi e non dove sono le curve.
 
 Misurato su otto stagioni: si parte ultimi e si risale in cinque o sei anni. Una Hypercar
@@ -1209,8 +1228,11 @@ perde 4 M$ all'inizio e ne guadagna 4 quando vince.
 Il weekend comincia prima di scendere in pista. Il fornitore nomina tre mescole della sua
 gamma - da C1, la più dura, a C5 - scelte in base a quanta energia il tracciato mette
 nelle gomme: **C1-C2-C3 a Losail**, **C2-C3-C4 a Bahrain e Silverstone**, **C3-C4-C5 a
-Monaco**. Nel 2026 le mescole sono tornate cinque: la C6 provata nel 2025 non c'è più. E non e' solo un'etichetta: la stessa "morbida" a Monaco e a Silverstone e' una
-gomma diversa, e dura di conseguenza.
+Monaco**. Nel 2026 le mescole sono tornate cinque: la C6 provata nel 2025 non c'è più. E non è
+solo un'etichetta: ognuna ha il suo passo, la sua durata e la sua temperatura. La "morbida" di
+Monaco e quella di Silverstone sono due gomme diverse, e fra C4 e C5 c'è più differenza che
+fra C2 e C3. Quanto vale ogni mescola in gara, al giro contro la media, è scritto accanto al
+nome quando si scelgono i set.
 
 Poi si scelgono i set. Tredici per pilota (dodici nei weekend con la sprint), di cui tre
 li decide il regolamento - due mescole tenute per la gara e una morbida riservata al Q3 -
@@ -1218,20 +1240,43 @@ e **dieci si dividono come si vuole**. La scelta si consegna prima di arrivare i
 da quel momento e' pubblica: finche' non consegni la tua non sai cosa hanno in mano gli
 altri, e appena consegni le vedi tutte.
 
-Chi ha caricato morbide fa un giro secco migliore e finisce le gomme in gara; chi ha
-caricato dure vive peggio il venerdi' e meglio la domenica. Misurato su otto gare
-identiche ad Albert Park, con la stessa macchina e lo stesso pilota:
+**I lunghi del venerdì misurano quanto dura la gomma.** Ogni fine settimana le mescole durano
+un po' più o un po' meno del previsto, fino a un quinto, e nessuno lo sa prima di girare. Nella
+pagina delle prove si sceglie su che mescola fa il lungo ognuna delle due macchine (o si lascia
+decidere al muretto, che le divide), e dopo ogni sessione si legge quanti giri ci si aspetta da
+ogni gomma e di quanto ci si può sbagliare. Un lungo sulla media dice qualcosa anche della dura,
+perché l'asfalto è lo stesso. Su quella stima il muretto scrive il piano della domenica, e il
+confronto delle strategie la usa per dire quanto rischia ogni piano. Anche la sprint è un lungo,
+il più onesto di tutti, e in gara il primo treno tolto toglie quasi ogni dubbio sul resto.
 
-| Scelta | Qualifica media | Arrivo medio |
-|---|---|---|
-| 8 morbide / 2 medie / 0 dure | **2.6** | 5.1 |
-| 6 / 3 / 1 | 4.9 | 6.9 |
-| 3 / 3 / 4 | 4.4 | **3.0** |
+**Il fornitore.** A Losail impone un massimo di **27 giri per treno**, come nel 2026 vero:
+contano anche quelli delle prove, e in gara fanno due soste per tutti. Altrove lo impone solo se
+il venerdì le gomme tornano rovinate. E a fine stagione guarda com'è andata: dove si sono fermati
+tutti una volta sola può portare gomme più morbide o saltare un gradino, dove le soste sono state
+troppe torna sul duro.
+
+**Le gomme dell'anno dopo.** Cambiano ogni inverno, e il calendario è quello vero. Fra maggio e
+ottobre il fornitore prova i prototipi quattro volte, con tre squadre per volta: quando tocca a
+noi l'invito arriva nell'agenda della settimana. Due giorni in pista costano poco meno di mezzo
+milione e meccanici stanchi per le soste di domenica, e in cambio la macchina nuova nasce sapendo
+per che gomma è disegnata. Il **1 settembre** si congela la costruzione, il **15 dicembre** le
+mescole. Da quel momento conta quanto si è pronti: i giorni coi prototipi, quanto si è chiesta al
+reparto una macchina gentile con le gomme, la mano di chi la regola. Chi arriva impreparato
+consuma di più e recupera correndo, in mezza stagione. Nel 2027 torna la C6, le gomme soffrono di
+più il calore e le intermedie diventano due (quale montare lo decide il muretto); dal 2028 il
+fornitore decide guardando quante soste si sono fatte. Tutto sta in **Regolamento > Gomme**.
+
+Quanto sposta questa scelta va detto com'è: rimisurata su ventiquattro gare ad Albert Park,
+con la stessa macchina e gli stessi piloti, fra otto morbide e tre morbide cambiano tre decimi
+di posizione. Il venerdì consuma gli stessi set qualunque cosa si porti, e il sabato bastano
+le quattro morbide che tutti tengono da parte.
 
 E i set si consumano davvero: due per ogni sessione di libere - il lungo di passo gara e
 la simulazione di qualifica - **uno per ogni uscita di qualifica** e uno per ogni stint di
-gara. Se arrivi al sabato senza morbide nuove il giro buono lo fai su gomme gia' usate e
-paghi un decimo e mezzo; se arrivi alla domenica senza dure, il piano soste te lo detta il
+gara. Un treno tolto non torna nuovo: quelli della qualifica restano nel camion con la vita che
+gli è rimasta, e la domenica sono le morbide con cui parte mezza griglia. Se arrivi al sabato
+senza morbide nuove il giro buono lo fai con la media, e paghi la differenza fra le due
+mescole; se arrivi alla domenica senza dure, il piano soste te lo detta il
 camion e non il muretto. Le squadre del computer scelgono in base a dove sono in
 classifica: chi sta davanti difende la gara e carica dure, chi insegue si gioca la
 qualifica.
@@ -1354,6 +1399,13 @@ l'ultimo giro buono lo si comincia con la bandiera che sta gia' cadendo.
   dietro alla safety car si gela. Con l'asfalto a 50 °C a Budapest si finisce a 125 °C e si
   fanno 1,7 soste; con l'asfalto a 22 °C a Monza si resta a 84 °C e si perdono tre decimi al
   giro senza mai riuscire ad accenderle.
+- **Consumo e calore sono due cose diverse.** Il consumo è battistrada che resta sull'asfalto e
+  non torna. Il calore si accumula nella carcassa giro dopo giro, sulle piste che scottano costa
+  qualche decimo, e se si alza il piede in parte torna indietro. Il consumo si conta davanti e
+  dietro: a Suzuka finisce prima l'anteriore, a Monaco il posteriore, e la macchina ci mette del
+  suo con sospensioni, telaio e assetto, fino al 12% di durata in più o in meno. Sul pannello
+  della gara la vita è una sola, quella dell'assale messo peggio, con scritto `ANT` o `POST`; il
+  foglio strategia lo dice a parole, insieme al calore e ai treni usati che restano.
 - **Come si muovono le macchine** (`game/sim/manovre.py`): nessuna macchina salta piu'
   da un punto all'altro. Un sorpasso e' una manovra: chi attacca esce dalla scia, si
   affianca lungo il dritto con al massimo una trentina di km/h in piu' - quanto valgono
@@ -1430,13 +1482,7 @@ l'ultimo giro buono lo si comincia con la bandiera che sta gia' cadendo.
 - **Due mescole diverse, sull'asciutto, sono obbligatorie**: chi finisce la gara con una sola
   prende **trenta secondi**. Se la pista è stata bagnata la regola non vale. I muretti lo
   sanno e programmano le soste di conseguenza.
-- **Le bandiere blu**: chi viene doppiato si fa da parte e ci lascia fra i sei decimi e il
-  secondo e due. Chi lo doppia perde qualcosa anche lui, poco dove passare è facile e fino a
-  otto decimi dove non si passa: a Monaco il traffico adesso esiste.
-- **La bandiera rossa**: un incidente che lascia le barriere da rifare, o troppa acqua per
-  girare. I distacchi spariscono, le gomme si cambiano senza pagare la sosta, i danni si
-  riparano in parte e **si riparte da fermi**. Capita circa una gara ogni sei o sette, solo
-  nei gran premi.
+- **Le bandiere** ci sono tutte, e cambiano la gara: vedi *Le bandiere*, qui sotto.
 - **`TEAM PRINCIPAL`**: la gara la gestisce lui — ordini, soste, passo, energia, mappature —
   e i comandi si spengono, perché o la gara è tua o è sua: mezzo delegare vuol dire non
   capire più di chi è la colpa. Quanto la gestisce bene **dipende da chi hai messo lì**: il
@@ -1769,9 +1815,9 @@ sceglie **per il tratto che deve coprire**: partire con la morbida a Monaco, dov
 quindici giri, con la sosta scritta al trentasettesimo, è il modo più rapido di ritrovarsi a
 farne due dove se ne fa una.
 
-Misurato su dodici circuiti, cinque gare ciascuno, contro le soste medie vere: scarto
-assoluto **0,21 soste**. Losail 2,7 contro 3,0, il Bahrain 3,0 contro 2,5, Monaco 0,9 contro
-1,1, Monza 1,0 contro 1,2.
+Misurato su tutto il calendario, due gare per pista: in media **1,30 soste**, contro la stagione
+vera in cui due gare su tre si sono vinte con una. Budapest ne chiede 2,2, Monaco e Las Vegas
+una.
 
 **La benzina, che prima non esisteva.** Il serbatoio partiva sempre con il dieci per cento
 di margine e quel margine bastava dappertutto: nessuno risparmiava, nessuno restava a piedi,
@@ -2133,6 +2179,39 @@ uno bravo di solito sceglie bene. Con **Ci pensano i responsabili** fanno tutto 
 proprietario decide su soldi e sponsor, il team principal sul resto. Alle squadre del computer
 capitano le stesse cose, con le stesse conseguenze.
 
+### Le bandiere
+
+Sono quelle dell'Appendice H del Codice sportivo FIA, e valgono in tutte e tre le categorie.
+Quella che riguarda la pista sta in alto al centro, il pezzo di pista interessato si accende
+sulla mappa 2D, e quella che riguarda una macchina sola compare nel tabellone accanto al nome.
+
+| Bandiera | Quando esce | Cosa cambia |
+|---|---|---|
+| Gialla | un'uscita, una macchina ferma di lato | in quel punto si rallenta e non si sorpassa |
+| Doppia gialla | c'è una macchina in mezzo, o i commissari | si rallenta molto; chi non alza il piede rischia dieci secondi |
+| Gialla a strisce rosse | olio, pezzi, le prime gocce | si perde aderenza e si sbaglia di più; resta almeno quattro giri |
+| Bianca | una macchina danneggiata gira piano | avviso |
+| Blu | si sta per essere doppiati | chi si sposta ci lascia fra i sei decimi e il secondo e due, chi passa qualcosa anche lui |
+| Bianconera | terzo avviso per i limiti della pista, o una manovra al limite | dalla volta dopo si paga |
+| Nera col disco arancione | la macchina è troppo rovinata | si rientra a fine giro a riparare, volenti o no |
+| Nera | tre contatti gravi puniti nella stessa gara | squalifica |
+| Rossa | barriere da rifare, pista bloccata, troppa acqua | tutti fermi, distacchi azzerati, si riparte |
+| Verde, scacchi | pista libera, fine | |
+
+Le neutralizzazioni non sono uguali dappertutto:
+
+- **Formula 1**: safety car o virtual safety car, box sempre aperti. Con la rossa si cambiano le
+  gomme gratis e si riparte da fermi. Capita circa una gara ogni dieci.
+- **Formula E**: safety car o **Full Course Yellow**, tutti a cinquanta all'ora. Con la rossa
+  l'orologio della gara si ferma. Chi deve riparare perde quasi tutto: qui ai box non ci si va
+  mai.
+- **Endurance**: la **Full Course Yellow** è per i guai che si tolgono in fretta, tutti a ottanta
+  all'ora e **corsia dei box chiusa**: chi è a secco entra solo per il servizio d'emergenza,
+  dieci secondi di energia, e poi deve rifermarsi. La **safety car** è per quelli lunghi:
+  ricompatta il gruppo, i box restano aperti finché non sta per rientrare, ed è lì che una sosta
+  costa quasi la metà. A Le Mans ci sono anche le **slow zone**. Con la rossa l'orologio non si
+  ferma.
+
 ### Prima del via: le strategie a confronto
 
 Dalla schermata del weekend, **Confronta le strategie** mette in fila sette piani. Ognuno lo
@@ -2143,10 +2222,10 @@ guardare non è quale piano è più veloce sulla carta, ma **quanto spesso lo re
 scelto diventa quello del muretto. Il meteo che verrà non lo sa: il conto vale per la pista di
 adesso.
 
-Facendo i conti così si è visto che una sosta sola vinceva dappertutto, di una decina di
-secondi: la gomma dura durava più del doppio della media e il calo costava poco. Adesso la dura
-dura meno e una gomma finita si paga di più, e all'Hungaroring, a Losail, a Interlagos e a
-Barcellona conviene farne due.
+Il muretto fa gli stessi conti col degrado che il regolamento chiede quell'anno, e sceglie fra i
+piani che stanno in pochi secondi. Misurato su 48 gare asciutte, due per pista: il **70% a una
+sosta**, il 28% a due, il resto a tre. Due soste vincono all'Hungaroring, a Interlagos, a Città
+del Messico e ad Austin. La morbida fa il 22% dei giri, media e dura il 39% ciascuna.
 
 ### Il giorno dopo: l'analisi della gara
 

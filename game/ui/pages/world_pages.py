@@ -194,13 +194,14 @@ def _infra_rank(gs, team) -> str:
 class RulesPage(Page):
     """Il regolamento: quello in vigore, quello che verra', e cosa si vota.
 
-    Tre schede perche' sono tre cose diverse. La prima e' il libro delle
+    Quattro schede perche' sono quattro cose diverse. La prima e' il libro delle
     regole di adesso, con i numeri veri. La seconda e' il ciclo tecnico: che
     motore sta uscendo dal tavolo, quanto e' avanti la federazione con la
-    testa, e su cosa stiamo lavorando noi. La terza e' la Commissione.
+    testa, e su cosa stiamo lavorando noi. La terza sono le
+    gomme, che cambiano ogni inverno. La quarta e' la Commissione.
     """
 
-    SCHEDE = ("In vigore", "Il ciclo che verra'", "Commissione")
+    SCHEDE = ("In vigore", "Il ciclo che verra'", "Gomme", "Commissione")
 
     def __init__(self, shell):
         super().__init__(shell)
@@ -250,9 +251,98 @@ class RulesPage(Page):
             self._draw_vigore(surf)
         elif self.tab == 1:
             self._draw_ciclo(surf)
+        elif self.tab == 2:
+            self._draw_gomme(surf)
         else:
             self._draw_commissione(surf)
         super().draw(surf)
+
+    # -------------------------------------------------------------- le gomme
+    def _draw_gomme(self, surf) -> None:
+        """La gamma di quest'anno, e a che punto e' quella dell'anno prossimo."""
+        from ...core import gomme_nuove as GN
+        from ...core import tyres as TY
+        r, gs = self.rect, self.gs
+        g = GN.stato(gs)
+        y0 = r.y + 44
+        left = pygame.Rect(r.x, y0, int(r.w * 0.5) - 8, r.h - 44)
+        T.panel(surf, left, T.PANEL, radius=10, border=T.LINE)
+        T.text(surf, f"LA GAMMA {gs.season}", (left.x + 16, left.y + 12), 12, T.DIM_2, bold=True)
+        x = [left.x + 16, left.x + int(left.w * .44), left.x + int(left.w * .72), left.right - 16]
+        for px, testo in zip(x[1:], ("giro secco", "durata", "lavora a")):
+            T.text(surf, testo, (px, left.y + 38), 11, T.DIM_2, align="right")
+        y = left.y + 58
+        ultima = TY.piu_morbida(gs)
+        for n, v in sorted(g["gamma"].items()):
+            if n > ultima:
+                break
+            T.text(surf, TY.GAMMA[n - 1], (x[0], y), 15, T.TEXT, bold=True)
+            T.text(surf, f"{v['passo']:+.2f} s", (x[1], y + 1), 13, T.TEXT, align="right")
+            T.text(surf, f"{v['durata']:.0f} giri", (x[2], y + 1), 13, T.TEXT, align="right")
+            T.text(surf, f"{v['finestra']:.0f} gradi", (x[3], y + 1), 13, T.TEXT, align="right")
+            y += 24
+        y += 6
+        y += T.paragraph(surf, "Contro la C3, su una pista media. Ogni circuito, ogni macchina e "
+                               "ogni pilota spostano la durata.", (x[0], y), 12, T.DIM_2,
+                         left.w - 32) + 12
+        caldo = float(g["calore"])
+        frasi = ["Al calore resiste " + ("peggio" if caldo > 1.1 else "meglio" if caldo < 0.9
+                                         else "come") + " della gamma 2026."
+                 if abs(caldo - 1.0) > 0.1 else "Al calore resiste come la gamma 2026."]
+        if (gs.regulations.get("tyres") or {}).get("due_intermedie"):
+            frasi.append("Le intermedie sono due: quale montare lo decide il muretto.")
+        adatta = float(gs.player.gomme_adatta)
+        if adatta < 0.995:
+            posto = 1 + sum(1 for t in gs.teams.values() if t.gomme_adatta > adatta)
+            frasi.append(f"La nostra macchina le conosce al {100 * adatta:.0f}%, {posto}i in "
+                         f"griglia: quello che manca sono gomme consumate in fretta, e si "
+                         f"recupera correndo.")
+        for f in frasi:
+            y += T.paragraph(surf, f, (x[0], y), 13, T.DIM, left.w - 32) + 8
+
+        right = pygame.Rect(left.right + 16, y0, r.right - left.right - 16, r.h - 44)
+        T.panel(surf, right, T.PANEL, radius=10, border=T.LINE)
+        p = g["prossima"]
+        T.text(surf, f"LE GOMME {p['anno']}", (right.x + 16, right.y + 12), 12, T.DIM_2, bold=True)
+        mesi = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto",
+                "settembre", "ottobre", "novembre", "dicembre")
+        voci = []
+        for q, m in enumerate(GN.MESI_PROVE):
+            giro = next((k for k, t in enumerate(gs.tracks)
+                         if int(getattr(t, "month", 6)) >= m), None)
+            if giro is None:
+                continue
+            chi = GN.invitate(gs, q)
+            voci.append((mesi[m - 1].capitalize(),
+                         "Prototipi con " + ", ".join(gs.teams[t].short for t in chi),
+                         gs.round > giro or gs.phase == "offseason", gs.player_team in chi))
+        cos = p["costruzione"]
+        voci.insert(2, ("1 settembre", "Costruzione congelata" + (
+            "" if cos is None else ": piu' lavoro davanti" if cos["asse"] > .25 else
+            ": piu' lavoro dietro" if cos["asse"] < -.25 else ": equilibrio invariato"),
+            cos is not None, False))
+        voci.append(("15 dicembre", "Mescole congelate, si adatta la macchina", False, False))
+        y = right.y + 40
+        for quando, cosa, fatto, nostra in voci:
+            pygame.draw.circle(surf, T.OK if fatto else T.LINE, (right.x + 22, y + 9), 5)
+            T.text(surf, quando, (right.x + 36, y), 13, T.DIM)
+            T.text(surf, cosa, (right.x + 130, y), 13, T.GOLD if nostra else T.TEXT,
+                   bold=nostra, maxw=right.w - 146)
+            y += 24
+        y += 10
+        if p["linea"]:
+            y += T.paragraph(surf, f"Indirizzo: {GN.LINEE[p['linea']]}.", (right.x + 16, y), 13,
+                             T.TEXT, right.w - 32) + 10
+        T.text(surf, "QUANTO SIAMO PRONTI", (right.x + 16, y), 12, T.DIM_2, bold=True)
+        quota = min(1.0, GN.preparazione(gs, gs.player))
+        T.bar(surf, (right.x + 16, y + 24, right.w - 90, 9), 100 * quota)
+        T.text(surf, f"{100 * quota:.0f}%", (right.right - 16, y + 18), 15, T.TEXT, bold=True,
+               align="right")
+        giorni = int(p["prove"].get(gs.player_team, 0))
+        T.paragraph(surf, f"Giorni coi prototipi: {giorni}. Contano anche quanto si chiede la "
+                          "macchina gentile con le gomme per l'anno prossimo e la mano del "
+                          "reparto. L'invito arriva nell'agenda della settimana.",
+                    (right.x + 16, y + 44), 13, T.DIM, right.w - 32)
 
     # ------------------------------------------------------- quello in vigore
     def _draw_vigore(self, surf) -> None:
