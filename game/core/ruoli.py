@@ -16,19 +16,19 @@ from .. import config as C
 
 RUOLI = {
     "entrambi": ("Tutti e due", "Decidi tutto, e rispondi di tutto"),
-    "proprietario": ("Proprietario", "Scegli le persone, i soldi e gli obiettivi"),
-    "principal": ("Team principal", "Guidi la squadra e rispondi al proprietario"),
+    "proprietario": ("Proprietario", "Fanno tutto il team principal e i suoi, tu li scegli"),
+    "principal": ("Team principal", "Decidi tu coi responsabili, e rispondi al proprietario"),
 }
 PREDEFINITO = "entrambi"
 
 # Di chi e' ogni pagina. Quelle che non ci sono sono di tutti e due.
 AREE = {
-    "tavolo": "principal", "car": "principal", "officina": "principal",
+    "tavolo": "principal", "invenzioni": "principal", "car": "principal", "officina": "principal",
     "dev": "principal", "powerunit": "principal", "engineers": "principal",
     "testing": "principal", "rivali": "principal", "gara": "principal",
     "finance": "proprietario", "facilities": "proprietario",
     "workforce": "proprietario", "formulae": "proprietario", "wec": "proprietario",
-    "officine": "proprietario",
+    "officine": "proprietario", "prototipo": "proprietario", "squadre": "proprietario",
 }
 AVVISO = 34.0            # sotto, il proprietario comincia a parlare chiaro
 FINE = 16.0              # sotto, si cambia team principal
@@ -58,8 +58,17 @@ def solo_proprietario(gs) -> bool:
 
 
 def gestita(gs, team) -> bool:
-    """La societa' la manda avanti il computer: soldi, sponsor, strutture."""
-    return not team.is_player or solo_principal(gs)
+    """La societa' la manda avanti qualcun altro: soldi, sponsor, strutture.
+
+    Un proprietario con un team principal di cui si fida non firma ogni foglio:
+    finche' il mandato e' pieno ci pensano lui e i responsabili."""
+    return (not team.is_player or solo_principal(gs)
+            or (solo_proprietario(gs) and gs.mandato))
+
+
+def da_solo(gs, team) -> bool:
+    """Il lavoro sportivo lo decide chi ci lavora, senza aspettare chi gioca."""
+    return not team.is_player or solo_proprietario(gs)
 
 
 def capo(team) -> str:
@@ -103,10 +112,10 @@ def imposta(gs, ruolo: str) -> tuple:
     ok, why = puo_cambiare(gs, ruolo)
     if not ok:
         return False, why
-    gs.ruolo = ruolo
+    vecchio, gs.ruolo = gs.ruolo, ruolo
     gs.accordo = {}
     accordo(gs)
-    applica(gs)
+    applica(gs, vecchio)
     return True, f"Da adesso sei: {nome(ruolo).lower()}."
 
 
@@ -123,11 +132,17 @@ def puo_cambiare(gs, ruolo: str) -> tuple:
     return True, ""
 
 
-def applica(gs) -> None:
-    """Quello che non e' di chi gioca lo fa il reparto da solo."""
+def applica(gs, vecchio: str = "") -> None:
+    """Quello che non e' di chi gioca lo fa il reparto da solo.
+
+    E quando il proprietario si siede al muretto le deleghe tornano indietro:
+    da quel giorno decide lui, coi suoi responsabili che gli danno il parere."""
     t = gs.player
     if solo_proprietario(gs):
         t.auto_dev = t.auto_setup = t.officina_auto = True
+        t.contratti_auto = t.vivaio_auto = True
+    elif vecchio == "proprietario":
+        t.auto_dev = t.officina_auto = t.tavolo_auto = t.settimana_auto = False
 
 
 def frase_obiettivo(posto: int) -> str:

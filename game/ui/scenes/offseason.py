@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pygame
 
-from ...core import inverno as INV, rules, season as SEASON
+from ...core import inverno as INV, rules, ruoli, season as SEASON
 from .. import theme as T
 from ..app import Scene
 from ..widgets import Button
@@ -55,6 +55,9 @@ class OffseasonScene(Scene):
                                        "Chiudi l'inverno e vai al voto",
                                        self.chiudi_inverno, "primary"))
         elif self.step == "voto":
+            capo = ruoli.solo_proprietario(self.gs)
+            if capo:             # in Commissione ci va lui
+                self.votes = rules.voti_del_capo(self.gs)
             for i, p in enumerate(self.gs.pending_votes):
                 y = 190 + i * 150
                 voto = self.votes.get(p["id"])
@@ -66,6 +69,7 @@ class OffseasonScene(Scene):
                 nb.on_click = (lambda k=p["id"]: self.vote(k, False))
                 yb.active = self.votes.get(p["id"]) is True
                 nb.active = self.votes.get(p["id"]) is False
+                yb.enabled = nb.enabled = not capo
                 self.widgets += [yb, nb]
             self.widgets.append(Button((w // 2 - 140, h - 92, 280, 46),
                                        "Chiudi le votazioni", self.tally, "primary"))

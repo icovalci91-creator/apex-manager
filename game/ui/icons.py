@@ -171,10 +171,11 @@ def _clock(surf, r, c, w) -> None:
 
 
 _ICONE = {
-    "hq": _home, "settimana": _calendar, "car": _car, "dev": _spark, "officina": _car, "rivali": _stopwatch, "tavolo": _people,
+    "hq": _home, "settimana": _calendar, "car": _car, "dev": _spark, "officina": _car, "invenzioni": _spark, "rivali": _stopwatch, "tavolo": _people,
     "riunioni": _building, "powerunit": _bolt,
     "engineers": _gear, "testing": _stopwatch, "drivers": _helmet,
-    "academy": _cap, "officine": _car, "formulae": _bolt_circle, "wec": _flag_check,
+    "academy": _cap, "officine": _car, "formulae": _bolt_circle, "wec": _flag_check, "prototipo": _car,
+    "squadre": _people,
     "staff": _people, "workforce": _org, "finance": _coin,
     "facilities": _building, "rules": _book, "standings": _trophy,
     "calendar": _calendar, "history": _clock,

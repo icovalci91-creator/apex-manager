@@ -78,6 +78,7 @@ class Team:
     tavolo: dict = None          # le questioni fra reparti (core.tavolo)
     tavolo_auto: bool = False    # e le decide il team principal senza chiedere
     riunione: dict = None        # la riunione tecnica della settimana (core.riunione)
+    invenzioni: dict = None      # le idee fuori dagli schemi (core.invenzioni)
     settimana: dict = None       # l'agenda fra una gara e l'altra (core.settimana)
     settimana_auto: bool = False # e la manda avanti chi risponde di ogni cosa
     osservati: dict = None       # quanto si sa delle macchine degli altri, 0..1
@@ -125,6 +126,7 @@ class Team:
     wec_punti: float = 0.0
     wec_posizione: int = 0
     wec_lemans: int = 0          # ha vinto Le Mans l'ultima stagione?
+    squadre: dict = None         # chi lavora ai tre programmi e cosa sa (core.esperienza)
     deals: list = field(default_factory=list)    # accordi commerciali firmati
     ledger: list = field(default_factory=list)   # movimenti datati
     cur_season: int = 0                          # quando siamo, per datare i movimenti

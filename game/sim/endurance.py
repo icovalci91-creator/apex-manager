@@ -645,7 +645,7 @@ COGNOMI = ("Moreau", "Kessler", "Tanaka", "Silva", "Novak", "Harding", "Lindholm
 
 def crea(gs, team, tappa: dict, rng=None) -> Endurance:
     """La gara di quella tappa, nella classe della nostra macchina."""
-    from ..core import omologa, wec
+    from ..core import omologa, prototipo, wec
     rng = rng or gs.rng
     cl = wec.classe(team)
     nomi = list(COGNOMI)
@@ -668,6 +668,7 @@ def crea(gs, team, tappa: dict, rng=None) -> Endurance:
                         tenuta=omologa.tenuta(gs, padrona))
         else:
             v = Vettura(c["id"], c["nome"], float(c["forza"]), riempi([], 72.0))
+        v.forza += prototipo.in_gara(gs, c, cl, tappa.get("id", ""))
         v.nostra = padrona is team
         v.delegata = not v.nostra
         vetture.append(v)

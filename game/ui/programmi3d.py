@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import pygame
 
+from ..core import prototipo as PT
 from . import monoposto_viva as V
 from . import officina3d as O3
 from .monoposto import (CARBONIO, CASCO, CERCHIO, GOMMA, HALO, LUCE, METALLO, PASSO_FE,
@@ -21,6 +22,7 @@ from .monoposto import LIVREA as VERNICE
 from .officina3d import np
 
 NOSTRO, CONTATO, FORNITO = (45, 205, 115), (245, 166, 35), (150, 162, 180)
+T_CONTRO = (60, 150, 230)     # la macchina di adesso, attorno a quella che si prova
 VETRO = (62, 68, 78)         # il guscio di chi non si tocca: deve lasciar vedere dentro
 SGUARDO_FE = {"centro": (0.0, 0.40, 0.0), "lontano": 9.0, "alto": 20.0, "fov": 25.0,
               "raggio": 3.6, "ruote": (PASSO_FE / 2, RAGGIO_RUOTA_FE)}
@@ -90,17 +92,24 @@ _CORPO = [
     (-2.480, .975, .515, .498, .498, .690, .672)]
 
 
-def _corpo_a(x: float) -> tuple:
+def _corpo_a(x: float, muso: str = "pieno") -> tuple:
     """La sezione della carrozzeria in quel punto."""
-    if "righe" not in _FATTI:
-        _FATTI["righe"] = np.array(_liscia(_CORPO, 8))[::-1]
-    r = _FATTI["righe"]
+    if ("righe", muso) not in _FATTI:
+        r = np.array(_liscia(_CORPO, 8))[::-1]
+        if muso == "canali":
+            # fra il naso e i parafanghi si apre una valle, e il naso resta su
+            quanto = np.clip((r[:, 0] - 1.05) / .45, 0, 1) * np.clip((2.47 - r[:, 0]) / .25, 0, 1)
+            r[:, 3] -= .030 * quanto
+            r[:, 4] -= .200 * quanto * np.clip((r[:, 4] - .30) / .30, 0, 1)
+            r[:, 2] += .020 * quanto
+        _FATTI["righe", muso] = r
+    r = _FATTI["righe", muso]
     return tuple(float(np.interp(x, r[:, 0], r[:, i])) for i in range(1, 7))
 
 
-def _dorso(x: float, q: float) -> float:
+def _dorso(x: float, q: float, muso: str = "pieno") -> float:
     """Quanto e' alta la carrozzeria a quella frazione della mezza larghezza."""
-    _zo, *y = _corpo_a(x)
+    _zo, *y = _corpo_a(x, muso)
     return float(np.interp(q, (0.0, .35, .56, .82, .985), y))
 
 
@@ -132,6 +141,14 @@ def _taglia(v, f):
     return np.concatenate(pezzi).reshape(-1, 7).astype("f4")
 
 
+def _rientro(x: float, t: float, fondi: float) -> float:
+    """Quanto rientra il fianco sotto, fra una ruota e l'altra."""
+    if fondi < .1:
+        return fondi * max(0.0, t - .45) ** 1.5 * (abs(x) < 1.0)
+    q = max(0.0, min(1.0, (1.02 - abs(x + .06)) / .42))
+    return fondi * q * q * (3 - 2 * q) * min(1.0, max(0.0, t - .28) / .45) ** 1.4
+
+
 def _pelle_piena(m, righe: list, parte: int, verso: float) -> None:
     """Una superficie sola, con le facce tutte dalla stessa parte."""
     for a, b in zip(righe, righe[1:]):
@@ -140,17 +157,18 @@ def _pelle_piena(m, righe: list, parte: int, verso: float) -> None:
             m.quad(*(q if verso > 0 else q[::-1]), parte)
 
 
-def _corpo(m) -> None:
+def _corpo(m, muso: str = "pieno", fianchi: str = "pieni") -> None:
     """Dorso, parafanghi e fianchi: il fianco finisce dove comincia l'arco della
     ruota, cosi' il passaruota e' tondo davvero."""
     xs = set(np.round(np.arange(-2.48, 2.471, .035), 4))
     for asse in (_ASSE, -_ASSE):
         xs |= {round(asse + _ARCO * float(np.cos(t)), 4) for t in np.linspace(0, np.pi, 33)}
     xs = sorted(xs | {1.080, 1.020}, reverse=True)
+    fondi = .30 if fianchi == "scavati" else .055
     for lato in (-1, 1):
         dorso, fianco, dentro = [], [], []
         for x in xs:
-            zo, *y = _corpo_a(x)
+            zo, *y = _corpo_a(x, muso)
             z = (0.0, .35 * zo, .56 * zo, .82 * zo, .985 * zo)
             pt = []
             for i in range(4):
@@ -171,7 +189,7 @@ def _corpo(m) -> None:
                 t = k / 10
                 giro.append((x, sopra + (sotto - sopra) * t,
                              lato * (zo * (.985 + .015 * np.sin(np.pi * min(1.0, t * 1.6)) ** .7)
-                                     - .055 * max(0.0, t - .45) ** 1.5 * (1 if abs(x) < 1.0 else 0))))
+                                     - _rientro(x, t, fondi))))
             fianco.append(giro)
             dentro.append([giro[-1], (x, sotto, lato * (zo - .30))])
         _pelle_piena(m, dorso, VERNICE, lato)
@@ -179,21 +197,101 @@ def _corpo(m) -> None:
         _pelle_piena(m, dentro, CARBONIO, lato)
 
 
-def pezzi_wec() -> dict:
-    """Un prototipo chiuso, disegnato guardando le hypercar vere (la Ferrari 499P e
-    la Peugeot 9X8): parafanghi alti e dorso che scende in mezzo, la cabina a
-    goccia, la pinna, l'ala fra due paratie grandi. Non e' nessuna delle due."""
-    if "wec" in _FATTI:
-        return _FATTI["wec"]
-    P = {}
+def pezzi_wec(forma: dict | None = None) -> dict:
+    """La hypercar con la forma scelta (`core.prototipo`). I pezzi si costruiscono
+    una volta per variante; le misure li stirano, che costa niente."""
+    f = PT.pulita(forma)
+    fissi = _fissi_wec()
+    P = {k: v for k, v in fissi.items() if k not in ("corpo", "ala", "flap")}
+    chiave = ("corpo", f["muso"], f["fianchi"])
+    if chiave not in _FATTI:
+        _FATTI[chiave] = _carrozzeria(f["muso"], f["fianchi"])
+    P["corpo"] = _FATTI[chiave]
+    chiave = ("coda", f["coda"])
+    if chiave not in _FATTI:
+        _FATTI[chiave] = _coda(f["coda"])
+    P["ala"], P["flap"], P["dorso"] = _FATTI[chiave]
+    if f["coda"] == "senza":
+        # la pinna resta, che la chiede il regolamento, ma piu' bassa
+        d = P["dorso"] = P["dorso"].copy()
+        q = d[:, 0] < -1.40
+        d[q, 1] = np.where(d[q, 1] > .90, .90 + (d[q, 1] - .90) * .50, d[q, 1])
+    return {k: _stira(k, v, f) for k, v in P.items()}
+
+
+def _liscio(x, a: float, b: float):
+    q = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return q * q * (3 - 2 * q)
+
+
+def _stira(nome: str, v, f: dict):
+    """Le quattro misure, e il muso a cuneo: tutta la macchina si piega insieme,
+    cosi' i fari e le bocche restano dove stanno."""
+    cuneo = f["muso"] == "cuneo"
+    if not cuneo and not any(f[k] for k in PT.MISURE):
+        return v
+    v = v.copy()
+    x, y, z = v[:, 0].copy(), v[:, 1].copy(), np.abs(v[:, 2])
+    if cuneo and nome in ("corpo", "fari", "fondo"):
+        q = _liscio(x, 1.95, 2.47)
+        v[:, 0] += .13 * q
+        v[:, 1] = np.where(y > .13, .13 + (y - .13) * (1.0 - .27 * q), v[:, 1])
+    if f["cabina"] and (nome in ("cabina", "telaio") or nome == "dorso"):
+        v[:, 0] += .20 * f["cabina"] * _liscio(x, -1.75, -.70)
+    if f["lunga"]:
+        v[:, 0] += np.minimum(0.0, x + 1.985) * .42 * f["lunga"]
+    if f["canali"] and nome == "fondo":
+        dietro, davanti = _liscio(-x, 1.75, 2.15), _liscio(x, 1.98, 2.35)
+        v[:, 1] += np.maximum(0.0, y - .05) * .55 * f["canali"] * dietro
+        v[:, 1] += .035 * f["canali"] * davanti * (z < .7)
+    if f["prese"]:
+        if nome == "dorso":
+            q = _liscio(x, -.75, -.10) * (y > .95)
+            v[:, 2] *= 1.0 + .45 * f["prese"] * q
+            v[:, 1] += np.maximum(0.0, y - 1.03) * .55 * f["prese"] * q
+        elif nome == "corpo":
+            # la bocca dietro alla ruota davanti
+            q = (x > 1.012) & (x < 1.034) & (z > .60) & (z < .95) & (v[:, 6] == CARBONIO)
+            v[q, 0] -= .05 * f["prese"]
+    return v
+
+
+def _carrozzeria(muso: str, fianchi: str):
     m = V._Fine(2)
-    _corpo(m)
+    _corpo(m, muso, fianchi)
+    _bocche(m, muso)
+    for s in (-1, 1):
+        if muso == "canali":
+            # il fondo scuro del canale, e la lama che lo chiude davanti
+            xs = np.linspace(1.35, 2.36, 12)
+            m.pelle([[(x, _dorso(x, q, muso) + .005, s * q * _corpo_a(x, muso)[0]) for x in xs]
+                     for q in (.44, .50, .56, .62)], .006, CARBONIO)
+        if fianchi == "passanti":
+            # entra dietro alla ruota, corre sul fianco ed esce sulla coda
+            alto, basso = .515, .265
+            xs = np.linspace(.96, -.92, 14)
+            fuori = lambda x: _corpo_a(x, muso)[0] + .004
+            m.pelle([[(x, alto - .055 * _liscio(-x, -.9, .9), s * fuori(x)),
+                      (x, (alto + basso) / 2, s * (fuori(x) + .002)),
+                      (x, basso + .110 * _liscio(-x, -.9, .9), s * (fuori(x) - .010))] for x in xs],
+                    .008, CARBONIO)
+            m.pelle([[(x, .400 - .015 * _liscio(-x, -.9, .9), s * (fuori(x) + .004)),
+                      (x, .385 - .015 * _liscio(-x, -.9, .9), s * (fuori(x) + .050))]
+                     for x in np.linspace(.94, -.40, 10)], .012, VERNICE)
+            for k in range(4):
+                m.lama((-.52 - .10 * k, .315, s * (fuori(-.5) + .012)),
+                       (-.60 - .10 * k, .455, s * (fuori(-.6) + .012)), .050, .010)
+    return _vert(m)
+
+
+def _bocche(m, muso: str) -> None:
+    """Sfoghi, guance, minigonne: quello che sta attaccato alla carrozzeria."""
     for s in (-1, 1):
         # gli sfoghi in cima ai parafanghi, larghi e scuri
         for asse, da, a in ((_ASSE, -.30, .16), (-_ASSE, -.26, .26)):
             m.pelle([[(asse + da + (a - da) * i / 8,
-                       _dorso(asse + da + (a - da) * i / 8, q) + .004,
-                       s * q * _corpo_a(asse + da + (a - da) * i / 8)[0]) for i in range(9)]
+                       _dorso(asse + da + (a - da) * i / 8, q, muso) + .004,
+                       s * q * _corpo_a(asse + da + (a - da) * i / 8, muso)[0]) for i in range(9)]
                      for q in (.66, .70, .74, .78)], .006, CARBONIO)
         # la bocca dietro alla ruota davanti
         m.scatola(1.018, 1.030, .20, .60, *sorted((s * .62, s * .945)), CARBONIO)
@@ -215,7 +313,76 @@ def pezzi_wec() -> dict:
     m.scatola(2.10, 2.12, .10, .40, -.70, .70, CARBONIO)          # il buio dentro alla bocca
     for z in (-.42, -.14, .14, .42):
         m.piastra([(2.36, .10), (2.12, .10), (2.12, .37), (2.34, .37)], .012, CARBONIO, z)
-    P["corpo"] = _vert(m)
+
+
+def _dorsale(m) -> None:
+    """La presa, la pinna e gli specchi: ci sono con qualunque coda."""
+    # la presa sul tetto e la pinna, un pezzo solo di carbonio
+    m.loft([(x, _sezione(a, b, c, d, 3.4, 24)) for x, a, b, c, d in _liscia(
+        [(.090, .155, .150, 1.040, 1.142), (.040, .165, .158, 1.030, 1.152), (-.25, .150, .130, .98, 1.140),
+         (-.70, .110, .080, .90, 1.085), (-1.15, .060, .035, .80, 1.020), (-1.50, .022, .012, .72, .985)], 4)],
+        CARBONIO, CARBONIO, CARBONIO)
+    m.loft([(.092, _sezione(.135, .132, 1.052, 1.130, 3.4, 24)), (.095, _sezione(.135, .132, 1.052, 1.130, 3.4, 24))],
+           GOMMA, GOMMA, GOMMA)
+    m.piastra([(-1.50, .60), (-1.05, .90), (-1.20, 1.010), (-1.45, 1.000), (-1.66, 1.130), (-1.88, 1.185),
+               (-2.30, 1.180), (-2.31, 1.080), (-2.12, .960), (-2.02, .800), (-2.05, .560)], .016, CARBONIO)
+    for s in (-1, 1):
+        # lo specchio, su un braccio che esce dal parafango
+        m.lama((1.06, .695, s * .800), (1.02, .795, s * .800), .060, .014)
+        m.loft([(x, [(b, s * .815 + c) for b, c in _sezione(k, k, .835 - .036 * j, .835 + .036 * j, 3.2, 20)])
+                for x, k, j in ((1.115, .035, .45), (1.090, .080, .85), (1.040, .098, 1.0), (.985, .095, 1.0))],
+               CARBONIO, CARBONIO, SPECCHIO)
+
+
+def _ala_alta(m, a) -> None:
+    # l'ala: un piano e un flap fra due paratie col loro taglio
+    m.ala([(z, -2.080, .985, .285, 7.0) for z in (-.930, -.4, 0.0, .4, .930)], VERNICE, .11, .055, 14)
+    a.ala([(z, -2.350, 1.030, .110, 22.0) for z in (-.930, -.4, 0.0, .4, .930)], VERNICE, .10, .05, 12)
+    for s in (-1, 1):
+        for contorno in ([(-1.980, 1.140), (-2.085, 1.205), (-2.455, 1.210), (-2.460, .950), (-1.780, .945)],
+                         [(-1.780, .945), (-1.900, .945), (-1.760, .805), (-1.560, .805)],
+                         [(-1.960, .945), (-2.040, .945), (-1.900, .790), (-1.820, .790)],
+                         [(-2.100, .945), (-2.460, .945), (-2.200, .705), (-1.960, .770)]):
+            m.piastra(contorno, .018, CARBONIO, s * .940)
+
+
+def _coda(quale: str) -> tuple:
+    """(paratie e ala, la parte nella seconda tinta, quello che resta sul dorso)."""
+    m, a, d = V._Fine(2), V._Fine(2), V._Fine(2)
+    _dorsale(d)
+    larghe = (-.930, -.4, 0.0, .4, .930)
+    if quale == "ala":
+        _ala_alta(m, a)
+    elif quale == "bassa":
+        # due piani corti fra i parafanghi, appoggiati alla coda
+        m.ala([(z * .96, -2.120, .800, .270, 9.0) for z in larghe], VERNICE, .11, .055, 14)
+        a.ala([(z * .96, -2.370, .860, .130, 24.0) for z in larghe], VERNICE, .10, .05, 12)
+        for s in (-1, 1):
+            m.pelle([[(-1.86, .800, s * .945), (-2.10, .905, s * .950), (-2.500, .940, s * .950)],
+                     [(-1.86, .700, s * .955), (-2.10, .680, s * .965), (-2.500, .680, s * .970)]],
+                    .018, CARBONIO)
+        for z in (-.34, .34):
+            m.piastra([(-2.02, .56), (-2.24, .54), (-2.34, .830), (-2.14, .790)], .014, CARBONIO, z)
+    else:
+        # niente ala: un labbro sulla coda, e due pinnette sopra ai parafanghi
+        a.pelle([[(-2.385, _dorso(-2.38, abs(q)) + .012, .975 * q),
+                  (-2.500, _dorso(-2.48, abs(q)) + .062, .965 * q)]
+                 for q in np.linspace(-1, 1, 41)], .014, VERNICE)
+        for s in (-1, 1):
+            m.piastra([(-1.90, .735), (-2.12, .860), (-2.48, .905), (-2.50, .680), (-2.20, .690)],
+                      .016, CARBONIO, s * .900)
+            m.piastra([(-2.05, .50), (-2.46, .50), (-2.49, .600), (-2.30, .585)], .012, CARBONIO,
+                      s * .420)
+    return _vert(m), _vert(a), _vert(d)
+
+
+def _fissi_wec() -> dict:
+    """Un prototipo chiuso, disegnato guardando le hypercar vere (la Ferrari 499P e
+    la Peugeot 9X8): parafanghi alti e dorso che scende in mezzo, la cabina a
+    goccia, la pinna, l'ala fra due paratie grandi. Non e' nessuna delle due."""
+    if "wec" in _FATTI:
+        return _FATTI["wec"]
+    P = {}
 
     # la cabina: una goccia, col parabrezza che gira fino alle porte
     m = V._Fine(2)
@@ -254,31 +421,6 @@ def pezzi_wec() -> dict:
             CARBONIO)
     P["fondo"] = _vert(m)
 
-    m = V._Fine(2)
-    # la presa sul tetto e la pinna, un pezzo solo di carbonio
-    m.loft([(x, _sezione(a, b, c, d, 3.4, 24)) for x, a, b, c, d in _liscia(
-        [(.090, .155, .150, 1.040, 1.142), (.040, .165, .158, 1.030, 1.152), (-.25, .150, .130, .98, 1.140),
-         (-.70, .110, .080, .90, 1.085), (-1.15, .060, .035, .80, 1.020), (-1.50, .022, .012, .72, .985)], 4)],
-        CARBONIO, CARBONIO, CARBONIO)
-    m.loft([(.092, _sezione(.135, .132, 1.052, 1.130, 3.4, 24)), (.095, _sezione(.135, .132, 1.052, 1.130, 3.4, 24))],
-           GOMMA, GOMMA, GOMMA)
-    m.piastra([(-1.50, .60), (-1.05, .90), (-1.20, 1.010), (-1.45, 1.000), (-1.66, 1.130), (-1.88, 1.185),
-               (-2.30, 1.180), (-2.31, 1.080), (-2.12, .960), (-2.02, .800), (-2.05, .560)], .016, CARBONIO)
-    # l'ala: un piano e un flap fra due paratie col loro taglio
-    m.ala([(z, -2.080, .985, .285, 7.0) for z in (-.930, -.4, 0.0, .4, .930)], VERNICE, .11, .055, 14)
-    m.ala([(z, -2.350, 1.030, .110, 22.0) for z in (-.930, -.4, 0.0, .4, .930)], VERNICE, .10, .05, 12)
-    for s in (-1, 1):
-        for contorno in ([(-1.980, 1.140), (-2.085, 1.205), (-2.455, 1.210), (-2.460, .950), (-1.780, .945)],
-                         [(-1.780, .945), (-1.900, .945), (-1.760, .805), (-1.560, .805)],
-                         [(-1.960, .945), (-2.040, .945), (-1.900, .790), (-1.820, .790)],
-                         [(-2.100, .945), (-2.460, .945), (-2.200, .705), (-1.960, .770)]):
-            m.piastra(contorno, .018, CARBONIO, s * .940)
-        # lo specchio, su un braccio che esce dal parafango
-        m.lama((1.06, .695, s * .800), (1.02, .795, s * .800), .060, .014)
-        m.loft([(x, [(b, s * .815 + c) for b, c in _sezione(k, k, .835 - .036 * j, .835 + .036 * j, 3.2, 20)])
-                for x, k, j in ((1.115, .035, .45), (1.090, .080, .85), (1.040, .098, 1.0), (.985, .095, 1.0))],
-               CARBONIO, CARBONIO, SPECCHIO)
-    P["ala"] = _vert(m)
 
     m = V._Fine(2)
     for x in (_ASSE, -_ASSE):
@@ -343,7 +485,7 @@ def _vernicia(v, fondo, accento) -> list:
         v = _taglia(_taglia(v, lambda x, y, z: z - .045), lambda x, y, z: z + .045)
     x, y, z = _mezzo(v)
     d = np.searchsorted(fili, x + 1.05 * y)
-    fascia = np.repeat(np.isin(d, (1, 3, 5)) & (y > .16) | (y > 1.0) & (x < -2.2)
+    fascia = np.repeat(np.isin(d, (1, 3, 5)) & (y > .16)
                        | (np.abs(z) < .045) & (x > 1.1), 3)
     col = np.tile(lin((90, 92, 98)), (len(v), 1))
     parte = np.rint(v[:, 6]).astype(int)
@@ -374,18 +516,28 @@ def scena_fe(dentro: bool, scelto: str = "", nostro: bool = True) -> list:
     return fuori
 
 
-def scena_wec(dentro: bool, colori, scelto: str = "", tipo: str = "lmh") -> list:
-    P = pezzi_wec()
+def scena_wec(dentro: bool, colori, scelto: str = "", tipo: str = "lmh",
+              forma: dict | None = None, contro: dict | None = None) -> list:
+    """La hypercar con quella forma; con `contro`, un'altra le resta attorno in
+    trasparenza: e' quella che c'e' in pista adesso."""
+    P = pezzi_wec(forma)
     if not dentro:
-        return [q for k in ("corpo", "cabina", "fondo", "ala", "ruote")
-                for q in _vernicia(P[k], *colori)] + [
+        fondo, accento = colori
+        ombra = []
+        if contro is not None:
+            Q = pezzi_wec(contro)
+            ombra = [{"v": Q[k], "loc": Q[k], "fantasma": True, "tinta": T_CONTRO}
+                     for k in ("corpo", "cabina", "fondo", "ala", "flap", "dorso")]
+        return [q for k in ("corpo", "cabina", "fondo", "ala", "dorso", "ruote")
+                for q in _vernicia(P[k], fondo, accento)] + _vernicia(
+                    P["flap"], accento, accento) + ombra + [
             dict(_tinta_piena(P[k], c), loc=np.tile(np.array(c, "f4") / 255.0, (len(P[k]), 1)),
                  dipinta=2.0) for k, c in (("fari", (255, 255, 250)), ("stop", (255, 40, 30)))]
-    acceso = {"aero": ("corpo", "ala", "fondo"), "motore": ("propulsore",),
+    acceso = {"aero": ("corpo", "ala", "flap", "fondo"), "motore": ("propulsore",),
               "sospensioni": ("ruote",), "freni": ("ruote",), "raffreddamento": ("corpo",),
               "elettronica": ("ibrido",)}.get(scelto, ())
     fuori = []
-    for k in ("corpo", "cabina", "fondo", "ala", "ruote"):
+    for k in ("corpo", "cabina", "fondo", "ala", "flap", "dorso", "ruote"):
         col = VETRO if k in ("ruote", "cabina") and k not in acceso else CONTATO
         fuori.append({"v": P[k], "loc": P[k], "fantasma": True,
                       "tinta": tuple(int(c * (1.0 if k in acceso else .5))

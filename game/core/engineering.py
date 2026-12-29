@@ -92,7 +92,8 @@ def grid_domains(gs, track, cond=None) -> dict:
     cond = cond or pace.nominal(track)
     impronta = (track.id, round(cond.rho, 3), round(cond.track_temp), round(cond.wet, 2),
                 tuple(round(p.perf, 1) for t in gs.teams.values()
-                      for p in t.car.parts.values()))
+                      for p in t.car.parts.values()),
+                repr([t.car.inventato for t in gs.teams.values()]))
     if impronta in _MEMO:
         return _MEMO[impronta]
     grip = pace.surface_grip(cond)

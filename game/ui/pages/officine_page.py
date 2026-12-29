@@ -13,6 +13,7 @@ import pygame
 
 from ...core import formulae as FE
 from ...core import omologa as OM
+from ...core import prototipo as PT
 from ...core import wec as WEC
 from .. import hd, officina3d
 from .. import programmi3d as P3
@@ -51,6 +52,9 @@ class OfficinePage(Riquadro3D, Page):
 
     def _tipo(self) -> str:
         return OM.wec(self.gs, self.team)["tipo"] if self._hyper() else "lmh"
+
+    def _sagoma(self) -> dict:
+        return PT.pulita(OM.wec(self.gs, self.team).get("forma") if self._hyper() else None)
 
     def _colori(self) -> tuple:
         t = self.team
@@ -285,7 +289,7 @@ class OfficinePage(Riquadro3D, Page):
             mio = OM.costruttore(t) or not FE.ha(t)
             scena, sguardo = P3.scena_fe(True, "", mio), dict(P3.SGUARDO_FE)
         else:
-            scena, sguardo = P3.scena_wec(True, None, "", self._tipo()), dict(P3.SGUARDO_WEC)
+            scena, sguardo = P3.scena_wec(True, None, "", self._tipo(), self._sagoma()), dict(P3.SGUARDO_WEC)
         sguardo["lontano"] *= 1.04
         self._foto[chiave] = P3.fotografa(scena, None, misura, sguardo, T.PANEL, T.squadra())
         return self._foto[chiave]
@@ -351,8 +355,10 @@ class OfficinePage(Riquadro3D, Page):
             T.text(surf, "Ancora niente: la macchina e' quella dell'omologazione.",
                    (q.x + 16, y), 12, T.DIM_2, maxw=q.w - 32)
         for x in reversed(s["storia"][-5:]):
-            T.text(surf, f"{x['anno']}  {OM.aree(serie)[x['area']][0]}, concetto "
-                         f"{OM.CONCETTI[x['concetto']][0].lower()}", (q.x + 16, y), 12, T.DIM,
+            cosa = (f"Carrozzeria nuova: {x.get('cosa', '')}" if x["area"] == "forma" else
+                    f"{OM.aree(serie)[x['area']][0]}, concetto "
+                    f"{OM.CONCETTI[x['concetto']][0].lower()}")
+            T.text(surf, f"{x['anno']}  {cosa}", (q.x + 16, y), 12, T.DIM,
                    maxw=q.w - 120)
             T.text(surf, f"{x['punti']:+.1f}", (q.right - 16, y), 12,
                    T.OK if x["punti"] > 0.3 else T.BAD, align="right", mono=True)
@@ -367,8 +373,10 @@ class OfficinePage(Riquadro3D, Page):
             scena = lambda: P3.scena_fe(self.dentro, scelto if mio else "", mio)
             sguardo = P3.SGUARDO_FE
         else:
-            chiave = ("wec", team.id, self.dentro, scelto if self.dentro else "", s["tipo"])
-            scena = lambda: P3.scena_wec(self.dentro, self._colori(), scelto, s["tipo"])
+            forma = PT.pulita(s.get("forma"), s["tipo"])
+            chiave = ("wec", team.id, self.dentro, scelto if self.dentro else "", s["tipo"],
+                      repr(forma))
+            scena = lambda: P3.scena_wec(self.dentro, self._colori(), scelto, s["tipo"], forma)
             sguardo = P3.SGUARDO_WEC
         self._disegna_3d(surf, chiave, scena, sguardo, serie == "fe")
         T.text(surf, "Trascina per girarle attorno, clicca una scheda per accendere il pezzo",

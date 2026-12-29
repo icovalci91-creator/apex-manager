@@ -1136,6 +1136,31 @@ presa sul tetto che diventa pinna, ala fra due paratie grandi, la riga di luce r
 è la copia di nessuna delle due: ogni squadra la veste coi suoi colori. In 3D si vede solo qui,
 perché le gare di durata si guardano dal muretto.
 
+**Il simulatore dell'endurance** (Programmi, "Simulatore"). Il regolamento delle Hypercar dice
+quanto carico e quanta resistenza può fare la macchina in tutto, non come arrivarci. Qui si
+scelgono il muso (pieno, a canali, a cuneo), i fianchi (pieni, scavati, passanti), la coda (ala
+alta, ala bassa, senza ala) e quattro misure: fondo, cabina, coda, prese d'aria. La macchina in 3D
+cambia mentre si sceglie, con quella di adesso attorno in trasparenza, e il simulatore dice quanto
+si guadagna o si perde su ognuna delle otto piste. Sulla media dell'anno la forma fa zero: sposta
+dove si va forte. Senza ala, come la prima Peugeot 9X8, si vola a Losail e si soffre sulle buche.
+Quello che non fa zero è quanto la forma **calza** sulla macchina che c'è sotto, e lo si scopre
+girando e in galleria: la stima ha sempre il suo margine. La prima forma si sceglie senza
+jolly; dopo, ogni carrozzeria nuova costa uno o due jolly, soldi e gare di lavoro. Le forme
+fuori dagli schemi (senza ala, fianchi passanti, muso a cuneo) calzano o benissimo o malissimo, e in
+due stagioni chi ci crede impara a toglierne i difetti, tenendosi i pregi. Le LMDh non
+toccano fondo e cabina e non possono togliere l'ala, perché il telaio è del fornitore. "Prendi
+spunto" mette sul tavolo le idee di nove macchine vere. Anche le altre case hanno la loro
+forma, e la pagina dice dove vanno forte.
+
+**Le squadre dedicate** (Programmi, "Squadre"). Formula 1, Formula E ed endurance hanno ognuna i
+suoi responsabili e il suo mestiere in quattro campi: motori elettrici, gestione dell'energia, far
+durare le cose, aerodinamica. Ogni squadra impara correndo, e quello che una sa passa piano alle
+altre su un **ponte** che cresce a ogni stagione insieme, o più in fretta scambiandosi ingegneri
+per sei gare. L'elettrico della Formula E alza il tetto della power unit fatta in casa e fa
+correre di più il banco; le ventiquattro ore insegnano l'affidabilità; l'aerodinamica della
+Formula 1 fa sbagliare meno il simulatore dell'endurance. Chi chiude un programma perde la squadra,
+e il ponte si consuma.
+
 ### Il mondiale endurance
 
 Il terzo campionato della casa, e il più caro. Stessa struttura della Formula E — un programma
@@ -2121,9 +2146,15 @@ stesse regole.
 
 | Ruolo | Decidi | Non decidi |
 |---|---|---|
-| Proprietario | soldi, sponsor, strutture, persone, obiettivo della stagione | la macchina, il muretto, il tavolo tecnico |
-| Team principal | macchina, sviluppo, gare, tavolo tecnico | soldi e strutture: si chiedono al proprietario |
+| Proprietario | chi guida la squadra e l'obiettivo della stagione; soldi, sponsor, strutture e programmi solo se vuoi | la macchina, il muretto, il tavolo tecnico |
+| Team principal | macchina, sviluppo, gare, tavolo tecnico, col parere dei responsabili | soldi e strutture: si chiedono al proprietario |
 | Tutti e due | tutto | niente, ma rispondi di tutto |
+
+**Se fai solo il proprietario va tutto da sé**: riunioni, imprevisti della settimana, pacchetti,
+omologazioni, prove private, contratti, voto in Commissione, sponsor, sede, organico e programmi
+li decidono il team principal e i responsabili. Puoi sempre metterci mano, e in Riunioni (vista
+*Squadra e accordo*) riprenderti soldi e sede. **Se ti siedi tu al muretto** le deleghe tornano
+indietro: decidi tu, e i responsabili ti dicono cosa farebbero.
 
 Le pagine che non sono tue restano aperte da guardare. Il proprietario assiste alle riunioni,
 viene a sapere le decisioni col loro perche', puo' chiedere spiegazioni, mettere soldi o imporsi:
@@ -2138,6 +2169,27 @@ proprietario serve qualcuno all'altezza: si vede una forbice, si fanno fino a tr
 gara e l'altra, e parlando escono il voto vero, il carattere e quello che vuole (mani libere, un
 obiettivo onesto, un ingaggio piu' alto). Puo' anche dire di no. Ogni cambio costa qualche gara
 di assestamento, anche alle squadre del computer.
+
+**Le invenzioni** (Vettura, *Invenzioni*). Un pacchetto fa meglio una cosa nota; un'invenzione ne fa
+una che nessuno aveva pensato. Si prende un pezzo e uno o due principi fra dieci (aria soffiata,
+stallo comandato, carbonio che cede, massa in controfase, assi collegati, doppio piano, vortici,
+forma che cambia a caldo, comando nascosto, ventola): sono più di cinquecento strade, e la modifica
+si vede addosso alla macchina in 3D. Ogni anno, e di nuovo durante la stagione, i tecnici portano
+idee loro.
+
+- **La stessa idea non rende uguale su due macchine.** Dipende da come è nata la monoposto: quello
+  che non ha funzionato da altri può funzionare da noi, e il contrario. Studiandola si stringe il
+  margine, correndoci matura.
+- **Più si osa più si rischia.** *Dentro le righe*, *al limite* o *oltre*. Si può chiedere un parere
+  alla federazione: un sì copre per l'anno, ma da lì in poi gli altri cominciano a guardare. Un
+  reclamo accolto vieta l'idea a tutti da subito, e se si era andati oltre costa 15 punti nei
+  costruttori e una multa.
+- **Niente dura.** I rivali riconoscono le idee, le copiano o protestano. D'inverno la federazione ne
+  vieta fino a tre. Quando la griglia corre troppo toglie dal 4 al 7% di carico a tutti: chi ha
+  un'aerodinamica forte lo ritrova prima, e in un anno e mezzo si è tornati veloci. Dopo cinque anni
+  un divieto decade, e con un regolamento nuovo si riparte da un foglio bianco.
+
+Le squadre del computer inventano, copiano e protestano con le stesse regole.
 
 **Il tavolo tecnico.** Ogni due o tre gare due reparti vogliono due macchine diverse: chi fa il
 motore chiede radiatori grandi, chi fa l'aria fiancate strette. Si da' ragione a uno, si mettono a
@@ -3113,7 +3165,10 @@ game/core/           state (mondo e salvataggi), economy, development,
                      (gli alberi e i cantieri), settimana (l'agenda), galleria (carico pezzo per pezzo),
                      powertrain, engineering, market, rules, season,
                      serie (le categorie minori), formulae (il mondiale
-                     elettrico), wec (il mondiale endurance)
+                     elettrico), wec (il mondiale endurance), prototipo (la
+                     forma della hypercar), esperienza (le squadre dedicate e
+                     quello che si passano), invenzioni (le idee al
+                     limite, i divieti, i tagli di carico)
 game/storage.py      salvataggi: file su desktop, localStorage nel browser
 game/sim/            weekend (motore gara), session (prove, qualifica, griglia),
                      manovre (sorpassi, difese, partenza, box, safety car),
@@ -3129,6 +3184,7 @@ game/ui/             app, theme, widgets, trackdraw, scenes/, pages/,
                      i replay), monoposto e livree (le macchine in 3D: la
                      Formula 1 2026 e la GEN4 della Formula E),
                      programmi3d (la GEN4 e la hypercar aperte, per l'officina),
+                     invenzioni3d (le idee addosso alla macchina),
                      sintesi e audio (il suono: i motori, i fondi, la musica),
                      muretto_base, muretto_f1, muretto_fe, muretto_wec (le
                      schermate del weekend, una per categoria),

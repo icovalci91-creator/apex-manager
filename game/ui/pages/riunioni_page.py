@@ -12,7 +12,7 @@ from ... import config as C
 from ...core import intesa, riunione as R, ruoli, tavolo
 from .. import theme as T
 from ..scenes.shell import Page
-from ..widgets import Button, Tabs
+from ..widgets import Button, Tabs, Toggle
 from . import persone as P
 from .alla_guida import AllaGuida
 
@@ -215,6 +215,9 @@ class RiunioniPage(AllaGuida, Page):
         bw = (dx.w - 40) / 2
         yb = dx.bottom - 50
         if solo_p:
+            self.widgets.append(Toggle((dx.x + 16, yb - 42, dx.w - 32, 28),
+                                       "Anche soldi e sede li gestiscono loro",
+                                       self.gs.mandato, self._mandato))
             self._bottone((dx.x + 16, yb, bw, 36), "Parlagli", self._parla)
             self._bottone((dx.x + 24 + bw, yb, (bw - 6) / 2, 36), "Chiedi -",
                           lambda: self._obiettivo(1))
@@ -268,6 +271,11 @@ class RiunioniPage(AllaGuida, Page):
 
     def _imponi(self, k) -> None:
         self._fatto(tavolo.imponi(self.gs, self.team, k))
+
+    def _mandato(self, v) -> None:
+        self.gs.mandato = bool(v)
+        self.app.toast("Ci pensano il team principal e i responsabili: tu puoi sempre metterci "
+                       "mano." if v else "Sponsor, sede, organico e programmi li decidi tu.")
 
     def _parla(self) -> None:
         self._fatto(ruoli.parla(self.gs))

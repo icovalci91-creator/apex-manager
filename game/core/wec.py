@@ -393,6 +393,7 @@ def corri_gara(gs, n: int, corsa: dict | None = None) -> None:
     """
     corsa = corsa or {}
     st = stato(gs)
+    from . import prototipo
     t = tappa(n)
     id_tappa = t.get("id", "") if t else ""
     durata = float(t.get("durata_h", 6)) if t else 6.0
@@ -417,6 +418,12 @@ def corri_gara(gs, n: int, corsa: dict | None = None) -> None:
             if arrivi:
                 vincitori[cl] = per_id[arrivi[0]]["nome"]
             continue
+        for c in campo:
+            # le nostre case crescono durante l'anno, e ogni forma ha le sue piste
+            t_ = gs.teams.get(c.get("team_id") or "")
+            if t_ is not None and ha(t_):
+                c["forza"] = round(forza_equipaggio(gs, t_), 2)
+        qui = {c["id"]: c["forza"] + prototipo.in_gara(gs, c, cl, id_tappa) for c in campo}
         vivi = []
         for c in campo:
             # quanto e' probabile che arrivi in fondo: il livello del programma
@@ -427,9 +434,9 @@ def corri_gara(gs, n: int, corsa: dict | None = None) -> None:
             if gs.rng.random() < rischio:
                 continue
             vivi.append(c)
-        ordine = sorted(vivi, key=lambda c: -(c["forza"] + gs.rng.gauss(0.0, RUMORE)))
+        ordine = sorted(vivi, key=lambda c: -(qui[c["id"]] + gs.rng.gauss(0.0, RUMORE)))
         _punti_tappa(dati, ordine, tabella, id_tappa)
-        quali = sorted(campo, key=lambda c: -(c["forza"] + gs.rng.gauss(0.0, 3.0)))
+        quali = sorted(campo, key=lambda c: -(qui[c["id"]] + gs.rng.gauss(0.0, 3.0)))
         if quali:
             dati["punti"][quali[0]["id"]] += float(punti.get("pole", 1))
         if ordine:
@@ -500,8 +507,11 @@ def resa(gs, team) -> dict:
     s = scheda(classe(team))
     peso = float(s.get("prestigio", 0.5)) * (0.55 + 0.75 * forma(team))
     peso *= 0.6 + 0.8 * (livello(team) - 50.0) / 45.0
-    return {"affidabilita": round(float(r.get("affidabilita", 0.5)) * peso, 3),
-            "efficienza": round(float(r.get("efficienza", 0.3)) * peso, 3),
+    from . import esperienza
+    dura = esperienza.passaggio(gs, team, "wec", "durata")
+    return {"affidabilita": round(float(r.get("affidabilita", 0.5)) * peso * dura, 3),
+            "efficienza": round(float(r.get("efficienza", 0.3)) * peso
+                                * esperienza.passaggio(gs, team, "wec", "energia"), 3),
             "meccanici": round(float(r.get("meccanici", 0.25)) * peso, 3)}
 
 

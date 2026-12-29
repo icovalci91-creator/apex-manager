@@ -270,7 +270,8 @@ def ceiling(gs, team) -> float:
     Assumere un buon responsabile powertrain alza il tetto: e' la leva con cui
     un reparto giovane puo' arrivare in alto.
     """
-    return min(PU_MAX, 58.0 + 0.45 * team.pu_strength)
+    from . import esperienza
+    return min(PU_MAX, 58.0 + 0.45 * team.pu_strength + esperienza.spinta_pu(gs, team))
 
 
 def resa_banco(eng: dict) -> float:
@@ -526,9 +527,11 @@ def develop(gs, player_budget: float = 0.0) -> list[str]:
                              category="powertrain")
         if budget <= 0:
             continue
-        rate = dev_rate(gs, team) * _equalisation_boost(gs, eng) * resa_banco(eng)
+        from . import esperienza, ruoli
+        rate = (dev_rate(gs, team) * _equalisation_boost(gs, eng) * resa_banco(eng)
+                * esperienza.ritmo_pu(gs, team))
         _advance(gs, eid, eng, ceiling(gs, team), rate, budget, gs.rng, team=team)
-        if team.is_player:
+        if not ruoli.da_solo(gs, team):
             sp = spec(gs, eid)
             valore, rimaste = spec_value(sp), specs_left(gs, eid)
             gare_restanti = len(gs.tracks) - gs.round
@@ -734,7 +737,7 @@ def ai_arch(gs) -> None:
     puo' permettere. Una squadra ricca che ha la power unit scarsa e' quella
     che ci va piu' pesante: e' il momento in cui puo' rimettersi in pari.
     """
-    from . import architetture, rules
+    from . import architetture, rules, ruoli
     st = rules.talks(gs)
     ciclo = gs.regulations.get("pending_cycle") or {}
     bozza = (st or {}).get("motori") or {}
@@ -742,7 +745,7 @@ def ai_arch(gs) -> None:
     if not bozza and not fissata:
         return
     for team in gs.teams.values():
-        if team.is_player:
+        if not ruoli.da_solo(gs, team):
             continue
         prog = programma_arch(team)
         if prog.get("arch") and prog.get("budget"):

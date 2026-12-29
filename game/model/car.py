@@ -151,6 +151,9 @@ class Car:
     # dove lavora meglio ogni scelta di disegno su questa macchina (concetti.py):
     # e' la verita', e a schermo ci arriva solo la stima che ne fa il reparto
     strada: dict = field(default_factory=dict)
+    # quello che ci mettono sopra le invenzioni, e quello che la federazione toglie
+    # (core/invenzioni.py): stessi tratti dei disegni, gia' sommati
+    inventato: dict = field(default_factory=dict)
     balance: float = 0.0     # -1 macchina piantata dietro, +1 nervosa davanti
 
     # tratti messi a mano per misurare quanto vale un punto di ognuno: li usa
@@ -215,8 +218,11 @@ class Car:
         """Quello che le scelte di disegno aggiungono e tolgono, tutte insieme."""
         if self.prova_tratti is not None:
             return {"carico": 0.0, "resistenza": 0.0, "peso": 0.0, **self.prova_tratti}
-        return DIS.somma({k: p.disegno for k, p in self.parts.items() if p.disegno},
-                         self.strada)
+        tot = DIS.somma({k: p.disegno for k, p in self.parts.items() if p.disegno},
+                        self.strada)
+        for t, v in self.inventato.items():
+            tot[t] = tot.get(t, 0.0) + v
+        return tot
 
     @property
     def mass_extra(self) -> float:
@@ -345,6 +351,7 @@ class Car:
         # chi ha disegnato tutto al limite rompe di piu', chi ha scelto comodo meno
         fragile = sum(DIS.tratti_di(k, p.disegno)["delicato"]
                       for k, p in self.parts.items() if p.disegno)
+        fragile += self.inventato.get("delicato", 0.0)
         return max(0.30, min(0.995, 0.22 + 0.46 * mech + 0.32 * eng
                              - PENA_DELICATO * max(-4.0, min(6.0, fragile))))
 

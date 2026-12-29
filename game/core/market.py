@@ -625,10 +625,11 @@ def run_transfer_window(gs) -> list:
             _sign(gs, team, pick[0], pick[1], gs.rng.randint(1, 3))
             news.append(f"{pick[0].name} firma per {team.short}.")
 
+    from . import ruoli
     # un terzo pilota lo vuole chiunque: costa poco e serve il giorno che
     # serve. Le IA se lo prendono dai giovani rimasti sul mercato
     for team in gs.teams.values():
-        if team.is_player or team.reserves or not gs.free_agents:
+        if not ruoli.da_solo(gs, team) or team.reserves or not gs.free_agents:
             continue
         pool = sorted((d for d in gs.free_agents if d.age <= 26),
                       key=lambda d: -(d.potential + d.overall * 0.4))

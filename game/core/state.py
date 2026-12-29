@@ -94,6 +94,8 @@ class GameState:
     difficolta: str = "normale"    # facile | normale | difficile (core.difficolta)
     guida: dict = field(default_factory=dict)      # la guida alla prima stagione (core.guida)
     ruolo: str = "entrambi"        # proprietario | principal | entrambi (core.ruoli)
+    invenzioni: dict = field(default_factory=dict)  # divieti e umore della federazione
+    mandato: bool = True           # da proprietario: soldi e sede li manda avanti la squadra
     accordo: dict = field(default_factory=dict)    # obiettivo e fiducia fra i due
     ricerca: dict = field(default_factory=dict)    # colloqui coi team principal (core.passaggio)
     persone: int = 2               # quale raccolta di persone vere c'e' dentro
@@ -539,7 +541,7 @@ class GameState:
             "nome_partita": self.nome_partita,
             "analisi": self.analisi,
             "difficolta": self.difficolta, "guida": self.guida,
-            "ruolo": self.ruolo, "accordo": self.accordo,
+            "ruolo": self.ruolo, "mandato": self.mandato, "invenzioni": self.invenzioni, "accordo": self.accordo,
             "ricerca": self.ricerca, "persone": self.persone,
             # il fine settimana a meta': senza, ricaricando dopo la sprint la si
             # rigiocava da capo e i punti si sommavano
@@ -633,6 +635,7 @@ class GameState:
                     "wec_punti": t.wec_punti, "wec_posizione": t.wec_posizione,
                     "wec_lemans": t.wec_lemans,
                     "fe_tecnica": t.fe_tecnica or {}, "wec_tecnica": t.wec_tecnica or {},
+                    "squadre": t.squadre or {},
                     "last_position": t.last_position,
                     "resource_alloc": t.resource_alloc, "upgrades_done": t.upgrades_done,
                     "upgrade_log": list(t.upgrade_log or [])[-120:],
@@ -661,7 +664,8 @@ class GameState:
                     "intesa": t.intesa or {}, "autorita": t.autorita,
                     "integrazione": t.integrazione, "tavolo": t.tavolo or {},
                     "tavolo_auto": t.tavolo_auto, "riunione": t.riunione or {},
-                    "settimana": t.settimana or {},
+                    "settimana": t.settimana or {}, "invenzioni": t.invenzioni or {},
+                    "inventato": t.car.inventato,
                     "settimana_auto": t.settimana_auto,
                     "osservati": t.osservati or {}, "osserva_chi": t.osserva_chi,
                     "consegne": t.consegne,
@@ -832,6 +836,8 @@ class GameState:
             t.tavolo_auto = bool(td.get("tavolo_auto", False))
             t.riunione = dict(td.get("riunione") or {})
             t.settimana = dict(td.get("settimana") or {})
+            t.invenzioni = dict(td.get("invenzioni") or {})
+            t.car.inventato = {k: float(v) for k, v in (td.get("inventato") or {}).items()}
             t.settimana_auto = bool(td.get("settimana_auto", False))
             t.osservati = {k: float(v) for k, v in (td.get("osservati") or {}).items()}
             t.osserva_chi = str(td.get("osserva_chi") or "")
@@ -869,6 +875,7 @@ class GameState:
             t.wec_lemans = int(td.get("wec_lemans", 0))
             t.fe_tecnica = dict(td.get("fe_tecnica") or {})
             t.wec_tecnica = dict(td.get("wec_tecnica") or {})
+            t.squadre = dict(td.get("squadre") or {})
             t.setups = {k: dict(v) for k, v in (td.get("setups") or {}).items()}
 
         gs.sync_engines()
@@ -879,6 +886,8 @@ class GameState:
         gs.difficolta = str(data.get("difficolta") or "normale")
         gs.guida = dict(data.get("guida") or {})
         gs.ruolo = str(data.get("ruolo") or "entrambi")
+        gs.mandato = bool(data.get("mandato", True))
+        gs.invenzioni = dict(data.get("invenzioni") or {})
         gs.accordo = dict(data.get("accordo") or {})
         gs.ricerca = dict(data.get("ricerca") or {})
         gs.persone = 2
