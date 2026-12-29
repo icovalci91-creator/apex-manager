@@ -233,7 +233,8 @@ class PrototipoPage(Riquadro3D, Page):
         fermo = not e["cambi"]
         T.text(surf, "Punti del programma contro la macchina di oggi" if not fermo else
                "Questa e' la macchina di oggi: ecco le sue piste", (x, q.y + 36), 12, T.DIM, maxw=w)
-        piste = ([(p, PT.su_pista(self._forma(), p)) for p in PT.PISTE] if fermo else e["piste"])
+        capita = PT.maturo(self.gs, self.team)
+        piste = ([(p, PT.su_pista(self._forma(), p, capita)) for p in PT.PISTE] if fermo else e["piste"])
         cima = max(1.0, max(abs(v) for _p, v in piste))
         y, passo = q.y + 60, 25
         cx = x + 92 + (w - 92 - 46) // 2
@@ -261,8 +262,12 @@ class PrototipoPage(Riquadro3D, Page):
                align="right")
         T.bar(surf, (x, y + 19, w, 6), e["sapere"], 1.0, T.ACCENT)
         y += 32
+        q = PT.estrema(self._forma())
         T.paragraph(surf, "Sulla media dell'anno le piste si pareggiano: la forma sposta dove "
-                          "vai forte.", (x, y), 11, T.DIM_2, w)
+                          "vai forte." if not q else
+                    f"Forma fuori dagli schemi: correndoci le si tolgono i difetti. Finora "
+                    f"l'abbiamo capita al {PT.maturo(self.gs, self.team, self._forma()) / q * 100:.0f}%.",
+                    (x, y), 11, T.DIM_2, w)
 
     def _draw_scelte(self, surf, q) -> None:
         T.panel(surf, q, T.PANEL, radius=10, border=T.LINE)

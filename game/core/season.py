@@ -283,6 +283,8 @@ def after_race(gs, dev_budget: float | None = None, pu_budget: float | None = No
     from . import gomme_nuove
     for m in gomme_nuove.dopo_gara(gs):
         gs.push(m, "regole")
+    from . import invenzioni
+    msgs += invenzioni.dopo_gara(gs)
     msgs += development.check_trials(gs, player)
     msgs += development.advance_projects(gs, player)
     development.ai_development(gs)
@@ -530,6 +532,8 @@ def end_season(gs) -> dict:
         report["progress"].append(
             f"Il riferimento tecnico sale di {salito:.1f}: quello che l'anno scorso "
             f"era una buona macchina adesso e' la norma.")
+    from . import invenzioni
+    report["rules"] += invenzioni.anno_nuovo(gs, reset > 0)
     penalties.decay_points(gs)
     for d in gs.drivers.values():
         d.pu_used = 1
@@ -569,6 +573,7 @@ def end_season(gs) -> dict:
     gs.results = [r for r in gs.results if r.season >= gs.season - 3]
     from . import ruoli
     report["progress"] += ruoli.stagione_nuova(gs)
+    invenzioni.si_comincia(gs)
     return report
 
 

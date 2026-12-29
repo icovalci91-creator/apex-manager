@@ -94,6 +94,7 @@ class GameState:
     difficolta: str = "normale"    # facile | normale | difficile (core.difficolta)
     guida: dict = field(default_factory=dict)      # la guida alla prima stagione (core.guida)
     ruolo: str = "entrambi"        # proprietario | principal | entrambi (core.ruoli)
+    invenzioni: dict = field(default_factory=dict)  # divieti e umore della federazione
     mandato: bool = True           # da proprietario: soldi e sede li manda avanti la squadra
     accordo: dict = field(default_factory=dict)    # obiettivo e fiducia fra i due
     ricerca: dict = field(default_factory=dict)    # colloqui coi team principal (core.passaggio)
@@ -540,7 +541,7 @@ class GameState:
             "nome_partita": self.nome_partita,
             "analisi": self.analisi,
             "difficolta": self.difficolta, "guida": self.guida,
-            "ruolo": self.ruolo, "mandato": self.mandato, "accordo": self.accordo,
+            "ruolo": self.ruolo, "mandato": self.mandato, "invenzioni": self.invenzioni, "accordo": self.accordo,
             "ricerca": self.ricerca, "persone": self.persone,
             # il fine settimana a meta': senza, ricaricando dopo la sprint la si
             # rigiocava da capo e i punti si sommavano
@@ -663,7 +664,8 @@ class GameState:
                     "intesa": t.intesa or {}, "autorita": t.autorita,
                     "integrazione": t.integrazione, "tavolo": t.tavolo or {},
                     "tavolo_auto": t.tavolo_auto, "riunione": t.riunione or {},
-                    "settimana": t.settimana or {},
+                    "settimana": t.settimana or {}, "invenzioni": t.invenzioni or {},
+                    "inventato": t.car.inventato,
                     "settimana_auto": t.settimana_auto,
                     "osservati": t.osservati or {}, "osserva_chi": t.osserva_chi,
                     "consegne": t.consegne,
@@ -834,6 +836,8 @@ class GameState:
             t.tavolo_auto = bool(td.get("tavolo_auto", False))
             t.riunione = dict(td.get("riunione") or {})
             t.settimana = dict(td.get("settimana") or {})
+            t.invenzioni = dict(td.get("invenzioni") or {})
+            t.car.inventato = {k: float(v) for k, v in (td.get("inventato") or {}).items()}
             t.settimana_auto = bool(td.get("settimana_auto", False))
             t.osservati = {k: float(v) for k, v in (td.get("osservati") or {}).items()}
             t.osserva_chi = str(td.get("osserva_chi") or "")
@@ -883,6 +887,7 @@ class GameState:
         gs.guida = dict(data.get("guida") or {})
         gs.ruolo = str(data.get("ruolo") or "entrambi")
         gs.mandato = bool(data.get("mandato", True))
+        gs.invenzioni = dict(data.get("invenzioni") or {})
         gs.accordo = dict(data.get("accordo") or {})
         gs.ricerca = dict(data.get("ricerca") or {})
         gs.persone = 2

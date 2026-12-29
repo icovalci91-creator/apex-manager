@@ -1131,7 +1131,9 @@ si guadagna o si perde su ognuna delle otto piste. Sulla media dell'anno la form
 dove si va forte. Senza ala, come la prima Peugeot 9X8, si vola a Losail e si soffre sulle buche.
 Quello che non fa zero è quanto la forma **calza** sulla macchina che c'è sotto, e lo si scopre
 girando e in galleria: la stima ha sempre il suo margine. La prima forma si sceglie senza
-jolly; dopo, ogni carrozzeria nuova costa uno o due jolly, soldi e gare di lavoro. Le LMDh non
+jolly; dopo, ogni carrozzeria nuova costa uno o due jolly, soldi e gare di lavoro. Le forme
+fuori dagli schemi (senza ala, fianchi passanti, muso a cuneo) calzano o benissimo o malissimo, e in
+due stagioni chi ci crede impara a toglierne i difetti, tenendosi i pregi. Le LMDh non
 toccano fondo e cabina e non possono togliere l'ala, perché il telaio è del fornitore. "Prendi
 spunto" mette sul tavolo le idee di nove macchine vere. Anche le altre case hanno la loro
 forma, e la pagina dice dove vanno forte.
@@ -2145,6 +2147,27 @@ gara e l'altra, e parlando escono il voto vero, il carattere e quello che vuole 
 obiettivo onesto, un ingaggio piu' alto). Puo' anche dire di no. Ogni cambio costa qualche gara
 di assestamento, anche alle squadre del computer.
 
+**Le invenzioni** (Vettura, *Invenzioni*). Un pacchetto fa meglio una cosa nota; un'invenzione ne fa
+una che nessuno aveva pensato. Si prende un pezzo e uno o due principi fra dieci (aria soffiata,
+stallo comandato, carbonio che cede, massa in controfase, assi collegati, doppio piano, vortici,
+forma che cambia a caldo, comando nascosto, ventola): sono più di cinquecento strade, e la modifica
+si vede addosso alla macchina in 3D. Ogni anno, e di nuovo durante la stagione, i tecnici portano
+idee loro.
+
+- **La stessa idea non rende uguale su due macchine.** Dipende da come è nata la monoposto: quello
+  che non ha funzionato da altri può funzionare da noi, e il contrario. Studiandola si stringe il
+  margine, correndoci matura.
+- **Più si osa più si rischia.** *Dentro le righe*, *al limite* o *oltre*. Si può chiedere un parere
+  alla federazione: un sì copre per l'anno, ma da lì in poi gli altri cominciano a guardare. Un
+  reclamo accolto vieta l'idea a tutti da subito, e se si era andati oltre costa 15 punti nei
+  costruttori e una multa.
+- **Niente dura.** I rivali riconoscono le idee, le copiano o protestano. D'inverno la federazione ne
+  vieta fino a tre. Quando la griglia corre troppo toglie dal 4 al 7% di carico a tutti: chi ha
+  un'aerodinamica forte lo ritrova prima, e in un anno e mezzo si è tornati veloci. Dopo cinque anni
+  un divieto decade, e con un regolamento nuovo si riparte da un foglio bianco.
+
+Le squadre del computer inventano, copiano e protestano con le stesse regole.
+
 **Il tavolo tecnico.** Ogni due o tre gare due reparti vogliono due macchine diverse: chi fa il
 motore chiede radiatori grandi, chi fa l'aria fiancate strette. Si da' ragione a uno, si mettono a
 lavorare insieme, o si lascia scegliere al direttore tecnico. Chi avesse ragione lo dice la pista
@@ -3121,7 +3144,8 @@ game/core/           state (mondo e salvataggi), economy, development,
                      serie (le categorie minori), formulae (il mondiale
                      elettrico), wec (il mondiale endurance), prototipo (la
                      forma della hypercar), esperienza (le squadre dedicate e
-                     quello che si passano)
+                     quello che si passano), invenzioni (le idee al
+                     limite, i divieti, i tagli di carico)
 game/storage.py      salvataggi: file su desktop, localStorage nel browser
 game/sim/            weekend (motore gara), session (prove, qualifica, griglia),
                      manovre (sorpassi, difese, partenza, box, safety car),
@@ -3137,6 +3161,7 @@ game/ui/             app, theme, widgets, trackdraw, scenes/, pages/,
                      i replay), monoposto e livree (le macchine in 3D: la
                      Formula 1 2026 e la GEN4 della Formula E),
                      programmi3d (la GEN4 e la hypercar aperte, per l'officina),
+                     invenzioni3d (le idee addosso alla macchina),
                      sintesi e audio (il suono: i motori, i fondi, la musica),
                      grafica_gara (tabellone, cronaca e pannelli in stile TV),
                      dintorni (i dintorni da OSM),

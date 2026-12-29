@@ -22,6 +22,7 @@ SEZIONI = [
     ("vettura",    "Vettura",    "car",       [("car", "Assetto e pezzi"),
                                                ("officina", "Officina"),
                                                ("dev", "Sviluppo"),
+                                               ("invenzioni", "Invenzioni"),
                                                ("rivali", "Rivali"),
                                                ("powerunit", "Power unit"),
                                                ("testing", "Test privati")]),
@@ -70,6 +71,7 @@ DESCRIZIONI = {
     "dev": "Il lavoro di reparto, i vincoli e il regolamento che arriva",
     "tavolo": "Le persone che devono andare d'accordo per fare una macchina",
     "riunioni": "Chi decide, perche', e chi ne risponde",
+    "invenzioni": "Le idee che nessuno ha ancora avuto, finche' la federazione le lascia",
     "rivali": "Cosa si impara guardando le macchine degli altri",
     "powerunit": "Il motore: banco, omologazioni e cosa arriva in pista",
     "engineers": "Chi progetta, chi decide e chi fa girare la fabbrica",
@@ -230,7 +232,7 @@ class GameShell(Scene):
 
     # -------------------------------------------------------------- costruzione
     def _make_pages(self) -> None:
-        from ..pages import (academy_page, core_pages, finance_pages, formulae_page,
+        from ..pages import (academy_page, core_pages, finance_pages, formulae_page, invenzioni_page,
                              officina_page, officine_page, prototipo_page, riunioni_page, rivali_page, sede_page, settimana_page, squadre_page,
                              tavolo_page,
                              people_pages, testing_page, wec_page, workforce_page,
@@ -241,6 +243,7 @@ class GameShell(Scene):
             "car": core_pages.CarPage(self),
             "officina": officina_page.OfficinaPage(self),
             "dev": core_pages.DevPage(self),
+            "invenzioni": invenzioni_page.InvenzioniPage(self),
             "rivali": rivali_page.RivaliPage(self),
             "tavolo": tavolo_page.TavoloPage(self),
             "riunioni": riunioni_page.RiunioniPage(self),

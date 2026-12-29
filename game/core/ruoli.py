@@ -23,7 +23,7 @@ PREDEFINITO = "entrambi"
 
 # Di chi e' ogni pagina. Quelle che non ci sono sono di tutti e due.
 AREE = {
-    "tavolo": "principal", "car": "principal", "officina": "principal",
+    "tavolo": "principal", "invenzioni": "principal", "car": "principal", "officina": "principal",
     "dev": "principal", "powerunit": "principal", "engineers": "principal",
     "testing": "principal", "rivali": "principal", "gara": "principal",
     "finance": "proprietario", "facilities": "proprietario",

@@ -110,6 +110,13 @@ _MEDIA = {t: sum(p[t] for p in PISTE.values()) / len(PISTE) for t in TRATTI}
 RESA = 1.9              # quanti punti di programma vale un tratto pieno
 CALZA_FORMA = 0.75      # quanto puo' valere, in piu' o in meno, una forma che calza
 CALZA_MISURA = 0.55
+# Le strade che nessuno fa per prudenza. Partono peggio e calzano o benissimo o
+# malissimo: che a una casa sia andata male non dice come andrebbe a un'altra. Ma
+# chi ci crede e continua a correrci impara a farle funzionare anche dove
+# soffrivano, e quello che trova se lo tiene.
+ESTREME = {"coda.senza": 1.0, "fianchi.passanti": .5, "muso.cuneo": .5}
+MATURA_GARA = 0.065     # due stagioni per capirla fino in fondo
+MATURA_RESA = 0.60      # quanto dei suoi difetti sparisce, alla fine
 SAPERE_GARA = 0.035     # quanto si capisce della propria macchina correndoci
 SAPERE_GALLERIA = 0.14
 GALLERIA = 0.9          # M$: tre giorni di modello in scala
@@ -151,14 +158,32 @@ def tratti(forma: dict) -> dict:
     return fuori
 
 
-def su_pista(forma: dict | None, pista: str) -> float:
+def estrema(forma: dict) -> float:
+    """Quanto e' fuori dalle strade battute, 0..1."""
+    return min(1.0, sum(ESTREME.get(f"{k}.{forma[k]}", 0.0) for k in FORME))
+
+
+def maturo(gs, team, forma: dict | None = None) -> float:
+    """Quanto abbiamo imparato a far funzionare questa forma, 0..1. Una forma
+    diversa riparte da capo."""
+    from . import omologa
+    s = omologa.wec(gs, team)
+    ora = pulita(s.get("forma"), s["tipo"])
+    if forma is not None and any(pulita(forma, s["tipo"])[k] != ora[k] for k in FORME):
+        return 0.0
+    return float(s.get("maturo", 0.0)) * estrema(ora)
+
+
+def su_pista(forma: dict | None, pista: str, maturo: float = 0.0) -> float:
     """Punti in piu' o in meno su questo circuito. La media del mondiale fa zero:
-    la finestra delle regole e' la stessa per tutti."""
+    la finestra delle regole e' la stessa per tutti. Chi ha capito una forma
+    estrema si tiene i pregi e le toglie parte dei difetti."""
     p = PISTE.get(pista)
     if not p or not forma:
         return 0.0
     t = tratti(pulita(forma))
-    return round(RESA * sum(v * (p[k] - _MEDIA[k]) for k, v in t.items()), 3)
+    v = RESA * sum(v * (p[k] - _MEDIA[k]) for k, v in t.items())
+    return round(v * (1.0 - MATURA_RESA * maturo) if v < 0 else v, 3)
 
 
 def disaccordi(forma: dict) -> list:
@@ -187,6 +212,8 @@ def _calze(gs, team, ciclo: int) -> dict:
     r = _dado("calza", gs.seed, team.id, ciclo)
     voci = {f"{k}.{v}": (0.0 if i == 0 else max(-1.0, min(1.0, r.gauss(0.0, .55))))
             for k, (_n, vv) in FORME.items() for i, v in enumerate(vv)}
+    for k in ESTREME:
+        voci[k] = max(-1.7, min(1.7, voci[k] * 1.7))
     voci.update({k: max(-.9, min(.9, r.gauss(0.0, .5))) for k in MISURE})
     return voci
 
@@ -241,7 +268,8 @@ def simula(gs, team, forma: dict) -> dict:
     st = _stimate(gs, team, s["ciclo"], k)
     resa = _somma(f, st) - _somma(ora, st)
     cambi = quanto_cambia(ora, f)
-    piste = [(p, round(su_pista(f, p) - su_pista(ora, p) + resa, 2)) for p in PISTE]
+    mf, mo = maturo(gs, team, f), maturo(gs, team)
+    piste = [(p, round(su_pista(f, p, mf) - su_pista(ora, p, mo) + resa, 2)) for p in PISTE]
     a, b = tratti(ora), tratti(f)
     return {"piste": piste, "resa": round(resa, 2),
             "margine": round((1.0 - k) * (.45 * len(cambi) ** .5 + .15), 2) if cambi else 0.0,
@@ -324,6 +352,8 @@ def costruisci(gs, team, forma: dict) -> tuple:
 def _monta(gs, team, s: dict, forma: dict, jolly: int) -> str:
     from . import omologa
     prima = valore(gs, team)
+    if any(pulita(s.get("forma"), s["tipo"])[k] != forma[k] for k in FORME):
+        s["maturo"] = 0.0
     s["forma"], s["prima"] = forma, False
     d = valore(gs, team) - prima
     # come per i jolly: una parte si vede subito, il resto quando la si capisce
@@ -347,6 +377,8 @@ def dopo_gara(gs, team, s: dict) -> str:
     if team.wec_classe != "hypercar":
         return ""
     s["sapere"] = round(min(.60, float(s.get("sapere", 0.0)) + SAPERE_GARA), 3)
+    if estrema(pulita(s.get("forma"), s["tipo"])) > 0:
+        s["maturo"] = round(min(1.0, float(s.get("maturo", 0.0)) + MATURA_GARA), 3)
     # corsa la prima gara, la macchina e' omologata: da qui in poi sono jolly
     s["prima"] = False
     x = s.get("cantiere")
@@ -419,4 +451,7 @@ def forma_di(gs, voce: dict) -> dict | None:
 
 def in_gara(gs, voce: dict, classe: str, pista: str) -> float:
     """Quanto la forma sposta questa macchina su questo circuito."""
-    return su_pista(forma_di(gs, voce), pista) if classe == "hypercar" else 0.0
+    if classe != "hypercar":
+        return 0.0
+    t = gs.teams.get(voce.get("team_id") or "")
+    return su_pista(forma_di(gs, voce), pista, maturo(gs, t) if t is not None else 0.0)
