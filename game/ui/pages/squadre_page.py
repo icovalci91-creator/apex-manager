@@ -9,6 +9,7 @@ import pygame
 
 from ...core import esperienza as E
 from ...core import formulae as FE
+from ...core import titoli
 from ...core import wec as WEC
 from .. import theme as T
 from ..scenes.shell import Page
@@ -134,7 +135,8 @@ class SquadrePage(Page):
         gs, team = self.gs, self.team
         T.panel(surf, q, T.PANEL, radius=10, border=T.LINE)
         x, w = q.x + 16, q.w - 32
-        nome = {"f1": team.name, "fe": team.fe_nome, "wec": team.wec_nome}[serie]
+        nome = {"f1": team.name, "fe": titoli.nome(gs, team, "fe"),
+                "wec": titoli.nome(gs, team, "wec")}[serie]
         T.text(surf, E.NOMI[serie], (x, q.y + 10), 17, T.WHITE, bold=True, maxw=w)
         if not E.aperta(team, serie):
             T.paragraph(surf, "Qui non abbiamo una squadra. Aprendo il programma nasce coi suoi "

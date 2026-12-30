@@ -110,10 +110,13 @@ colore della livrea, e con la forma della GEN4,
 misurata sulle foto ufficiali della presentazione: il muso a cuneo sopra all'ala a freccia, i
 parafanghi che salgono davanti alle gomme, le pance larghe quanto la macchina con le branchie
 sulla spalla, le vele davanti alle ruote dietro, l'ala posteriore coi fianchi piegati e i fili
-di luce, verde acqua davanti e rossi dietro (cinque metri e mezzo, passo 3,08) - con sopra le scritte degli sponsor che
+di luce, verde acqua davanti e rossi dietro (cinque metri e mezzo, passo 3,08) - con sopra i loghi degli sponsor che
 ha sotto contratto in quel momento: il title sul cofano e sull'ala posteriore, i partner
 sulle pance e sul muso, i secondari sull'ala anteriore. Se si firma con un marchio nuovo, dal
-weekend dopo la macchina lo porta. La ripresa si avvicina fino a otto metri.
+weekend dopo la macchina lo porta. I loghi stanno a colori dove il fondo li fa leggere, se no
+passano alla versione bianca o nera, come sulle macchine vere; gli stessi marchi sono sui cartelloni
+a bordo pista e nella scheda degli sponsor. Stanno in `assets/loghi` (da dove vengono e quali sono
+ridisegnati lo dice `FONTI.txt`): per cambiarne uno si mette un altro PNG allo stesso nome. La ripresa si avvicina fino a otto metri.
 
 ### Il plastico
 
@@ -696,7 +699,7 @@ Tornando su una voce si ritrova l'ultima scheda aperta.
 | Organico reparti | Quante persone lavorano in aerodinamica, progettazione, powertrain, simulazione e affidabilita': si assume, si taglia, e si paga |
 | Sede e tecnologie | La sede in 3D con le tecnologie di ogni edificio e i cantieri; dieci strutture da potenziare o costruire, budget capitale a parte dal cap, obsolescenza, confronto con gli avversari |
 | Test privati | Otto giornate l'anno (dieci con una pista di proprieta') (le prove collettive stanno in calendario): dove girare, con chi, per quale programma |
-| Finanze e sponsor | Bilancio per mese e per anno, trattative con gli sponsor |
+| Finanze e sponsor | Bilancio per mese e per anno, trattative con gli sponsor, title sponsor delle tre categorie |
 | Regolamento | Quattro schede: **In vigore** (il libro delle regole con i numeri veri: motore, energia, componenti, telaio, aero, gomme, punti, soldi, scala ATR e le norme straordinarie che una Commissione ha votato), **Il ciclo che verrà** (a che punto è il tavolo, la bozza sul motore, la spinta verso l'elettrico, il nostro programma e le architetture a confronto con quanto siamo attrezzati per ognuna), **Gomme** (la gamma di quest'anno e il cantiere di quella dopo), **Commissione** (chi vota, cosa è già passato, cosa si vota adesso) |
 | Classifiche / Calendario / Storico | Mondiali, i tracciati con la scheda di ogni gran premio, cicli tecnici e albo d'oro |
 
@@ -2152,6 +2155,15 @@ gara e l'altra, e parlando escono il voto vero, il carattere e quello che vuole 
 obiettivo onesto, un ingaggio piu' alto). Puo' anche dire di no. Ogni cambio costa qualche gara
 di assestamento, anche alle squadre del computer.
 
+**Il title sponsor dà il nome alla squadra** (Società, *Finanze e sponsor*, *Title sponsor*). Quando
+firma, il suo nome entra in quello ufficiale — Oracle Red Bull Racing, McLaren Mastercard F1 Team — e
+quando se ne va sparisce. Formula E ed endurance hanno ognuna il suo: può essere un marchio che sta già
+sulla monoposto, che lì paga il 15% in meno, o uno nuovo, che in Formula 1 non si siederebbe al tavolo.
+Tecnologia, pagamenti e logistica pagano di più per l'elettrico; benzina, lubrificanti e orologi per
+Le Mans. Senza title un programma perde un quarto delle entrate dagli sponsor. Nel 2027
+l'Alpine del computer passa da BWT a Gucci, come nella realtà. Chi lascia soldi e sponsor ad altri si trova il
+nome già firmato.
+
 **Le invenzioni** (Vettura, *Invenzioni*). Un pacchetto fa meglio una cosa nota; un'invenzione ne fa
 una che nessuno aveva pensato. Si prende un pezzo e uno o due principi fra dieci (aria soffiata,
 stallo comandato, carbonio che cede, massa in controfase, assi collegati, doppio piano, vortici,
@@ -2963,7 +2975,7 @@ Tutto il contenuto sta in `data/` ed è JSON leggibile:
 - `teams.json` — 11 scuderie, motoristi, strutture, componenti di partenza e posizione nel costruttori 2025 (da cui escono ore di galleria, premi e valore per gli sponsor)
 - `drivers.json` — 22 titolari + svincolati, con attributi e contratti
 - `staff.json` — figure chiave nominate, staff libero, template dei ruoli
-- `sponsors.json` — 89 marchi veri: i 55 che corrono con una squadra a inizio 2026 (HP e
+- `sponsors.json` — 90 marchi veri: i 55 che corrono con una squadra a inizio 2026 (HP e
   Shell sulla Ferrari, Oracle e Bybit sulla Red Bull, Mastercard sulla McLaren...) con il
   valore stimato dell'accordo e gli anni che restano, e quelli liberi sul mercato, dai title
   sponsor da decine di milioni ai piccoli fornitori che trattano anche con una squadra appena
@@ -3148,7 +3160,8 @@ game/core/           state (mondo e salvataggi), economy, development,
                      powertrain, engineering, market, rules, season,
                      serie (le categorie minori), formulae (il mondiale
                      elettrico), wec (il mondiale endurance), prototipo (la
-                     forma della hypercar), esperienza (le squadre dedicate e
+                     forma della hypercar), titoli (i title sponsor e il nome
+                     delle squadre), esperienza (le squadre dedicate e
                      quello che si passano), invenzioni (le idee al
                      limite, i divieti, i tagli di carico)
 game/storage.py      salvataggi: file su desktop, localStorage nel browser
@@ -3167,6 +3180,7 @@ game/ui/             app, theme, widgets, trackdraw, scenes/, pages/,
                      Formula 1 2026 e la GEN4 della Formula E),
                      programmi3d (la GEN4 e la hypercar aperte, per l'officina),
                      invenzioni3d (le idee addosso alla macchina),
+                     loghi (i marchi degli sponsor),
                      sintesi e audio (il suono: i motori, i fondi, la musica),
                      grafica_gara (tabellone, cronaca e pannelli in stile TV),
                      dintorni (i dintorni da OSM),

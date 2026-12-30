@@ -121,6 +121,11 @@ class Team:
     wec_ingegneri: int = 0
     wec_dev_budget: float = 0.0  # M$ a gara messi apposta sullo sviluppo
     wec_livello: float = 0.0
+    fe_title: dict = None        # chi da' il nome al programma (core.titoli)
+    wec_title: dict = None
+    # il nome ufficiale segue il title sponsor: "{t} Red Bull Racing". Vuoto = fisso
+    nome_modello: str = ""
+    nome_dato: str = ""          # l'ultimo messo cosi': se non torna, l'hanno cambiato a mano
     wec_tecnica: dict = None     # LMH o LMDh, jolly e tenuta (core.omologa)
     wec_piloti: list = field(default_factory=list)   # tre per macchina
     wec_punti: float = 0.0

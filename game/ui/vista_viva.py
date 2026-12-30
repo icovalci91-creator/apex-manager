@@ -35,7 +35,7 @@ import pygame
 
 from .. import diario
 from .. import config as C
-from . import (cielo3d, motore_panda as MP, piante3d, qualita, risorse3d,
+from . import (cielo3d, loghi, motore_panda as MP, piante3d, qualita, risorse3d,
                shader3d as S, theme as T, vista3d)
 from .circuito3d import CARTELLI, Circuito
 from .pista3d import CITTADINI
@@ -163,18 +163,26 @@ def _marchi(track) -> list:
     voci.sort(key=lambda v: -v.get("prestige", 0))
     caso = np.random.default_rng(zlib.crc32(track.id.encode()))
     voci = [voci[i] for i in caso.permutation(min(32, len(voci)))[:CARTELLI]]
-    fuori = [(v.get("scritta") or v["name"], v["colori"][0], v["colori"][1]) for v in voci]
+    fuori = [(v.get("scritta") or v["name"], v["colori"][0], v["colori"][1], v["id"]) for v in voci]
     while len(fuori) < CARTELLI:
-        fuori.append(("APEX", "#C8102E", "#FFFFFF"))
+        fuori.append(("APEX", "#C8102E", "#FFFFFF", ""))
     return fuori
 
 
 def _tela_cartelli(track):
     w, h = 2048, 224
     pezzi = []
-    for testo, fondo, scritta in _marchi(track):
+    for k, (testo, fondo, scritta, chi) in enumerate(_marchi(track)):
         s = pygame.Surface((w, h), 0, 24)
-        s.fill(T.hex_rgb(fondo))
+        # coi loghi veri un cartello su due e' bianco, col marchio a colori: a
+        # bordo pista e' cosi', e otto fondi pieni di fila stancano
+        fondo = T.hex_rgb(fondo)
+        if k % 2 and loghi.c_e(chi):
+            fondo = (244, 244, 246)
+        s.fill(fondo)
+        if loghi.metti(s, chi, s.get_rect().inflate(-260, -58)):
+            pezzi.append(pygame.image.tobytes(s, "RGB"))
+            continue
         r = T.render(testo, 150, T.hex_rgb(scritta), bold=True)
         k = min(150 / r.get_height(), 1800 / r.get_width())
         r = pygame.transform.smoothscale(r, (int(r.get_width() * k), int(r.get_height() * k)))

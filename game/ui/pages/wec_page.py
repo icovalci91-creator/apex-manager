@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pygame
 
-from ...core import omologa, wec as WEC
+from ...core import omologa, titoli, wec as WEC
 from .. import theme as T
 from ..scenes.shell import Page
 from ..widgets import Button, Slider, card
@@ -252,7 +252,7 @@ class WecPage(Page):
         gs, team = self.gs, self.team
         T.panel(surf, c, T.PANEL, radius=10, border=T.LINE)
         s = WEC.scheda(WEC.classe(team))
-        T.text(surf, team.wec_nome.upper(), (c.x + 16, c.y + 12), 16, T.TEXT, bold=True)
+        T.text(surf, titoli.nome(gs, team, "wec").upper(), (c.x + 16, c.y + 12), 16, T.TEXT, bold=True)
         T.text(surf, f"classe {s.get('nome', '')}", (c.x + 16, c.y + 34), 12, T.DIM_2)
         if getattr(team, "wec_lemans", 0):
             T.text(surf, "CAMPIONI A LE MANS", (c.right - 16, c.y + 14), 13, T.GOLD,

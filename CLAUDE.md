@@ -79,6 +79,9 @@ errore vero. README.md descrive ogni funzione del gioco.
   `game/ui/segnali.py`. `game/ui/bandiere.py` invece sono quelle dei paesi.
 - Gli errori che la partita salta per non fermarsi finiscono in `diario.txt`,
   accanto ai salvataggi (`game/core/diario.py`): e' il file da farsi mandare.
+- Il nome di una squadra segue il title sponsor (`game/core/titoli.py`): si cambia
+  `nome_titolo` in `data/teams.json`, non solo `name`. In Formula E ed endurance
+  `fe_nome` e `wec_nome` sono chiavi delle classifiche: a schermo va `titoli.nome`.
 - Pagine a riposo: una scena che non si muove da' `riposa()` vero e si ridisegna
   venti volte al secondo. Chi ci mette un'animazione deve dare falso.
 

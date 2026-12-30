@@ -27,7 +27,7 @@ cose per un giorno intero.
 """
 from __future__ import annotations
 
-from . import economy, omologa
+from . import economy, omologa, titoli
 
 _REG: dict = {}
 
@@ -147,10 +147,8 @@ def forma(team) -> float:
     return max(0.0, min(1.0, 1.0 - (pos - 1) / (n - 1)))
 
 
-def entrate(gs, team) -> float:
-    """Sponsor e montepremi. Vincere Le Mans vale piu' del campionato."""
-    if not ha(team):
-        return 0.0
+def quota_sponsor(gs, team) -> float:
+    """Quanto vale agli occhi degli sponsor questo programma, in un anno."""
     s = scheda(classe(team))
     d = corrente().get("soldi", {}) or {}
     rep = float(getattr(team, "reputation", 60.0))
@@ -158,11 +156,20 @@ def entrate(gs, team) -> float:
     nome = 1.0 + float(d.get("peso_nome", 1.0)) * (rep - 60.0) / 100.0
     risultato = 0.65 + float(d.get("peso_risultato", 0.85)) * forma(team)
     base = float(d.get("sponsor_base_meur", 9.0)) * cambio() * prestigio
-    premi = float(s.get("premio_meur", 2.0)) * cambio() * (0.30 + 1.0 * forma(team))
     # e Le Mans: chi l'ha vinta l'anno scorso ha una stagione di contratti
     if getattr(team, "wec_lemans", 0):
         base *= 1.45
-    return round(max(0.0, base * nome * risultato + premi), 2)
+    return base * nome * risultato
+
+
+def entrate(gs, team) -> float:
+    """Sponsor e montepremi. Vincere Le Mans vale piu' del campionato."""
+    if not ha(team):
+        return 0.0
+    premi = (float(scheda(classe(team)).get("premio_meur", 2.0)) * cambio()
+             * (0.30 + 1.0 * forma(team)))
+    return round(max(0.0, quota_sponsor(gs, team) * titoli.SENZA_TITLE
+                     + titoli.valore(team, "wec") + premi), 2)
 
 
 def bilancio(gs, team) -> float:
@@ -262,7 +269,8 @@ def apri(gs, team, nome: str, cl: str, tipo: str = "", telaio: str = "") -> str:
     team.wec_dev_budget = round(dev_budget_massimo(team) * 0.3, 2)
     team.wec_livello = float((scheda(cl).get("muro") or [50])[0]) + 6.0
     team.wec_posizione = 0
-    return f"{nome}: iscritta al mondiale endurance, classe {scheda(cl).get('nome')}."
+    return (f"{nome}: iscritta al mondiale endurance, classe {scheda(cl).get('nome')}."
+            + titoli.al_via(gs, team))
 
 
 def chiudi(gs, team) -> str:
@@ -272,6 +280,7 @@ def chiudi(gs, team) -> str:
     team.wec_ingegneri = 0
     team.wec_livello = 0.0
     team.wec_tecnica = {}
+    team.wec_title = {}
     team.wec_piloti = []
     return f"{nome}: programma endurance chiuso."
 

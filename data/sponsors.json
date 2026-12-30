@@ -10,7 +10,7 @@
     "bonus_win / bonus_podium / bonus_title": "premi di risultato, in M$",
     "prestige": "quanto e' selettivo: alza le pretese e il valore",
     "loyalty": "quanto e' disposto a restare quando i risultati calano",
-    "colori": "i due colori del marchio, per la scritta sulle livree: sfondo e lettere",
+    "titolo": "la parola che entra nel nome della squadra, se non e' il nome intero", "titolo_con": "con quale altro sponsor condivide il nome, e come", "dal": "da che stagione cerca una squadra", "promesso": "con chi ha gia' firmato per quella stagione, se la guida il computer", "colori": "i due colori del marchio, per la scritta sulle livree: sfondo e lettere",
     "scritta": "come compare sulla macchina",
     "accordo": "con chi corre a inizio partita: squadra, valore in M$/anno e anni di contratto rimasti"
   },
@@ -318,6 +318,7 @@
     {
       "id": "dell",
       "name": "Dell Technologies",
+      "titolo": "Dell",
       "sector": "hardware",
       "tier": "secondary",
       "base": 10.0,
@@ -348,6 +349,7 @@
     {
       "id": "estrella",
       "name": "Estrella Galicia 0,0",
+      "titolo": "Estrella Galicia",
       "sector": "bevande",
       "tier": "secondary",
       "base": 5.0,
@@ -558,6 +560,7 @@
     {
       "id": "monster",
       "name": "Monster Energy",
+      "titolo": "Monster",
       "sector": "bevande",
       "tier": "secondary",
       "base": 10.0,
@@ -978,6 +981,7 @@
     {
       "id": "peroni",
       "name": "Peroni Nastro Azzurro 0.0",
+      "titolo": "Peroni",
       "sector": "birra",
       "tier": "secondary",
       "base": 5.0,
@@ -1062,7 +1066,7 @@
       "accordo": {
         "squadra": "alpine",
         "valore": 25.0,
-        "anni": 3
+        "anni": 1
       }
     },
     {
@@ -1338,6 +1342,7 @@
     {
       "id": "visa",
       "name": "Visa",
+      "titolo_con": ["cashapp", "Visa Cash App"],
       "sector": "pagamenti",
       "tier": "title",
       "base": 20.0,
@@ -1428,6 +1433,7 @@
     {
       "id": "toyota",
       "name": "Toyota Gazoo Racing",
+      "titolo": "TGR",
       "sector": "automotive",
       "tier": "title",
       "base": 25.0,
@@ -1666,6 +1672,33 @@
       }
     },
     {
+      "id": "gucci",
+      "name": "Gucci",
+      "sector": "moda",
+      "tier": "title",
+      "base": 55.0,
+      "min_reputation": 60,
+      "wants_position": 7,
+      "dal": 2027,
+      "promesso": "alpine",
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.8,
+      "bonus_podium": 0.3,
+      "bonus_title": 8.0,
+      "prestige": 88,
+      "loyalty": 55,
+      "prospettiva": 55,
+      "colori": [
+        "#0B3D2E",
+        "#FFFFFF"
+      ],
+      "scritta": "GUCCI",
+      "desc": "La moda che entra in Formula 1: si muove dal 2027, e vuole una squadra da vestire."
+    },
+    {
       "id": "nvidia",
       "name": "NVIDIA",
       "sector": "hardware",
@@ -1693,6 +1726,7 @@
     {
       "id": "aws",
       "name": "Amazon Web Services",
+      "titolo": "AWS",
       "sector": "internet",
       "tier": "title",
       "base": 60.0,
@@ -1793,6 +1827,7 @@
     {
       "id": "qatarairways",
       "name": "Qatar Airways",
+      "titolo": "Qatar",
       "sector": "viaggi",
       "tier": "title",
       "base": 45.0,
@@ -2443,6 +2478,7 @@
     {
       "id": "beta",
       "name": "Beta Utensili",
+      "titolo": "Beta",
       "sector": "utensili",
       "tier": "technical",
       "base": 1.2,

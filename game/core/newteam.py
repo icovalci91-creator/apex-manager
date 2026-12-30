@@ -182,6 +182,8 @@ def create(gs, spec: dict) -> Team:
                    if profilo["pu_capable"] else
                    "Squadra cliente: la power unit si compra, non si costruisce"),
         last_position=len(gs.teams) + 1, heritage=False,
+        nome_modello="{t} " + spec.get("name", "Nuova Scuderia"),
+        nome_dato=spec.get("name", "Nuova Scuderia"),
     )
     team.entry_season = gs.season
     # e chi ce l'ha messi, i soldi: una squadra nuova nasce con il suo

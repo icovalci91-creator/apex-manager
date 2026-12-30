@@ -49,7 +49,8 @@
   "teams": [
     {
       "id": "mclaren",
-      "name": "McLaren Formula 1 Team",
+      "name": "McLaren Mastercard F1 Team",
+      "nome_titolo": "McLaren {t} F1 Team",
       "short": "McLaren",
       "base": "Woking, Regno Unito",
       "colour": "#FF8000",
@@ -104,6 +105,7 @@
     {
       "id": "ferrari",
       "name": "Scuderia Ferrari HP",
+      "nome_titolo": "Scuderia Ferrari {t}",
       "short": "Ferrari",
       "base": "Maranello, Italia",
       "colour": "#E8002D",
@@ -162,6 +164,7 @@
     {
       "id": "redbull",
       "name": "Oracle Red Bull Racing",
+      "nome_titolo": "{t} Red Bull Racing",
       "short": "Red Bull",
       "base": "Milton Keynes, Regno Unito",
       "colour": "#3671C6",
@@ -218,6 +221,7 @@
     {
       "id": "mercedes",
       "name": "Mercedes-AMG Petronas F1 Team",
+      "nome_titolo": "Mercedes-AMG {t} F1 Team",
       "short": "Mercedes",
       "base": "Brackley, Regno Unito",
       "colour": "#27F4D2",
@@ -269,6 +273,7 @@
     {
       "id": "astonmartin",
       "name": "Aston Martin Aramco F1 Team",
+      "nome_titolo": "Aston Martin {t} F1 Team",
       "short": "Aston Martin",
       "base": "Silverstone, Regno Unito",
       "colour": "#229971",
@@ -320,6 +325,7 @@
     {
       "id": "alpine",
       "name": "BWT Alpine F1 Team",
+      "nome_titolo": "{t} Alpine F1 Team",
       "short": "Alpine",
       "base": "Enstone, Regno Unito",
       "colour": "#FF87BC",
@@ -372,7 +378,8 @@
     },
     {
       "id": "williams",
-      "name": "Atlassian Williams Racing",
+      "name": "Atlassian Williams F1 Team",
+      "nome_titolo": "{t} Williams F1 Team",
       "short": "Williams",
       "base": "Grove, Regno Unito",
       "colour": "#64C4FF",
@@ -427,6 +434,7 @@
     {
       "id": "racingbulls",
       "name": "Visa Cash App Racing Bulls",
+      "nome_titolo": "{t} Racing Bulls",
       "short": "Racing Bulls",
       "base": "Faenza, Italia",
       "colour": "#6692FF",
@@ -477,7 +485,8 @@
     },
     {
       "id": "haas",
-      "name": "MoneyGram Haas F1 Team",
+      "name": "TGR Haas F1 Team",
+      "nome_titolo": "{t} Haas F1 Team",
       "short": "Haas",
       "base": "Kannapolis, Stati Uniti",
       "colour": "#B6BABD",
@@ -528,7 +537,8 @@
     },
     {
       "id": "audi",
-      "name": "Audi F1 Team",
+      "name": "Audi Revolut F1 Team",
+      "nome_titolo": "Audi {t} F1 Team",
       "short": "Audi",
       "base": "Hinwil, Svizzera",
       "colour": "#00E701",
@@ -580,6 +590,7 @@
     {
       "id": "cadillac",
       "name": "Cadillac Formula 1 Team",
+      "nome_titolo": "Cadillac {t} Formula 1 Team",
       "short": "Cadillac",
       "base": "Fishers, Stati Uniti",
       "colour": "#C6A664",

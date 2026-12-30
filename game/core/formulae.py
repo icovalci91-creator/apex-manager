@@ -31,7 +31,7 @@ quelli di Formula 1 stanno in `regulations.json`.
 """
 from __future__ import annotations
 
-from . import economy, omologa
+from . import economy, omologa, titoli
 
 _REG: dict = {}
 
@@ -262,15 +262,20 @@ def forma(team) -> float:
     return max(0.0, min(1.0, 1.0 - (pos - 1) / (squadre - 1)))
 
 
+def quota_sponsor(gs, team) -> float:
+    """Quanto vale agli occhi degli sponsor questo programma, in un anno."""
+    rep = float(getattr(team, "reputation", 60.0))
+    nome = 1.0 + SPONSOR_NOME * (rep - 60.0) / 100.0
+    return SPONSOR_BASE * nome * (0.72 + SPONSOR_RISULTATO * forma(team))
+
+
 def entrate(gs, team) -> float:
     """Sponsor e montepremi di una stagione di Formula E."""
     if not ha(team):
         return 0.0
-    rep = float(getattr(team, "reputation", 60.0))
-    nome = 1.0 + SPONSOR_NOME * (rep - 60.0) / 100.0
-    risultato = 0.72 + SPONSOR_RISULTATO * forma(team)
     premi = MONTEPREMI * (0.35 + 0.95 * forma(team))
-    return round(max(0.0, SPONSOR_BASE * nome * risultato + premi), 2)
+    return round(max(0.0, quota_sponsor(gs, team) * titoli.SENZA_TITLE
+                     + titoli.valore(team, "fe") + premi), 2)
 
 
 def bilancio(gs, team) -> float:
@@ -526,7 +531,7 @@ def apri(gs, team, nome: str, costruttore: bool = False) -> str:
     team.fe_costruttore = bool(costruttore)
     team.fe_livello = MURO_MIN + 8.0
     team.fe_posizione = 0
-    return f"{nome}: iscritta al mondiale di Formula E."
+    return f"{nome}: iscritta al mondiale di Formula E." + titoli.al_via(gs, team)
 
 
 def chiudi(gs, team) -> str:
@@ -537,6 +542,7 @@ def chiudi(gs, team) -> str:
     team.fe_ingegneri = 0
     team.fe_livello = 0.0
     team.fe_tecnica = {}
+    team.fe_title = {}
     team.fe_piloti = []
     return f"{nome}: programma di Formula E chiuso."
 

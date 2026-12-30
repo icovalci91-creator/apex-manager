@@ -24,7 +24,8 @@ from __future__ import annotations
 
 import pygame
 
-from . import forme_squadre, qualita, theme as T
+from . import forme_squadre, loghi, qualita, theme as T
+from ..core import titoli
 from .monoposto import _cr
 
 # la tela, nelle misure con cui la legge lo shader; si dipinge a `DOPPIO` e si
@@ -459,9 +460,13 @@ def _sponsor_ordinati(gs, team) -> dict:
     return out
 
 
-def _metti(tela, s, box: pygame.Rect, fondo, grande: bool = False) -> None:
-    """Il marchio nel riquadro: il title direttamente sulla vernice, gli altri
-    nel loro rettangolo con i loro colori, come un adesivo."""
+def _metti(tela, s, box: pygame.Rect, fondo, grande: bool = False,
+           sborda: float = 1.75) -> None:
+    """Il marchio nel riquadro. Col disegno vero va sulla vernice, a colori o in
+    tinta unita; chi non ce l'ha resta una scritta: il title direttamente sulla
+    vernice, gli altri nel loro rettangolo, come un adesivo."""
+    if loghi.metti(tela, s, box if grande else box.inflate(-box.w // 14, -box.h // 9), sborda):
+        return
     colori = [T.hex_rgb(c) for c in (s.get("colori") or ["#FFFFFF", "#000000"])]
     testo = s.get("scritta") or s["name"]
     if grande:
@@ -477,7 +482,32 @@ def disegna(gs, team, fe: bool = False) -> pygame.Surface:
     """La livrea intera della squadra, con gli sponsor di adesso. Con `fe` e' la
     sua macchina di Formula E: stessi colori, le gomme e i posti sono quelli."""
     s = _schema(team)
-    return _dipingi(dict(s, gomma="BRIDGESTONE") if fe else s, _sponsor_ordinati(gs, team))
+    sp = _sponsor_ordinati(gs, team)
+    if fe:
+        # in Formula E il nome sulla macchina e' quello del suo title sponsor
+        sp = titoli.sulla_macchina(gs, team, "fe", sp)
+    return _dipingi(dict(s, gomma="BRIDGESTONE") if fe else s, sp)
+
+
+# La hypercar non ha una livrea su tela: i colori stanno nei vertici, e i marchi
+# sono adesivi. Qui si dipinge il foglio da cui si ritagliano, sei strisce una
+# sotto l'altra; dove si attaccano lo dice `programmi3d.ADESIVI`.
+WEC_LARGA, WEC_ALTA = 1024, 256
+WEC_CARBONIO = (24, 25, 28)
+
+
+def adesivi_wec(gs, team) -> pygame.Surface:
+    sp = titoli.sulla_macchina(gs, team, "wec", _sponsor_ordinati(gs, team))
+    marchi = [x for k in ("title", "primary", "secondary", "technical") for x in sp[k]]
+    foglio = pygame.Surface((WEC_LARGA, WEC_ALTA * 6), 0, 24)
+    fondo = T.hex_rgb(team.colour)
+    for k, (chi, sotto) in enumerate(((0, fondo), (1, fondo), (0, WEC_CARBONIO),
+                                      (0, fondo), (2, fondo), (3, fondo))):
+        r = pygame.Rect(0, k * WEC_ALTA, WEC_LARGA, WEC_ALTA)
+        foglio.fill(sotto, r)
+        if marchi:
+            _metti(foglio, marchi[chi % len(marchi)], r.inflate(-90, -50), sotto, True, 1.0)
+    return foglio
 
 
 def _zone(tela, tinta: dict, zone: dict) -> None:
@@ -579,9 +609,9 @@ def _dipingi(sch: dict, sp: dict) -> pygame.Surface:
     tecnici = sp["technical"][:1]
     principale = (title or primari or secondari or [None])[0]
 
-    def metti(s, box: pygame.Rect, vernice: bool) -> None:
+    def metti(s, box: pygame.Rect, vernice: bool, sborda: float = 1.75) -> None:
         # il colore che c'e' davvero sotto alla scritta decide se si legge
-        _metti(tela, s, box, pygame.transform.average_color(tela, box)[:3], vernice)
+        _metti(tela, s, box, pygame.transform.average_color(tela, box)[:3], vernice, sborda)
 
     def fianchi(s, x0, x1, y0, y1, vernice=True) -> None:
         for sinistro in (False, True):
@@ -626,16 +656,16 @@ def _dipingi(sch: dict, sp: dict) -> pygame.Surface:
     # i flap: il title dietro, un altro marchio davanti, uno per lato
     y = int((ALI_Y + ALI_H * 0.16) * d)
     if principale:
-        metti(principale, pygame.Rect(0, y, LARGA * d // 2, int(ALI_H * 0.74) * d), True)
+        metti(principale, pygame.Rect(0, y, LARGA * d // 2, int(ALI_H * 0.74) * d), True, 1.0)
     if lista:
         for x in (0.525, 0.815):
             metti(lista[-1] if len(lista) > 1 else lista[0],
-                  pygame.Rect(int(LARGA * d * x), y, int(LARGA * d * 0.16), int(ALI_H * 0.72) * d), True)
+                  pygame.Rect(int(LARGA * d * x), y, int(LARGA * d * 0.16), int(ALI_H * 0.72) * d), True, 1.0)
     _servizio(tela, sch)
     # lo scudo dell'ala davanti, nell'angolo libero della riga di servizio
     scudo = pygame.Rect(PARATIA_X * d, SERVIZIO_Y * d, (LARGA - PARATIA_X) * d, (ALTA - SERVIZIO_Y) * d)
     pygame.draw.rect(tela, tinta[sch["paratia"]], scudo)
     if sigla:
-        metti(sigla, scudo.inflate(-scudo.w // 4, -scudo.h // 2), True)
+        metti(sigla, scudo.inflate(-scudo.w // 4, -scudo.h // 2), True, 1.4)
     misura = (LARGA, ALTA) if qualita.attuale().get("dettaglio") else (LARGA * 3 // 4, ALTA * 3 // 4)
     return pygame.transform.smoothscale(tela, misura)

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pygame
 
-from ...core import formulae as FE
+from ...core import formulae as FE, titoli
 from .. import theme as T
 from ..scenes.shell import Page
 from ..widgets import Button, Slider, Tabs, Toggle, card
@@ -332,7 +332,7 @@ class FormulaEPage(Page):
         # il motore nostro" gli finiva sotto
         b = getattr(self, "b_costruttore", None)
         largo = (b.rect.x - 8 if b is not None else c.right - 16) - (c.x + 16)
-        T.text(surf, team.fe_nome.upper(), (c.x + 16, c.y + 12), 16, T.TEXT, bold=True,
+        T.text(surf, titoli.nome(gs, team, "fe").upper(), (c.x + 16, c.y + 12), 16, T.TEXT, bold=True,
                maxw=largo)
         if team.fe_costruttore:
             chi = "propulsore costruito in casa"

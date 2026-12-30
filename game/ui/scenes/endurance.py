@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pygame
 
-from ...core import wec as WEC
+from ...core import titoli, wec as WEC
 from ...sim import endurance as EN
 from .. import fx, segnali, trackdraw
 from .. import theme as T
@@ -235,7 +235,7 @@ class EnduranceScene(Scene):
             T.text(surf, titolo, (r.x + 18, r.y + 14), 12, T.DIM_2, bold=True)
         eq = WEC.piloti(self.gs, self.team)
         y = sx.y + 42
-        T.text(surf, self.team.wec_nome or self.team.short, (sx.x + 18, y), 20, T.TEXT, bold=True)
+        T.text(surf, titoli.nome(self.gs, self.team, "wec") or self.team.short, (sx.x + 18, y), 20, T.TEXT, bold=True)
         y += 34
         for i in range(3):
             d = eq[i] if i < len(eq) else None

@@ -370,8 +370,13 @@ void main() {
     if (cruda > 0.5 && v_parte == 0) { a = vec3(0.17, 0.18, 0.20); lucido = 0.45; }
     // chi non ha una livrea si porta il colore nei vertici (la sede, i flussi)
     if (dipinta > 0.5) { a = v_loc; lucido = dipinta > 1.1 ? 0.80 : 0.10; }
+    // un adesivo: nei vertici c'e' il punto della tela, non quello della macchina
+    if (dipinta > 2.5) {
+        a = pow(texture(livree, vec3(v_loc.xy, 0.0)).rgb, vec3(2.2));
+        lucido = dipinta > 3.5 ? 0.10 : 0.80;
+    }
     float ruv = mix(0.75, 0.12, lucido);
-    if (dipinta > 1.5) { f = vec4(a, 1.0); return; }
+    if (dipinta > 1.5 && dipinta < 2.5) { f = vec4(a, 1.0); return; }
     if (v_parte == 8 && dipinta < 0.5) { a = vec3(0.48, 0.47, 0.46); met = 0.9; ruv = 0.32; }
     if (v_parte == 2 && dipinta < 0.5) {
         vec2 q = floor(vec2(v_loc.x + v_loc.y * 0.5, v_loc.z + v_loc.y * 0.5) * 90.0);

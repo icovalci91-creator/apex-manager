@@ -191,6 +191,7 @@ class GameState:
                 track_id=td.get("private_track_id", ""),
                 academy_name=td.get("academy_name", ""),
                 heritage=bool(td.get("heritage", False)),
+                nome_modello=td.get("nome_titolo", ""), nome_dato=td["name"],
             )
             team.car = Car.build(td["car"], engine, gs.regulations)
             # la filosofia non e' una scritta sulla scheda: da' alla macchina
@@ -635,6 +636,8 @@ class GameState:
                     "wec_punti": t.wec_punti, "wec_posizione": t.wec_posizione,
                     "wec_lemans": t.wec_lemans,
                     "fe_tecnica": t.fe_tecnica or {}, "wec_tecnica": t.wec_tecnica or {},
+                    "fe_title": t.fe_title or {}, "wec_title": t.wec_title or {},
+                    "nome": t.name, "nome_modello": t.nome_modello, "nome_dato": t.nome_dato,
                     "squadre": t.squadre or {},
                     "last_position": t.last_position,
                     "resource_alloc": t.resource_alloc, "upgrades_done": t.upgrades_done,
@@ -786,8 +789,17 @@ class GameState:
             t.upgrade_log = list(td.get("upgrade_log") or [])
             t.next_reg_share = td.get("next_reg_share", 0.0)
             t.next_cycle_share = float(td.get("next_cycle_share", 0.0))
+            from . import titoli
             from .sponsors import Deal
             t.deals = [Deal(**x) for x in td.get("deals", [])]
+            # il nome ufficiale segue il title sponsor. Chi ha cominciato prima
+            # non l'ha salvato: si rifa' da chi paga adesso
+            if td.get("nome"):
+                t.name = td.get("nome")
+                t.nome_modello = td.get("nome_modello", "")
+                t.nome_dato = td.get("nome_dato", "")
+            else:
+                titoli.battezza(gs, t, annuncia=False)
             t.ledger = list(td.get("ledger", []))
             t.cur_season = td.get("cur_season", gs.season)
             t.cur_month = td.get("cur_month", 1)
@@ -853,6 +865,8 @@ class GameState:
             # il programma di Formula E: e' un campionato a parte e si porta
             # dietro il suo stato, dagli ingegneri ai titoli vinti
             t.fe_nome = td.get("fe_nome", "")
+            t.fe_title = dict(td.get("fe_title") or {})
+            t.wec_title = dict(td.get("wec_title") or {})
             t.fe_ingegneri = int(td.get("fe_ingegneri", 0))
             t.fe_dev_budget = float(td.get("fe_dev_budget", 0.0))
             t.fe_costruttore = bool(td.get("fe_costruttore", False))
@@ -888,6 +902,12 @@ class GameState:
         gs.ruolo = str(data.get("ruolo") or "entrambi")
         gs.mandato = bool(data.get("mandato", True))
         gs.invenzioni = dict(data.get("invenzioni") or {})
+        # i programmi aperti prima che avessero un title sponsor loro lo
+        # trovano gia' firmato: se no perderebbero un quarto delle entrate
+        from . import titoli
+        for tid, td in data["teams"].items():
+            if "fe_title" not in td:
+                titoli.riempi(gs, gs.teams[tid])
         gs.accordo = dict(data.get("accordo") or {})
         gs.ricerca = dict(data.get("ricerca") or {})
         gs.persone = 2

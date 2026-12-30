@@ -14,6 +14,7 @@ import pygame
 from ...core import formulae as FE
 from ...core import omologa as OM
 from ...core import prototipo as PT
+from ...core import titoli
 from ...core import wec as WEC
 from .. import hd, officina3d
 from .. import programmi3d as P3
@@ -376,9 +377,11 @@ class OfficinePage(Riquadro3D, Page):
             forma = PT.pulita(s.get("forma"), s["tipo"])
             chiave = ("wec", team.id, self.dentro, scelto if self.dentro else "", s["tipo"],
                       repr(forma))
-            scena = lambda: P3.scena_wec(self.dentro, self._colori(), scelto, s["tipo"], forma)
+            scena = lambda: P3.scena_wec(self.dentro, self._colori(), scelto, s["tipo"], forma,
+                                         marchi=True)
             sguardo = P3.SGUARDO_WEC
-        self._disegna_3d(surf, chiave, scena, sguardo, serie == "fe")
+        self._disegna_3d(surf, chiave, scena, sguardo, serie == "fe",
+                         None if serie == "fe" else self._adesivi())
         T.text(surf, "Trascina per girarle attorno, clicca una scheda per accendere il pezzo",
                (q.x + 16, q.y + 10), 12, T.DIM_2, maxw=q.w - 32)
         if self.dentro:
@@ -417,7 +420,7 @@ class OfficinePage(Riquadro3D, Page):
     def _pannello_fe(self, surf, q, s) -> None:
         gs, team = self.gs, self.team
         T.panel(surf, q, T.PANEL, radius=10, border=T.LINE)
-        T.text(surf, team.fe_nome, (q.x + 16, q.y + 12), 17, T.WHITE, bold=True, maxw=q.w - 32)
+        T.text(surf, titoli.nome(gs, team, "fe"), (q.x + 16, q.y + 12), 17, T.WHITE, bold=True, maxw=q.w - 32)
         y = self._riga(surf, q, q.y + 44, "Programma", f"{FE.livello(team):.0f} su "
                                                       f"{FE.muro(gs, team):.0f}")
         if OM.costruttore(team):
@@ -443,7 +446,7 @@ class OfficinePage(Riquadro3D, Page):
     def _pannello_wec(self, surf, q, s) -> None:
         gs, team = self.gs, self.team
         T.panel(surf, q, T.PANEL, radius=10, border=T.LINE)
-        T.text(surf, team.wec_nome, (q.x + 16, q.y + 12), 17, T.WHITE, bold=True, maxw=q.w - 32)
+        T.text(surf, titoli.nome(gs, team, "wec"), (q.x + 16, q.y + 12), 17, T.WHITE, bold=True, maxw=q.w - 32)
         y = self._riga(surf, q, q.y + 44, "Programma", f"{WEC.livello(team):.0f} su "
                                                       f"{WEC.muro(gs, team):.0f}")
         if self._hyper():

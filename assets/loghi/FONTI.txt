@@ -1,0 +1,48 @@
+I LOGHI DEGLI SPONSOR
+=====================
+
+Ogni marchio ha due file: <id>.png a colori e <id>_tinta.png, la sola forma in
+bianco su nero. L'id e' quello di data/sponsors.json. Per cambiare un logo basta
+mettere un altro PNG con fondo trasparente allo stesso nome; se manca il file
+_tinta si usa la sagoma del logo a colori, quindi conviene toglierlo insieme.
+
+I marchi e i loghi sono dei rispettivi proprietari. Le licenze qui sotto
+riguardano i file delle raccolte, non danno alcun diritto sui marchi: vanno
+bene per un gioco che si usa in privato, non per uno messo in vendita o
+distribuito senza chiederlo a loro.
+
+Da dove vengono i disegni:
+- theSVG (thesvg.org), MIT, copyright (c) 2025 thesvg.org
+- Simple Icons (simpleicons.org), CC0 1.0
+- SVG Logos (github.com/gilbarbara/logos), CC0 1.0
+- car-logos (github.com/parkr-app/car-logos), MIT
+- us-stock-logos (github.com/ngnmarket/us-companies-logos), MIT
+- custom-brand-icons (github.com/elax46/custom-brand-icons), MIT
+- web3icons (github.com/0xa3k5/web3icons), MIT
+
+Dove la raccolta aveva solo il simbolo, il nome accanto e' scritto con un
+carattere libero (Google Fonts, licenza OFL) che gli somiglia.
+
+Ridisegnati per il gioco, somiglianti ma non identici, perche' nelle raccolte
+non c'erano: acronis, alpinestars, aramco, barilla, bellross, beta, boss,
+brembo, castore, castrol, dpworld, duracell, estrella, gatorade, glenfiddich,
+gucci, gulf, hardrock, hublot, kappa, komatsu, lavazza, liquimoly, mapei,
+martini, mauijim, mobil1, motul, nismo, omp, pepejeans, peroni, petronas,
+porsche, rauch, rayban, repsol, revolut, richardmille, rolex, sparco,
+tagheuer, tommyhilfiger, unicredit, wurth.
+
+Licenza MIT delle raccolte indicate sopra:
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions: The above copyright notice and this
+permission notice shall be included in all copies or substantial portions of
+the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.

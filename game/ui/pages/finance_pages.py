@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pygame
 
-from ...core import economy, proprieta as PR, sponsors as SP
-from .. import theme as T
+from ...core import economy, proprieta as PR, sponsors as SP, titoli as TI
+from .. import loghi, theme as T
 from ..scenes.shell import Page
 from ..widgets import Button, ScrollList, Slider, Tabs, card
 
@@ -22,7 +22,7 @@ class FinancePage(Page):
     def build(self) -> None:
         r = self.rect
         self.widgets = []
-        self.tabs = Tabs((r.x, r.y, r.w, 34), ["Bilancio", "Sponsor"],
+        self.tabs = Tabs((r.x, r.y, r.w, 34), ["Bilancio", "Sponsor", "Title sponsor"],
                          on_change=self._switch, w=170)
         self.tabs.index = self.tab
         for i, b in enumerate(self.tabs.buttons):
@@ -30,8 +30,10 @@ class FinancePage(Page):
         self.widgets.append(self.tabs)
         if self.tab == 0:
             self._build_bilancio()
-        else:
+        elif self.tab == 1:
             self._build_sponsor()
+        else:
+            self._build_title()
 
     def _switch(self, i: int) -> None:
         self.tab = i
@@ -130,16 +132,134 @@ class FinancePage(Page):
     def refresh(self) -> None:
         self.build()
 
+    # -------------------------------------------------------- i title sponsor
+    TITLE_ALTO = 150            # la testata di ogni colonna: nome, logo, contratto
+    TITLE_RIGA = 40
+
+    def _colonne(self) -> list:
+        """Una colonna per serie, coi marchi che firmerebbero adesso."""
+        r = self.rect
+        w = (r.w - 28) // 3
+        h = max(r.h - 82, self.TITLE_ALTO + 120)
+        return [(k, pygame.Rect(r.x + i * (w + 12), r.y + 78, w, h))
+                for i, k in enumerate(("f1", "fe", "wec"))]
+
+    def _candidati(self, serie: str) -> list:
+        gs, team = self.gs, self.team
+        if serie == "f1":
+            if any(d.tier == "title" for d in team.deals):
+                return []
+            c = [(s, SP.offer_value(gs, team, s)) for s in gs.sponsor_pool
+                 if s["tier"] == "title" and SP.will_talk(gs, team, s)[0]]
+            return sorted(c, key=lambda x: -x[1])
+        if not TI.ha(team, serie) or TI.contratto(team, serie):
+            return []
+        return [(s, TI.offerta(gs, team, serie, s)) for s in TI.candidati(gs, team, serie)]
+
+    def _build_title(self) -> None:
+        self._title = {}
+        for serie, c in self._colonne():
+            voci = self._title[serie] = self._candidati(serie)
+            y = c.y + self.TITLE_ALTO + 28
+            for s, v in voci:
+                if y + self.TITLE_RIGA > c.bottom - 8:
+                    break
+                self.widgets.append(Button((c.right - 82, y + 5, 70, 28), "Firma",
+                                           lambda s=s, k=serie, v=v: self._firma_title(k, s, v)))
+                y += self.TITLE_RIGA
+            if serie != "f1" and TI.ha(self.team, serie) and TI.contratto(self.team, serie):
+                self.widgets.append(Button(
+                    (c.x + 12, c.y + self.TITLE_ALTO + 32, c.w - 24, 32),
+                    f"Rescindi (penale {TI.penale(self.team, serie):.1f} M$)",
+                    lambda k=serie: self._lascia_title(k), "danger"))
+
+    def _firma_title(self, serie: str, s: dict, v: float) -> None:
+        if serie == "f1":
+            _, msg = SP.negotiate(self.gs, self.team, s, v, s.get("years", [2, 4])[0])
+        else:
+            _, msg = TI.firma(self.gs, self.team, serie, s)
+        self.app.toast(msg)
+        self.gs.push(msg, "team")
+        self.build()
+
+    def _lascia_title(self, serie: str) -> None:
+        self.app.toast(TI.lascia(self.gs, self.team, serie)[1])
+        self.build()
+
+    def _draw_title(self, surf) -> None:
+        gs, team, r = self.gs, self.team, self.rect
+        T.text(surf, "Chi firma qui entra nel nome della squadra, e va sul cofano e sull'ala. "
+                     "Ogni serie ha il suo.", (r.x + 2, r.y + 48), 13, T.DIM, maxw=r.w - 8)
+        for serie, c in self._colonne():
+            T.panel(surf, c, T.PANEL, radius=10, border=T.LINE)
+            x, w = c.x + 16, c.w - 32
+            T.text(surf, {"f1": "FORMULA 1", "fe": "FORMULA E", "wec": "ENDURANCE"}[serie],
+                   (x, c.y + 12), 12, T.DIM_2, bold=True)
+            if serie == "f1":
+                nome = team.name
+                d = next((d for d in team.deals if d.tier == "title"), None)
+                chi, v, anni = (d.sponsor, d.value, d.years_left) if d else ("", 0.0, 0)
+            else:
+                nome = TI.nome(gs, team, serie)
+                d = TI.contratto(team, serie)
+                chi, v, anni = d.get("sponsor", ""), d.get("valore", 0.0), d.get("anni", 0)
+            if serie != "f1" and not TI.ha(team, serie):
+                T.paragraph(surf, "Qui non corriamo. Quando si apre il programma si puo' vendere "
+                                  "anche il suo nome.", (x, c.y + 40), 13, T.DIM, w)
+                continue
+            T.text(surf, nome, (x, c.y + 32), 17, T.WHITE, bold=True, maxw=w)
+            s = SP.find(gs, chi)
+            if s:
+                q = pygame.Rect(x, c.y + 62, min(170, w // 2), 56)
+                if not loghi.targhetta(surf, s, q, 7):
+                    T.text(surf, s["name"], (x, c.y + 78), 16, T.GOLD, bold=True, maxw=q.w)
+                T.text(surf, f"{v:.1f} M$/anno", (c.right - 16, c.y + 66), 16, T.GOLD,
+                       bold=True, align="right")
+                T.text(surf, "ultimo anno" if anni <= 1 else f"ancora {anni} anni",
+                       (c.right - 16, c.y + 92), 12, T.WARN if anni <= 1 else T.DIM, align="right")
+                if serie == "f1":
+                    T.paragraph(surf, "Per rescindere si passa dalla scheda Sponsor.",
+                                (x, c.y + self.TITLE_ALTO + 10), 12, T.DIM_2, w)
+                continue
+            T.paragraph(surf, "Nessun title sponsor: il nome resta quello di casa"
+                        + (", e manca un quarto delle entrate dagli sponsor." if serie != "f1"
+                           else "."), (x, c.y + 62), 13, T.WARN, w)
+            y = c.y + self.TITLE_ALTO
+            voci = self._title.get(serie, [])
+            T.text(surf, "CHI FIRMEREBBE" if voci else "Nessuno si siede al tavolo, per ora.",
+                   (x, y + 6), 12, T.DIM_2, bold=bool(voci))
+            y += 28
+            for s, v in voci:
+                if y + self.TITLE_RIGA > c.bottom - 8:
+                    break
+                q = pygame.Rect(x - 4, y + 4, 84, 30)
+                if not loghi.targhetta(surf, s, q):
+                    T.text(surf, s["name"], (q.x, y + 10), 13, T.TEXT, maxw=q.w)
+                lo = s.get("years", [2, 4])[0]
+                T.text(surf, f"{v:.1f} M$", (q.right + 10, y + 3), 14, T.GOLD, bold=True)
+                T.text(surf, f"{lo} anni" + (", affine" if serie != "f1" and TI.affine(serie, s)
+                                             else ""),
+                       (q.right + 10, y + 21), 11, T.DIM, maxw=c.right - 92 - q.right)
+                y += self.TITLE_RIGA
+
     # -------------------------------------------------------------- righe
+    def _targa(self, surf, s, rect) -> int:
+        """Il logo in testa alla riga. Ritorna da dove comincia il testo."""
+        if s and rect.w > 330 and loghi.targhetta(
+                surf, s, (rect.x + 16, rect.y + 6, 78, rect.h - 12)):
+            return rect.x + 104
+        return rect.x + 18
+
     def _row_deal(self, surf, rect, i, d) -> None:
         gs = self.gs
         s = SP.find(gs, d.sponsor)
         col = {"title": T.GOLD, "primary": T.ACCENT,
                "secondary": T.OK, "technical": T.DIM}.get(d.tier, T.DIM)
         pygame.draw.rect(surf, col, (rect.x + 6, rect.y + 8, 3, rect.h - 16))
-        T.text(surf, s["name"] if s else d.sponsor, (rect.x + 18, rect.y + 4), 15,
-               T.TEXT, bold=True, maxw=210)
-        T.text(surf, SP.TIER_LABEL.get(d.tier, ""), (rect.x + 18, rect.y + 24), 12, col)
+        x = self._targa(surf, s, rect)
+        T.text(surf, s["name"] if s else d.sponsor, (x, rect.y + 4), 15,
+               T.TEXT, bold=True, maxw=rect.right - 130 - x)
+        T.text(surf, SP.TIER_LABEL.get(d.tier, ""), (x, rect.y + 24), 12, col)
         T.text(surf, f"{d.value:.1f} M$/anno", (rect.right - 14, rect.y + 4), 15,
                T.GOLD, bold=True, align="right")
         anni = "ultimo anno" if d.years_left <= 1 else f"ancora {d.years_left} anni"
@@ -151,9 +271,10 @@ class FinancePage(Page):
         col = {"title": T.GOLD, "primary": T.ACCENT,
                "secondary": T.OK, "technical": T.DIM}.get(s["tier"], T.DIM)
         pygame.draw.rect(surf, col, (rect.x + 6, rect.y + 8, 3, rect.h - 16))
-        T.text(surf, s["name"], (rect.x + 18, rect.y + 3), 15, T.TEXT, maxw=190)
+        x = self._targa(surf, s, rect)
+        T.text(surf, s["name"], (x, rect.y + 3), 15, T.TEXT, maxw=rect.right - 100 - x)
         T.text(surf, f"{SP.TIER_LABEL[s['tier']]} - {s['sector']} - {SP.fascia(s).lower()}",
-               (rect.x + 18, rect.y + 23), 12, T.DIM, maxw=rect.w - 120)
+               (x, rect.y + 23), 12, T.DIM, maxw=rect.right - 100 - x)
         T.text(surf, f"{SP.offer_value(gs, team, s):.1f} M$", (rect.right - 14, rect.y + 3),
                15, T.GOLD, bold=True, align="right")
         lo, hi = s.get("years", [2, 4])
@@ -164,8 +285,10 @@ class FinancePage(Page):
     def draw(self, surf) -> None:
         if self.tab == 0:
             self._draw_bilancio(surf)
-        else:
+        elif self.tab == 1:
             self._draw_sponsor(surf)
+        else:
+            self._draw_title(surf)
         super().draw(surf)
 
     def _draw_bilancio(self, surf) -> None:

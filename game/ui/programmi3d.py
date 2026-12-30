@@ -500,6 +500,63 @@ def _vernicia(v, fondo, accento) -> list:
             for q, lustro in ((~opaco, 1.2), (opaco, 1.0)) if q.any()]
 
 
+# Dove si attaccano i marchi della hypercar: quale striscia del foglio
+# (`livree.adesivi_wec`), su quale pezzo e di che materia, da che parte guarda, e
+# il riquadro in metri: (x, y) sulle fiancate, (x, z) da sopra.
+ADESIVI = (
+    (0, "corpo", VERNICE, "lato", (-1.15, -.27), (.245, .465)),       # dietro alla porta
+    (1, "corpo", VERNICE, "lato", (.50, 1.12), (.255, .410)),         # davanti alla porta
+    (2, "dorso", CARBONIO, "lato", (-2.24, -1.68), (1.005, 1.145)),   # la pinna
+    (3, "ala", VERNICE, "sopra", (-2.345, -2.095), (-.55, .55)),      # l'ala
+    (4, "corpo", VERNICE, "sopra", (1.40, 1.53), (.09, .61)),         # il cofano, a sinistra
+    (5, "corpo", VERNICE, "sopra", (1.40, 1.53), (-.61, -.09)),       # e a destra
+)
+
+
+def _adesivi(P: dict, fianchi: str = "") -> list:
+    """Le toppe con i marchi: la lamiera sotto, ritagliata e scostata di un pelo,
+    coi punti della tela al posto delle posizioni."""
+    fuori = []
+    for k, pezzo, materia, verso, (x0, x1), (a0, a1) in ADESIVI:
+        v = P[pezzo]
+        # coi fianchi passanti li' c'e' il condotto: una scritta verrebbe a pezzi
+        if not len(v) or (fianchi == "passanti" and pezzo == "corpo" and verso == "lato"):
+            continue
+        v = v[np.rint(v[:, 6]) == materia]
+        if pezzo == "corpo":                    # la lamiera ha le facce girate in dentro
+            v[:, 3:6] *= -1.0
+        asse = 1 if verso == "lato" else 2
+        for lato in ((1, -1) if verso == "lato" else (1,)):
+            t = v.reshape(-1, 3, 7)
+            n = t[:, :, 3:6].mean(1)
+            m = t[:, :, :3].mean(1)
+            if verso == "lato":
+                q = (n[:, 2] * lato > .45) & ((np.abs(m[:, 2]) < .1) | (m[:, 2] * lato > .5))
+            else:
+                q = n[:, 1] > .45
+            w = t[q].reshape(-1, 7)
+            for f in (lambda x, y, z: x - x0, lambda x, y, z: x - x1,
+                      lambda x, y, z: (y, z)[asse - 1] - a0, lambda x, y, z: (y, z)[asse - 1] - a1):
+                if len(w):
+                    w = _taglia(w, f)
+            if not len(w):
+                continue
+            c = w.reshape(-1, 3, 7)[:, :, :3].mean(1)
+            q = (c[:, 0] > x0) & (c[:, 0] < x1) & (c[:, asse] > a0) & (c[:, asse] < a1)
+            w = w.reshape(-1, 3, 7)[q].reshape(-1, 7).copy()
+            if not len(w):
+                continue
+            lungo, alto = (w[:, 0] - x0) / (x1 - x0), (w[:, asse] - a0) / (a1 - a0)
+            if verso == "lato":
+                u, s = (lungo if lato > 0 else 1.0 - lungo), 1.0 - alto
+            else:                               # si legge da davanti alla macchina
+                u, s = 1.0 - alto, lungo
+            loc = np.stack([u, (k + np.clip(s, .01, .99)) / len(ADESIVI), u * 0], 1).astype("f4")
+            w[:, :3] += w[:, 3:6] * .004
+            fuori.append({"v": w, "loc": loc, "dipinta": 3.0 if materia == VERNICE else 4.0})
+    return fuori
+
+
 def scena_fe(dentro: bool, scelto: str = "", nostro: bool = True) -> list:
     """La GEN4: verniciata, o di vetro con dentro quello che si tocca."""
     P = pezzi_fe()
@@ -517,7 +574,8 @@ def scena_fe(dentro: bool, scelto: str = "", nostro: bool = True) -> list:
 
 
 def scena_wec(dentro: bool, colori, scelto: str = "", tipo: str = "lmh",
-              forma: dict | None = None, contro: dict | None = None) -> list:
+              forma: dict | None = None, contro: dict | None = None,
+              marchi: bool = False) -> list:
     """La hypercar con quella forma; con `contro`, un'altra le resta attorno in
     trasparenza: e' quella che c'e' in pista adesso."""
     P = pezzi_wec(forma)
@@ -530,7 +588,7 @@ def scena_wec(dentro: bool, colori, scelto: str = "", tipo: str = "lmh",
                      for k in ("corpo", "cabina", "fondo", "ala", "flap", "dorso")]
         return [q for k in ("corpo", "cabina", "fondo", "ala", "dorso", "ruote")
                 for q in _vernicia(P[k], fondo, accento)] + _vernicia(
-                    P["flap"], accento, accento) + ombra + [
+                    P["flap"], accento, accento) + ombra + (_adesivi(P, PT.pulita(forma)["fianchi"]) if marchi else []) + [
             dict(_tinta_piena(P[k], c), loc=np.tile(np.array(c, "f4") / 255.0, (len(P[k]), 1)),
                  dipinta=2.0) for k, c in (("fari", (255, 255, 250)), ("stop", (255, 40, 30)))]
     acceso = {"aero": ("corpo", "ala", "flap", "fondo"), "motore": ("propulsore",),

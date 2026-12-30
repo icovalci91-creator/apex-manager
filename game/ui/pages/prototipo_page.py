@@ -217,8 +217,8 @@ class PrototipoPage(Riquadro3D, Page):
         contro = ora if self.confronto and f != ora else None
         colori = (T.hex_rgb(t.colour), T.hex_rgb(getattr(t, "accent", "") or "#202020"))
         self._disegna_3d(surf, ("forma", t.id, repr(f), repr(contro)),
-                         lambda: P3.scena_wec(False, colori, forma=f, contro=contro),
-                         P3.SGUARDO_WEC)
+                         lambda: P3.scena_wec(False, colori, forma=f, contro=contro, marchi=True),
+                         P3.SGUARDO_WEC, tela=self._adesivi())
         T.text(surf, PT.descrivi(f)[0].upper() + PT.descrivi(f)[1:], (q.x + 16, q.y + 12), 15,
                T.WHITE, bold=True, maxw=q.w - 32)
         T.text(surf, "La macchina di oggi" if f == ora else "Una bozza: in pista c'e' ancora "

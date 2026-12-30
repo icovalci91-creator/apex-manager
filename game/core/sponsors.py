@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
+from . import titoli
+
 # Quanti accordi si reggono contemporaneamente, per fascia.
 SLOTS = {"title": 1, "primary": 2, "secondary": 3, "technical": 3}
 
@@ -144,6 +146,8 @@ def esclusivo(sponsor: dict) -> bool:
 
 def will_talk(gs, team, sponsor: dict) -> tuple:
     """Se lo sponsor accetta di sedersi al tavolo, e perche' no."""
+    if gs.season < int(sponsor.get("dal", 0) or 0):
+        return False, f"{sponsor['name']} per ora non cerca una squadra."
     altro = holder_of(gs, sponsor["id"]) if esclusivo(sponsor) else None
     if altro is not None and altro is not team:
         return False, (f"{sponsor['name']} e' sotto contratto con {altro.short}: "
@@ -201,6 +205,14 @@ def _sign(gs, team, sponsor: dict, value: float, years: int) -> None:
         bonus_podium=sponsor.get("bonus_podium", 0.0),
         bonus_title=sponsor.get("bonus_title", 0.0),
     ))
+    _nome(gs, team)
+
+
+def _nome(gs, team) -> None:
+    """Cambia chi paga, e puo' cambiare il nome con cui ci si iscrive."""
+    nota = titoli.battezza(gs, team)
+    if nota and team.is_player:
+        gs.push(nota, "team")
 
 
 def terminate(gs, team, deal: Deal) -> tuple:
@@ -211,6 +223,7 @@ def terminate(gs, team, deal: Deal) -> tuple:
     team.add_expense(f"Penale rescissione {_name(gs, deal)}", penale,
                      in_cap=False, category="sponsor")
     team.deals.remove(deal)
+    _nome(gs, team)
     return True, f"Accordo con {_name(gs, deal)} chiuso: penale di {penale:.1f} M$."
 
 
@@ -257,6 +270,18 @@ def pay_bonuses(gs, team, champion: bool) -> float:
 
 
 # ------------------------------------------------------------- fine stagione
+def _promesso(gs, team, via: dict) -> dict | None:
+    """Chi ha gia' annunciato che prende il posto di `via` (campo `promesso`).
+    Vale per le squadre del computer: chi gioca il suo title se lo sceglie.
+    I contratti si chiudono prima che scatti l'anno: si guarda al prossimo."""
+    from . import ruoli
+    if not ruoli.gestita(gs, team):
+        return None
+    return next((s for s in gs.sponsor_pool
+                 if s.get("promesso") == team.id and s["tier"] == via["tier"]
+                 and int(s.get("dal", 0)) == gs.season + 1 and holder_of(gs, s["id"]) is None), None)
+
+
 def roll_season(gs, team) -> list:
     """Scala i contratti di un anno e lascia andare chi non rinnova."""
     msgs = []
@@ -267,6 +292,12 @@ def roll_season(gs, team) -> list:
         s = find(gs, d.sponsor)
         if s is None:
             team.deals.remove(d)
+            continue
+        nuovo = _promesso(gs, team, s)
+        if nuovo is not None:
+            # nella realta' il posto e' gia' di un altro: chi scade saluta
+            team.deals.remove(d)
+            _sign(gs, team, nuovo, offer_value(gs, team, nuovo), nuovo["years"][0])
             continue
         equo = offer_value(gs, team, s)
         fedelta = s.get("loyalty", 60) / 100.0
@@ -282,7 +313,8 @@ def roll_season(gs, team) -> list:
             if team.is_player:
                 msgs.append(f"{s['name']} non rinnova: i risultati non giustificano piu' "
                             f"i {d.value:.1f} M$ dell'accordo.")
-    return msgs
+    _nome(gs, team)
+    return msgs + titoli.scorri(gs, team)
 
 
 def ai_fill(gs) -> None:
@@ -293,6 +325,10 @@ def ai_fill(gs) -> None:
     for tier in ("title", "primary", "secondary", "technical"):
         for _ in range(SLOTS[tier]):
             _fill_round(gs, ordine, tier)
+    for t in ordine:
+        msgs = titoli.riempi(gs, t)
+        for m in msgs if t.is_player else ():
+            gs.push(m, "team")
 
 
 def slots_for(team) -> dict:
@@ -342,3 +378,5 @@ def bootstrap(gs) -> None:
     for tier in ("title", "primary", "secondary", "technical"):
         for _ in range(SLOTS[tier]):
             _fill_round(gs, ordine, tier)
+    for t in ordine:
+        titoli.battezza(gs, t, annuncia=False)
