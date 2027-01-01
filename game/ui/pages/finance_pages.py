@@ -15,8 +15,14 @@ class FinancePage(Page):
         self.tab = 0
         self.sel_sponsor = None
         self.sel_deal = None
+        self.f_fascia = ""           # i filtri del mercato: fascia, gruppo, ordine
+        self.f_gruppo = 0
+        self.f_ordine = 0
+        self.f_tutti = False         # anche chi adesso direbbe di no
         self.ask = 10.0
         self.years = 3
+        self.sel_title: dict = {}    # il marchio scelto in ogni serie
+        self._elenchi: dict = {}
 
     # ------------------------------------------------------------ costruzione
     def build(self) -> None:
@@ -48,6 +54,10 @@ class FinancePage(Page):
     # valutazione e bonus finivano sotto il fondo del pannello
     TRATTATIVA_CURSORI = 62
     TRATTATIVA_ALTA = 228
+    FILTRI = 68                 # le due righe di filtri sopra l'elenco
+    FASCE = (("", "Tutte"), ("title", "Title"), ("primary", "Principali"),
+             ("secondary", "Secondari"), ("technical", "Tecnici"))
+    ORDINI = ("offerta", "anni", "nome")
 
     def _pannelli_sponsor(self) -> tuple:
         """I due pannelli della scheda sponsor e dove comincia la trattativa:
@@ -55,14 +65,51 @@ class FinancePage(Page):
         r = self.rect
         left = pygame.Rect(r.x, r.y + 46, r.w * 0.46, r.h - 46)
         right = pygame.Rect(r.x + r.w * 0.48, r.y + 46, r.w * 0.52 - 4, r.h - 46)
-        oy = int(right.y + 46 + r.h * 0.40)
+        oy = int(right.y + 46 + self.FILTRI + self._alto_elenco())
         left.h = right.h = max(right.h, oy + self.TRATTATIVA_ALTA + 14 - right.y)
         return left, right, oy
+
+    def _alto_elenco(self) -> int:
+        # almeno cinque righe anche sul portatile: sotto non si sceglie, si fruga
+        return int(max(5 * 42, self.rect.h - 106 - self.FILTRI - self.TRATTATIVA_ALTA))
+
+    def _filtri(self, right) -> None:
+        x, y = right.x + 12, right.y + 38
+        w = (right.w - 24 - 4 * 4) / 5
+        for i, (k, nome) in enumerate(self.FASCE):
+            b = Button((int(x + i * (w + 4)), y, int(w), 28), nome,
+                       lambda k=k: self._filtra(f_fascia=k), "tab")
+            b.active = self.f_fascia == k
+            self.widgets.append(b)
+        y += 32
+        n = len(SP.GRUPPI) + 1
+        g = right.w - 24 - 2 * 116 - 8
+        self.widgets += [
+            Button((x, y, 28, 28), "<", lambda: self._filtra(f_gruppo=(self.f_gruppo - 1) % n)),
+            Button((x + g - 28, y, 28, 28), ">",
+                   lambda: self._filtra(f_gruppo=(self.f_gruppo + 1) % n)),
+            Button((x + g + 4, y, 116, 28), f"Per {self.ORDINI[self.f_ordine]}",
+                   lambda: self._filtra(f_ordine=(self.f_ordine + 1) % len(self.ORDINI))),
+            Button((x + g + 124, y, 116, 28), "Tutti i marchi" if self.f_tutti else "Chi firma",
+                   lambda: self._filtra(f_tutti=not self.f_tutti))]
+        self._gruppo_r = pygame.Rect(x + 32, y, g - 64, 28)
+
+    def _filtra(self, **k) -> None:
+        for nome, v in k.items():
+            setattr(self, nome, v)
+        self.market.offset = 0.0
+        self.build()
+
+    def _gruppo(self) -> str:
+        return "" if not self.f_gruppo else list(SP.GRUPPI)[self.f_gruppo - 1]
 
     def _build_sponsor(self) -> None:
         r = self.rect
         left, right, oy = self._pannelli_sponsor()
-        self.market = ScrollList((right.x + 12, right.y + 40, right.w - 24, r.h * 0.40),
+        self._filtri(right)
+        prima = getattr(self, "market", None)
+        self.market = ScrollList((right.x + 12, right.y + 40 + self.FILTRI, right.w - 24,
+                                  self._alto_elenco()),
                                  row_h=42, draw_row=self._row_sponsor,
                                  on_select=self._pick_sponsor)
         self.widgets.append(self.market)
@@ -81,15 +128,29 @@ class FinancePage(Page):
         self.widgets.append(Button((left.x + 12, left.bottom - 50, 250, 36),
                                    "Rescindi il selezionato", self.terminate, "danger"))
         self._fill()
+        if prima is not None:            # la pagina si rifa' spesso: l'elenco resta dov'era
+            self.market.offset = min(prima.offset, self.market.max_offset)
 
     def _fill(self) -> None:
         gs, team = self.gs, self.team
         self.mine.items = sorted(team.deals, key=lambda d: -d.value)
-        pool = [s for s in gs.sponsor_pool if SP.will_talk(gs, team, s)[0]]
-        pool.sort(key=lambda s: -SP.offer_value(gs, team, s))
+        self._dice = {s["id"]: SP.will_talk(gs, team, s) for s in gs.sponsor_pool}
+        self._offre = {s["id"]: SP.offer_value(gs, team, s) for s in gs.sponsor_pool}
+        self._quanti = sum(ok for ok, _ in self._dice.values())
+        g = self._gruppo()
+        pool = [s for s in gs.sponsor_pool
+                if (self.f_tutti or self._dice[s["id"]][0])
+                and self.f_fascia in ("", s["tier"]) and (not g or SP.gruppo(s) == g)]
+        pool.sort(key=(lambda s: -self._offre[s["id"]],
+                       lambda s: (-s.get("years", [2, 4])[1], -self._offre[s["id"]]),
+                       lambda s: s["name"].lower())[self.f_ordine])
         self.market.items = pool
         if pool and self.sel_sponsor not in pool:
             self._pick_sponsor(0, pool[0])
+        elif not pool:
+            self.sel_sponsor = None
+        if self.sel_sponsor in pool:
+            self.market.selected = pool.index(self.sel_sponsor)
 
     # ------------------------------------------------------------------ azioni
     def _set_ask(self, v) -> None:
@@ -160,18 +221,46 @@ class FinancePage(Page):
         self._title = {}
         for serie, c in self._colonne():
             voci = self._title[serie] = self._candidati(serie)
-            y = c.y + self.TITLE_ALTO + 28
-            for s, v in voci:
-                if y + self.TITLE_RIGA > c.bottom - 8:
-                    break
-                self.widgets.append(Button((c.right - 82, y + 5, 70, 28), "Firma",
-                                           lambda s=s, k=serie, v=v: self._firma_title(k, s, v)))
-                y += self.TITLE_RIGA
+            if voci:
+                y = c.y + self.TITLE_ALTO + 28
+                elenco = ScrollList((c.x + 8, y, c.w - 16, c.bottom - y - 52),
+                                    row_h=self.TITLE_RIGA,
+                                    draw_row=lambda surf, r, i, x, k=serie:
+                                    self._riga_title(surf, r, k, *x),
+                                    on_select=lambda i, x, k=serie: self._scegli_title(k, x[0]))
+                elenco.items = voci
+                ids = [s["id"] for s, _ in voci]
+                i = ids.index(self.sel_title[serie]) if self.sel_title.get(serie) in ids else 0
+                elenco.selected = i
+                prima = self._elenchi.get(serie)
+                if prima is not None:
+                    elenco.offset = min(prima.offset, elenco.max_offset)
+                self._elenchi[serie] = elenco
+                s, v = voci[i]
+                self.widgets += [elenco, Button(
+                    (c.x + 12, c.bottom - 44, c.w - 24, 34), f"Firma {s['name']}: {v:.1f} M$",
+                    lambda s=s, k=serie, v=v: self._firma_title(k, s, v), "primary")]
             if serie != "f1" and TI.ha(self.team, serie) and TI.contratto(self.team, serie):
                 self.widgets.append(Button(
                     (c.x + 12, c.y + self.TITLE_ALTO + 32, c.w - 24, 32),
                     f"Rescindi (penale {TI.penale(self.team, serie):.1f} M$)",
                     lambda k=serie: self._lascia_title(k), "danger"))
+
+    def _scegli_title(self, serie: str, s: dict) -> None:
+        self.sel_title[serie] = s["id"]
+        self.build()
+
+    def _riga_title(self, surf, r, serie: str, s: dict, v: float) -> None:
+        q = pygame.Rect(r.x + 8, r.y + 5, 84, r.h - 10)
+        x = q.right + 10
+        if not loghi.targhetta(surf, s, q):
+            x = q.x
+        T.text(surf, s["name"], (x, r.y + 3), 14, T.TEXT, maxw=r.right - 76 - x)
+        lo = s.get("years", [2, 4])[0]
+        T.text(surf, f"da {lo} " + ("anno" if lo == 1 else "anni")
+               + (", affine" if serie != "f1" and TI.affine(serie, s) else ""),
+               (x, r.y + 21), 11, T.DIM, maxw=r.right - 76 - x)
+        T.text(surf, f"{v:.1f} M$", (r.right - 12, r.y + 10), 14, T.GOLD, bold=True, align="right")
 
     def _firma_title(self, serie: str, s: dict, v: float) -> None:
         if serie == "f1":
@@ -226,21 +315,8 @@ class FinancePage(Page):
                            else "."), (x, c.y + 62), 13, T.WARN, w)
             y = c.y + self.TITLE_ALTO
             voci = self._title.get(serie, [])
-            T.text(surf, "CHI FIRMEREBBE" if voci else "Nessuno si siede al tavolo, per ora.",
+            T.text(surf, f"CHI FIRMEREBBE: {len(voci)}" if voci else "Nessuno si siede al tavolo, per ora.",
                    (x, y + 6), 12, T.DIM_2, bold=bool(voci))
-            y += 28
-            for s, v in voci:
-                if y + self.TITLE_RIGA > c.bottom - 8:
-                    break
-                q = pygame.Rect(x - 4, y + 4, 84, 30)
-                if not loghi.targhetta(surf, s, q):
-                    T.text(surf, s["name"], (q.x, y + 10), 13, T.TEXT, maxw=q.w)
-                lo = s.get("years", [2, 4])[0]
-                T.text(surf, f"{v:.1f} M$", (q.right + 10, y + 3), 14, T.GOLD, bold=True)
-                T.text(surf, f"{lo} anni" + (", affine" if serie != "f1" and TI.affine(serie, s)
-                                             else ""),
-                       (q.right + 10, y + 21), 11, T.DIM, maxw=c.right - 92 - q.right)
-                y += self.TITLE_RIGA
 
     # -------------------------------------------------------------- righe
     def _targa(self, surf, s, rect) -> int:
@@ -272,11 +348,14 @@ class FinancePage(Page):
                "secondary": T.OK, "technical": T.DIM}.get(s["tier"], T.DIM)
         pygame.draw.rect(surf, col, (rect.x + 6, rect.y + 8, 3, rect.h - 16))
         x = self._targa(surf, s, rect)
-        T.text(surf, s["name"], (x, rect.y + 3), 15, T.TEXT, maxw=rect.right - 100 - x)
-        T.text(surf, f"{SP.TIER_LABEL[s['tier']]} - {s['sector']} - {SP.fascia(s).lower()}",
-               (x, rect.y + 23), 12, T.DIM, maxw=rect.right - 100 - x)
-        T.text(surf, f"{SP.offer_value(gs, team, s):.1f} M$", (rect.right - 14, rect.y + 3),
-               15, T.GOLD, bold=True, align="right")
+        ok, perche = self._dice.get(s["id"], (True, ""))
+        T.text(surf, s["name"], (x, rect.y + 3), 15, T.TEXT if ok else T.DIM,
+               maxw=rect.right - 100 - x)
+        T.text(surf, f"{SP.TIER_LABEL[s['tier']]} - {s['sector']} - {SP.fascia(s).lower()}"
+               if ok else perche,
+               (x, rect.y + 23), 12, T.DIM if ok else T.WARN, maxw=rect.right - 100 - x)
+        T.text(surf, f"{self._offre.get(s['id'], 0.0):.1f} M$", (rect.right - 14, rect.y + 3),
+               15, T.GOLD if ok else T.DIM_2, bold=True, align="right")
         lo, hi = s.get("years", [2, 4])
         T.text(surf, f"{lo}-{hi} anni", (rect.right - 14, rect.y + 24), 12, T.DIM,
                align="right")
@@ -460,8 +539,11 @@ class FinancePage(Page):
                (left.x + 16, left.y + 12), 12, T.DIM_2, bold=True)
 
         T.panel(surf, right, T.PANEL, radius=10, border=T.LINE)
-        T.text(surf, "CHI SI SIEDE AL TAVOLO", (right.x + 16, right.y + 12), 12,
-               T.DIM_2, bold=True)
+        T.text(surf, f"MERCATO: {self._quanti} SU {len(gs.sponsor_pool)} CI STANNO",
+               (right.x + 16, right.y + 12), 12, T.DIM_2, bold=True, maxw=right.w - 210)
+        T.text(surf, self._gruppo() or "Tutti i settori",
+               (self._gruppo_r.centerx, self._gruppo_r.y + 6), 13, T.TEXT, bold=True,
+               align="center", maxw=self._gruppo_r.w)
         appeal = SP.team_appeal(gs, team)
         T.text(surf, f"appeal commerciale {appeal*100:.0f}/100",
                (right.right - 16, right.y + 12), 12,
@@ -489,12 +571,15 @@ class FinancePage(Page):
                         "proveranno a trattare" if self.ask <= equo * 1.35 else
                         "si alzeranno dal tavolo")
             sotto = oy + self.TRATTATIVA_CURSORI + 128
-            T.text(surf, f"Valutazione equa {equo:.1f} M$/anno - {giudizio}",
+            ok, perche = self._dice.get(s["id"], (True, ""))
+            if not ok:
+                col = T.WARN
+            T.text(surf, f"Valutazione equa {equo:.1f} M$/anno - {giudizio}" if ok else perche,
                    (right.x + 16, sotto), 13, col, bold=True, maxw=right.w - 32)
             bonus = (f"bonus: {s['bonus_win']:.2f} a vittoria, {s['bonus_podium']:.2f} "
                      f"a podio, {s['bonus_title']:.1f} per il titolo")
             T.text(surf, bonus, (right.x + 16, sotto + 20), 12, T.DIM, maxw=right.w - 32)
         else:
-            T.text(surf, "Nessuno sponsor disponibile: hai gli spazi pieni oppure "
-                         "i marchi liberi non trattano con noi.",
+            T.text(surf, "Nessun marchio con questi filtri: hai gli spazi pieni, oppure "
+                         "chi e' libero non tratta con noi.",
                    (right.x + 16, oy), 13, T.DIM, maxw=right.w - 32)

@@ -31,6 +31,17 @@ martini, mauijim, mobil1, motul, nismo, omp, pepejeans, peroni, petronas,
 porsche, rauch, rayban, repsol, revolut, richardmille, rolex, sparco,
 tagheuer, tommyhilfiger, unicredit, wurth.
 
+Aggiunti col mercato grande, e ridisegnati anche questi:
+altair, aperol, apracing, arai, armani, bbs, bell, bitdefender, bnpparibas,
+booking, borgwarner, breitling, campari, carbonind, citrix, denso, dewalt,
+diesel, dmgmori, dominos, enel, eos, etsy, ferrero, festo, garrett, generali,
+henkel, hexagon, hexcel, hilti, honeywell, illy, intesa, iwc, jackdaniels,
+klarna, kuka, lacoste, logitech, loreal, mahle, makita, marelli, mazak,
+mcdonalds, moet, morganstanley, msc, ngk, nutella, oz, q8, rakuten, recaro,
+ricoh, riedel, sabelt, sandvik, sanpellegrino, schuberth, sega, skf, snapon,
+stanley, stilo, stratasys, tissot, toray, trumpf, tudor, xerox, zeiss, zf,
+zurich.
+
 Licenza MIT delle raccolte indicate sopra:
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal in

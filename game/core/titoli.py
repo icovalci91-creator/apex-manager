@@ -22,9 +22,11 @@ SERIE = {"fe": "Formula E", "wec": "Endurance"}
 SENZA_TITLE = 0.75
 AFFINI = {
     "fe": {"software", "hardware", "internet", "cripto", "fintech", "finanza", "pagamenti",
-           "acqua", "sicurezza", "trasporti", "logistica"},
+           "acqua", "sicurezza", "trasporti", "logistica", "intelligenza artificiale", "dati",
+           "reti", "elettronica", "telecomunicazioni", "energia", "consulenza"},
     "wec": {"carburanti", "lubrificanti", "orologi", "automotive", "componenti", "liquori",
-            "birra", "utensili", "macchinari", "viaggi", "bevande"},
+            "birra", "utensili", "macchinari", "viaggi", "bevande",
+            "industria", "aerospazio", "moda", "assicurazioni"},
 }
 GIA_NOSTRO = 0.85          # chi e' gia' sulla monoposto paga meno
 
@@ -119,6 +121,8 @@ def disponibile(gs, team, serie: str, s: dict) -> tuple:
     altro = sponsors.holder_of(gs, s["id"])
     if altro is not None and altro is not team:
         return False, f"{s['name']} corre gia' con {altro.short}."
+    if altro is None and not sponsors.cerca(gs, s):
+        return False, f"{s['name']} quest'anno non cerca una squadra."
     for t in gs.teams.values():
         if t is not team and any(contratto(t, k).get("sponsor") == s["id"] for k in SERIE):
             return False, f"{s['name']} da' gia' il nome a un programma di {t.short}."

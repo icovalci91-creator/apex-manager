@@ -162,7 +162,7 @@ def _marchi(track) -> list:
     voci = [v for v in voci if v.get("colori")]
     voci.sort(key=lambda v: -v.get("prestige", 0))
     caso = np.random.default_rng(zlib.crc32(track.id.encode()))
-    voci = [voci[i] for i in caso.permutation(min(32, len(voci)))[:CARTELLI]]
+    voci = [voci[i] for i in caso.permutation(min(70, len(voci)))[:CARTELLI]]
     fuori = [(v.get("scritta") or v["name"], v["colori"][0], v["colori"][1], v["id"]) for v in voci]
     while len(fuori) < CARTELLI:
         fuori.append(("APEX", "#C8102E", "#FFFFFF", ""))

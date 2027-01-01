@@ -7,6 +7,7 @@ perdono.
 """
 from __future__ import annotations
 
+import zlib
 from dataclasses import asdict, dataclass
 
 from . import titoli
@@ -89,6 +90,47 @@ def team_prospect(gs, team) -> float:
     return max(0.05, min(1.0, valore))
 
 
+# Quanti marchi cercano una squadra in un anno qualsiasi. Il mercato e' grande,
+# ma non tutti comprano insieme: i budget si decidono una volta l'anno, e chi ha
+# appena speso altrove sta fermo. Senza questo giro ogni inverno si sceglierebbe
+# dallo stesso elenco, e vincerebbe sempre il solito assegno.
+CERCANO = 55
+
+# I settori raccolti in gruppi, per cercare in un elenco cosi' lungo
+GRUPPI = {
+    "Tecnologia": ("software", "dati", "intelligenza artificiale", "reti", "hardware",
+                   "elettronica", "internet", "telecomunicazioni", "sicurezza", "audio",
+                   "ottica", "stampa", "simulazione"),
+    "Finanza": ("finanza", "assicurazioni", "pagamenti", "fintech", "cripto", "consulenza"),
+    "Industria": ("industria", "macchinari", "energia", "aerospazio", "chimica", "materiali",
+                  "costruzioni", "utensili", "logistica", "trasporti"),
+    "Motori": ("carburanti", "lubrificanti", "componenti", "automotive", "sicurezza in pista"),
+    "Cibo e bevande": ("bevande", "birra", "liquori", "caffe", "acqua", "alimentare",
+                       "ristorazione"),
+    "Moda e orologi": ("moda", "orologi", "occhiali", "abbigliamento"),
+    "Viaggi e svago": ("viaggi", "alberghi", "media", "videogiochi", "intrattenimento",
+                       "giocattoli"),
+    "Negozi e consumo": ("commercio", "consumo", "salute", "istruzione"),
+}
+
+
+def gruppo(sponsor: dict) -> str:
+    return next((g for g, settori in GRUPPI.items() if sponsor.get("sector") in settori),
+                "Negozi e consumo")
+
+
+def cerca(gs, sponsor: dict) -> bool:
+    """Se questo marchio, quest'anno, cerca una squadra.
+
+    Non e' un dado: dipende dalla partita, dalla stagione e dal marchio, cosi'
+    guardare l'elenco due volte non lo cambia e non c'e' niente da salvare. I
+    fornitori tecnici ci sono sempre, perche' vendono a mezza griglia.
+    """
+    if sponsor["tier"] == "technical":
+        return True
+    return zlib.crc32(f"{gs.seed}|{gs.season}|{sponsor['id']}".encode()) % 100 < CERCANO
+
+
 # Le fasce di budget: quanto porta un marchio a una squadra che gli va bene
 FASCE = ((50.0, "Fascia top"), (20.0, "Fascia alta"), (8.0, "Fascia media"), (0.0, "Fascia base"))
 
@@ -152,6 +194,10 @@ def will_talk(gs, team, sponsor: dict) -> tuple:
     if altro is not None and altro is not team:
         return False, (f"{sponsor['name']} e' sotto contratto con {altro.short}: "
                        f"un marchio sta su una vettura sola.")
+    if not cerca(gs, sponsor) and altro is None \
+            and not any(d.sponsor == sponsor["id"] for d in team.deals):
+        return False, (f"{sponsor['name']} quest'anno non cerca una squadra: "
+                       f"se ne riparla l'anno prossimo.")
     if team.reputation < sponsor.get("min_reputation", 0):
         return False, (f"{sponsor['name']} non tratta con squadre sotto "
                        f"{sponsor['min_reputation']} di reputazione.")
