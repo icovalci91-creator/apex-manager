@@ -2164,6 +2164,15 @@ Le Mans. Senza title un programma perde un quarto delle entrate dagli sponsor. N
 l'Alpine del computer passa da BWT a Gucci, come nella realtà. Chi lascia soldi e sponsor ad altri si trova il
 nome già firmato.
 
+**Il mercato degli sponsor** (Società, *Finanze e sponsor*, *Sponsor*) ha 419 marchi veri col loro logo.
+Ogni settore tratta a modo suo: le banche e le assicurazioni firmano a lungo, con molto fisso e pochi
+premi; le cripto pagano sopra il mercato ma firmano per uno o due anni e non sono fedeli; bevande e birre
+pagano il podio; moda e orologi comprano il blasone e non si siedono con chi non ha storia; i fornitori
+tecnici pagano poco, chiedono poco e lavorano con mezza griglia. Non comprano tutti insieme: ogni stagione
+poco più della metà cerca una squadra, e l'anno dopo il giro cambia. L'elenco si filtra per fascia e per
+settore, si ordina per offerta, durata o nome, e con *Tutti i marchi* si vede anche chi dice di no, e
+perché.
+
 **Le invenzioni** (Vettura, *Invenzioni*). Un pacchetto fa meglio una cosa nota; un'invenzione ne fa
 una che nessuno aveva pensato. Si prende un pezzo e uno o due principi fra dieci (aria soffiata,
 stallo comandato, carbonio che cede, massa in controfase, assi collegati, doppio piano, vortici,
@@ -2975,7 +2984,7 @@ Tutto il contenuto sta in `data/` ed è JSON leggibile:
 - `teams.json` — 11 scuderie, motoristi, strutture, componenti di partenza e posizione nel costruttori 2025 (da cui escono ore di galleria, premi e valore per gli sponsor)
 - `drivers.json` — 22 titolari + svincolati, con attributi e contratti
 - `staff.json` — figure chiave nominate, staff libero, template dei ruoli
-- `sponsors.json` — 90 marchi veri: i 55 che corrono con una squadra a inizio 2026 (HP e
+- `sponsors.json` — 419 marchi veri: i 55 che corrono con una squadra a inizio 2026 (HP e
   Shell sulla Ferrari, Oracle e Bybit sulla Red Bull, Mastercard sulla McLaren...) con il
   valore stimato dell'accordo e gli anni che restano, e quelli liberi sul mercato, dai title
   sponsor da decine di milioni ai piccoli fornitori che trattano anche con una squadra appena

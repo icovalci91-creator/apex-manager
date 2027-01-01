@@ -10,7 +10,11 @@
     "bonus_win / bonus_podium / bonus_title": "premi di risultato, in M$",
     "prestige": "quanto e' selettivo: alza le pretese e il valore",
     "loyalty": "quanto e' disposto a restare quando i risultati calano",
-    "titolo": "la parola che entra nel nome della squadra, se non e' il nome intero", "titolo_con": "con quale altro sponsor condivide il nome, e come", "dal": "da che stagione cerca una squadra", "promesso": "con chi ha gia' firmato per quella stagione, se la guida il computer", "colori": "i due colori del marchio, per la scritta sulle livree: sfondo e lettere",
+    "titolo": "la parola che entra nel nome della squadra, se non e' il nome intero",
+    "titolo_con": "con quale altro sponsor condivide il nome, e come",
+    "dal": "da che stagione cerca una squadra",
+    "promesso": "con chi ha gia' firmato per quella stagione, se la guida il computer",
+    "colori": "i due colori del marchio, per la scritta sulle livree: sfondo e lettere",
     "scritta": "come compare sulla macchina",
     "accordo": "con chi corre a inizio partita: squadra, valore in M$/anno e anni di contratto rimasti"
   },
@@ -1342,7 +1346,10 @@
     {
       "id": "visa",
       "name": "Visa",
-      "titolo_con": ["cashapp", "Visa Cash App"],
+      "titolo_con": [
+        "cashapp",
+        "Visa Cash App"
+      ],
       "sector": "pagamenti",
       "tier": "title",
       "base": 20.0,
@@ -2550,6 +2557,8237 @@
       ],
       "scritta": "Barilla",
       "desc": "La pasta di Parma."
+    },
+    {
+      "id": "meta",
+      "name": "Meta",
+      "sector": "internet",
+      "tier": "title",
+      "base": 65.0,
+      "min_reputation": 84,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.93,
+      "bonus_podium": 0.33,
+      "bonus_title": 9.3,
+      "prestige": 85,
+      "loyalty": 60,
+      "prospettiva": 62,
+      "colori": [
+        "#0081FA",
+        "#FFFFFF"
+      ],
+      "scritta": "Meta",
+      "desc": "Cerca un pubblico giovane e una squadra che cresce."
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "sector": "intelligenza artificiale",
+      "tier": "title",
+      "base": 60.0,
+      "min_reputation": 80,
+      "wants_position": 5,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.77,
+      "bonus_podium": 0.27,
+      "bonus_title": 7.7,
+      "prestige": 84,
+      "loyalty": 48,
+      "prospettiva": 75,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "OpenAI",
+      "desc": "Settore che brucia in fretta: paga bene oggi, e guarda a chi ha un progetto."
+    },
+    {
+      "id": "sap",
+      "name": "SAP",
+      "sector": "software",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 78,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.64,
+      "bonus_podium": 0.23,
+      "bonus_title": 6.4,
+      "prestige": 75,
+      "loyalty": 56,
+      "prospettiva": 48,
+      "colori": [
+        "#0EA9FF",
+        "#111111"
+      ],
+      "scritta": "SAP",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "cisco",
+      "name": "Cisco",
+      "sector": "reti",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 78,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.64,
+      "bonus_podium": 0.23,
+      "bonus_title": 6.4,
+      "prestige": 80,
+      "loyalty": 62,
+      "prospettiva": 50,
+      "colori": [
+        "#039ED8",
+        "#FFFFFF"
+      ],
+      "scritta": "Cisco",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "intel",
+      "name": "Intel",
+      "sector": "hardware",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 78,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.64,
+      "bonus_podium": 0.23,
+      "bonus_title": 6.4,
+      "prestige": 78,
+      "loyalty": 59,
+      "prospettiva": 46,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Intel",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "amd",
+      "name": "AMD",
+      "sector": "hardware",
+      "tier": "title",
+      "base": 38.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.54,
+      "bonus_podium": 0.19,
+      "bonus_title": 5.4,
+      "prestige": 75,
+      "loyalty": 60,
+      "prospettiva": 48,
+      "colori": [
+        "#EC1B23",
+        "#FFFFFF"
+      ],
+      "scritta": "AMD",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "servicenow",
+      "name": "ServiceNow",
+      "sector": "software",
+      "tier": "title",
+      "base": 40.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.57,
+      "bonus_podium": 0.2,
+      "bonus_title": 5.7,
+      "prestige": 74,
+      "loyalty": 63,
+      "prospettiva": 56,
+      "colori": [
+        "#62D94E",
+        "#111111"
+      ],
+      "scritta": "ServiceNow",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "adobe",
+      "name": "Adobe",
+      "sector": "software",
+      "tier": "title",
+      "base": 42.0,
+      "min_reputation": 78,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.6,
+      "bonus_podium": 0.21,
+      "bonus_title": 6.0,
+      "prestige": 76,
+      "loyalty": 59,
+      "prospettiva": 52,
+      "colori": [
+        "#FA0F00",
+        "#FFFFFF"
+      ],
+      "scritta": "Adobe",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "sony",
+      "name": "Sony",
+      "sector": "elettronica",
+      "tier": "title",
+      "base": 50.0,
+      "min_reputation": 80,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.71,
+      "bonus_podium": 0.25,
+      "bonus_title": 7.1,
+      "prestige": 81,
+      "loyalty": 61,
+      "prospettiva": 48,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Sony",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "lg",
+      "name": "LG",
+      "sector": "elettronica",
+      "tier": "title",
+      "base": 36.0,
+      "min_reputation": 70,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.51,
+      "bonus_podium": 0.18,
+      "bonus_title": 5.1,
+      "prestige": 73,
+      "loyalty": 64,
+      "prospettiva": 52,
+      "colori": [
+        "#A40033",
+        "#FFFFFF"
+      ],
+      "scritta": "LG",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "huawei",
+      "name": "Huawei",
+      "sector": "telecomunicazioni",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.64,
+      "bonus_podium": 0.23,
+      "bonus_title": 6.4,
+      "prestige": 73,
+      "loyalty": 56,
+      "prospettiva": 44,
+      "colori": [
+        "#FF0000",
+        "#FFFFFF"
+      ],
+      "scritta": "Huawei",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "xiaomi",
+      "name": "Xiaomi",
+      "sector": "elettronica",
+      "tier": "title",
+      "base": 38.0,
+      "min_reputation": 64,
+      "wants_position": 7,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.54,
+      "bonus_podium": 0.19,
+      "bonus_title": 5.4,
+      "prestige": 66,
+      "loyalty": 62,
+      "prospettiva": 49,
+      "colori": [
+        "#FF6900",
+        "#FFFFFF"
+      ],
+      "scritta": "Xiaomi",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "vodafone",
+      "name": "Vodafone",
+      "sector": "telecomunicazioni",
+      "tier": "title",
+      "base": 50.0,
+      "min_reputation": 78,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.71,
+      "bonus_podium": 0.25,
+      "bonus_title": 7.1,
+      "prestige": 80,
+      "loyalty": 62,
+      "prospettiva": 50,
+      "colori": [
+        "#E60000",
+        "#FFFFFF"
+      ],
+      "scritta": "Vodafone",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "telefonica",
+      "name": "Telefonica",
+      "sector": "telecomunicazioni",
+      "tier": "title",
+      "base": 32.0,
+      "min_reputation": 68,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.46,
+      "bonus_podium": 0.16,
+      "bonus_title": 4.6,
+      "prestige": 68,
+      "loyalty": 57,
+      "prospettiva": 45,
+      "colori": [
+        "#0066FF",
+        "#FFFFFF"
+      ],
+      "scritta": "Telefonica",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "tmobile",
+      "name": "T-Mobile",
+      "sector": "telecomunicazioni",
+      "tier": "title",
+      "base": 50.0,
+      "min_reputation": 78,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.71,
+      "bonus_podium": 0.25,
+      "bonus_title": 7.1,
+      "prestige": 81,
+      "loyalty": 65,
+      "prospettiva": 53,
+      "colori": [
+        "#E20073",
+        "#FFFFFF"
+      ],
+      "scritta": "T-Mobile",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "verizon",
+      "name": "Verizon",
+      "sector": "telecomunicazioni",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 76,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.64,
+      "bonus_podium": 0.23,
+      "bonus_title": 6.4,
+      "prestige": 77,
+      "loyalty": 61,
+      "prospettiva": 49,
+      "colori": [
+        "#CD030A",
+        "#FFFFFF"
+      ],
+      "scritta": "Verizon",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "stc",
+      "name": "stc",
+      "sector": "telecomunicazioni",
+      "tier": "title",
+      "base": 35.0,
+      "min_reputation": 60,
+      "wants_position": 8,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.5,
+      "bonus_podium": 0.18,
+      "bonus_title": 5.0,
+      "prestige": 65,
+      "loyalty": 67,
+      "prospettiva": 56,
+      "colori": [
+        "#4E008C",
+        "#FFFFFF"
+      ],
+      "scritta": "stc",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "hsbc",
+      "name": "HSBC",
+      "sector": "finanza",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 80,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.39,
+      "bonus_podium": 0.14,
+      "bonus_title": 3.9,
+      "prestige": 85,
+      "loyalty": 68,
+      "prospettiva": 23,
+      "colori": [
+        "#DB0011",
+        "#FFFFFF"
+      ],
+      "scritta": "HSBC",
+      "desc": "Firma a lungo e non ama le sorprese: pochi premi, molto fisso."
+    },
+    {
+      "id": "barclays",
+      "name": "Barclays",
+      "sector": "finanza",
+      "tier": "title",
+      "base": 38.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.33,
+      "bonus_podium": 0.11,
+      "bonus_title": 3.3,
+      "prestige": 79,
+      "loyalty": 68,
+      "prospettiva": 23,
+      "colori": [
+        "#00ADEE",
+        "#111111"
+      ],
+      "scritta": "Barclays",
+      "desc": "Firma a lungo e non ama le sorprese: pochi premi, molto fisso."
+    },
+    {
+      "id": "allianz",
+      "name": "Allianz",
+      "sector": "assicurazioni",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 78,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.32,
+      "bonus_podium": 0.11,
+      "bonus_title": 3.2,
+      "prestige": 82,
+      "loyalty": 76,
+      "prospettiva": 25,
+      "colori": [
+        "#003781",
+        "#FFFFFF"
+      ],
+      "scritta": "Allianz",
+      "desc": "Il piu' tranquillo degli sponsor: fisso alto, pochi premi, e resta."
+    },
+    {
+      "id": "axa",
+      "name": "AXA",
+      "sector": "assicurazioni",
+      "tier": "title",
+      "base": 40.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.29,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.9,
+      "prestige": 76,
+      "loyalty": 73,
+      "prospettiva": 21,
+      "colori": [
+        "#00008E",
+        "#FFFFFF"
+      ],
+      "scritta": "AXA",
+      "desc": "Il piu' tranquillo degli sponsor: fisso alto, pochi premi, e resta."
+    },
+    {
+      "id": "amex",
+      "name": "American Express",
+      "sector": "pagamenti",
+      "tier": "title",
+      "base": 55.0,
+      "min_reputation": 84,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.79,
+      "bonus_podium": 0.28,
+      "bonus_title": 7.9,
+      "prestige": 84,
+      "loyalty": 59,
+      "prospettiva": 59,
+      "colori": [
+        "#2D76BB",
+        "#FFFFFF"
+      ],
+      "scritta": "American Express",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare.",
+      "titolo": "AMEX"
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "sector": "pagamenti",
+      "tier": "title",
+      "base": 40.0,
+      "min_reputation": 70,
+      "wants_position": 7,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.57,
+      "bonus_podium": 0.2,
+      "bonus_title": 5.7,
+      "prestige": 73,
+      "loyalty": 64,
+      "prospettiva": 65,
+      "colori": [
+        "#003087",
+        "#FFFFFF"
+      ],
+      "scritta": "PayPal",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "sector": "pagamenti",
+      "tier": "title",
+      "base": 32.0,
+      "min_reputation": 64,
+      "wants_position": 8,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.46,
+      "bonus_podium": 0.16,
+      "bonus_title": 4.6,
+      "prestige": 62,
+      "loyalty": 54,
+      "prospettiva": 53,
+      "colori": [
+        "#635BFF",
+        "#FFFFFF"
+      ],
+      "scritta": "Stripe",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "klarna",
+      "name": "Klarna",
+      "sector": "fintech",
+      "tier": "title",
+      "base": 26.0,
+      "min_reputation": 58,
+      "wants_position": 9,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.37,
+      "bonus_podium": 0.13,
+      "bonus_title": 3.7,
+      "prestige": 58,
+      "loyalty": 57,
+      "prospettiva": 57,
+      "colori": [
+        "#0A041C",
+        "#FFFFFF"
+      ],
+      "scritta": "Klarna",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "nubank",
+      "name": "Nubank",
+      "sector": "fintech",
+      "tier": "title",
+      "base": 22.0,
+      "min_reputation": 52,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.31,
+      "bonus_podium": 0.11,
+      "bonus_title": 3.1,
+      "prestige": 49,
+      "loyalty": 53,
+      "prospettiva": 53,
+      "colori": [
+        "#8109D0",
+        "#FFFFFF"
+      ],
+      "scritta": "Nubank",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "etihad",
+      "name": "Etihad Airways",
+      "sector": "viaggi",
+      "tier": "title",
+      "base": 50.0,
+      "min_reputation": 78,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.64,
+      "bonus_podium": 0.23,
+      "bonus_title": 6.4,
+      "prestige": 82,
+      "loyalty": 61,
+      "prospettiva": 37,
+      "colori": [
+        "#BC8A12",
+        "#FFFFFF"
+      ],
+      "scritta": "Etihad Airways",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica.",
+      "titolo": "Etihad"
+    },
+    {
+      "id": "turkish",
+      "name": "Turkish Airlines",
+      "sector": "viaggi",
+      "tier": "title",
+      "base": 40.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.51,
+      "bonus_podium": 0.18,
+      "bonus_title": 5.1,
+      "prestige": 67,
+      "loyalty": 56,
+      "prospettiva": 31,
+      "colori": [
+        "#C90A0C",
+        "#FFFFFF"
+      ],
+      "scritta": "Turkish Airlines",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica.",
+      "titolo": "Turkish"
+    },
+    {
+      "id": "singapore",
+      "name": "Singapore Airlines",
+      "sector": "viaggi",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 80,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.58,
+      "bonus_podium": 0.2,
+      "bonus_title": 5.8,
+      "prestige": 86,
+      "loyalty": 66,
+      "prospettiva": 42,
+      "colori": [
+        "#00266C",
+        "#FFFFFF"
+      ],
+      "scritta": "Singapore Airlines",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica.",
+      "titolo": "Singapore"
+    },
+    {
+      "id": "saudia",
+      "name": "Saudia",
+      "sector": "viaggi",
+      "tier": "title",
+      "base": 40.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.51,
+      "bonus_podium": 0.18,
+      "bonus_title": 5.1,
+      "prestige": 68,
+      "loyalty": 66,
+      "prospettiva": 43,
+      "colori": [
+        "#00573F",
+        "#FFFFFF"
+      ],
+      "scritta": "Saudia",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "lufthansa",
+      "name": "Lufthansa",
+      "sector": "viaggi",
+      "tier": "title",
+      "base": 36.0,
+      "min_reputation": 72,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.46,
+      "bonus_podium": 0.16,
+      "bonus_title": 4.6,
+      "prestige": 78,
+      "loyalty": 66,
+      "prospettiva": 43,
+      "colori": [
+        "#04164D",
+        "#FFFFFF"
+      ],
+      "scritta": "Lufthansa",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "easyjet",
+      "name": "easyJet",
+      "sector": "viaggi",
+      "tier": "title",
+      "base": 16.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.21,
+      "bonus_podium": 0.07,
+      "bonus_title": 2.1,
+      "prestige": 49,
+      "loyalty": 61,
+      "prospettiva": 37,
+      "colori": [
+        "#FF6500",
+        "#FFFFFF"
+      ],
+      "scritta": "easyJet",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "airbnb",
+      "name": "Airbnb",
+      "sector": "viaggi",
+      "tier": "title",
+      "base": 38.0,
+      "min_reputation": 70,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.49,
+      "bonus_podium": 0.17,
+      "bonus_title": 4.9,
+      "prestige": 75,
+      "loyalty": 63,
+      "prospettiva": 40,
+      "colori": [
+        "#FF595E",
+        "#FFFFFF"
+      ],
+      "scritta": "Airbnb",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "marriott",
+      "name": "Marriott",
+      "sector": "alberghi",
+      "tier": "title",
+      "base": 42.0,
+      "min_reputation": 78,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.54,
+      "bonus_podium": 0.19,
+      "bonus_title": 5.4,
+      "prestige": 82,
+      "loyalty": 62,
+      "prospettiva": 38,
+      "colori": [
+        "#A60022",
+        "#FFFFFF"
+      ],
+      "scritta": "Marriott",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "siemens",
+      "name": "Siemens",
+      "sector": "industria",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 76,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.45,
+      "bonus_podium": 0.16,
+      "bonus_title": 4.5,
+      "prestige": 74,
+      "loyalty": 74,
+      "prospettiva": 43,
+      "colori": [
+        "#009898",
+        "#FFFFFF"
+      ],
+      "scritta": "Siemens",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "bosch",
+      "name": "Bosch",
+      "sector": "industria",
+      "tier": "title",
+      "base": 38.0,
+      "min_reputation": 72,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.38,
+      "bonus_podium": 0.13,
+      "bonus_title": 3.8,
+      "prestige": 73,
+      "loyalty": 80,
+      "prospettiva": 50,
+      "colori": [
+        "#E90015",
+        "#FFFFFF"
+      ],
+      "scritta": "Bosch",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "honeywell",
+      "name": "Honeywell",
+      "sector": "industria",
+      "tier": "title",
+      "base": 36.0,
+      "min_reputation": 70,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.36,
+      "bonus_podium": 0.13,
+      "bonus_title": 3.6,
+      "prestige": 73,
+      "loyalty": 84,
+      "prospettiva": 55,
+      "colori": [
+        "#E0301E",
+        "#FFFFFF"
+      ],
+      "scritta": "Honeywell",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "hitachi",
+      "name": "Hitachi",
+      "sector": "industria",
+      "tier": "title",
+      "base": 28.0,
+      "min_reputation": 60,
+      "wants_position": 8,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.28,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.8,
+      "prestige": 57,
+      "loyalty": 72,
+      "prospettiva": 41,
+      "colori": [
+        "#E50026",
+        "#FFFFFF"
+      ],
+      "scritta": "Hitachi",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "tiktok",
+      "name": "TikTok",
+      "sector": "media",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 66,
+      "wants_position": 7,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.77,
+      "bonus_podium": 0.27,
+      "bonus_title": 7.7,
+      "prestige": 68,
+      "loyalty": 51,
+      "prospettiva": 66,
+      "colori": [
+        "#FE004F",
+        "#FFFFFF"
+      ],
+      "scritta": "TikTok",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "dazn",
+      "name": "DAZN",
+      "sector": "media",
+      "tier": "title",
+      "base": 16.0,
+      "min_reputation": 46,
+      "wants_position": 11,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.27,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.7,
+      "prestige": 47,
+      "loyalty": 49,
+      "prospettiva": 64,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "DAZN",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "alibaba",
+      "name": "Alibaba",
+      "sector": "commercio",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 72,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.64,
+      "bonus_podium": 0.23,
+      "bonus_title": 6.4,
+      "prestige": 72,
+      "loyalty": 64,
+      "prospettiva": 50,
+      "colori": [
+        "#FF6900",
+        "#FFFFFF"
+      ],
+      "scritta": "Alibaba",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "rakuten",
+      "name": "Rakuten",
+      "sector": "commercio",
+      "tier": "title",
+      "base": 26.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.37,
+      "bonus_podium": 0.13,
+      "bonus_title": 3.7,
+      "prestige": 53,
+      "loyalty": 57,
+      "prospettiva": 42,
+      "colori": [
+        "#BE0000",
+        "#FFFFFF"
+      ],
+      "scritta": "Rakuten",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "shopify",
+      "name": "Shopify",
+      "sector": "commercio",
+      "tier": "title",
+      "base": 25.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.36,
+      "bonus_podium": 0.12,
+      "bonus_title": 3.6,
+      "prestige": 55,
+      "loyalty": 62,
+      "prospettiva": 47,
+      "colori": [
+        "#8DB849",
+        "#111111"
+      ],
+      "scritta": "Shopify",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "pepsi",
+      "name": "PepsiCo",
+      "sector": "bevande",
+      "tier": "title",
+      "base": 50.0,
+      "min_reputation": 80,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.93,
+      "bonus_podium": 0.33,
+      "bonus_title": 9.3,
+      "prestige": 77,
+      "loyalty": 57,
+      "prospettiva": 34,
+      "colori": [
+        "#27448D",
+        "#FFFFFF"
+      ],
+      "scritta": "PepsiCo",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "mcdonalds",
+      "name": "McDonald's",
+      "sector": "ristorazione",
+      "tier": "title",
+      "base": 48.0,
+      "min_reputation": 78,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.69,
+      "bonus_podium": 0.24,
+      "bonus_title": 6.9,
+      "prestige": 78,
+      "loyalty": 64,
+      "prospettiva": 49,
+      "colori": [
+        "#FFBB0C",
+        "#111111"
+      ],
+      "scritta": "McDonald's",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "heineken",
+      "name": "Heineken 0.0",
+      "sector": "birra",
+      "tier": "title",
+      "base": 45.0,
+      "min_reputation": 80,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.84,
+      "bonus_podium": 0.29,
+      "bonus_title": 8.4,
+      "prestige": 80,
+      "loyalty": 62,
+      "prospettiva": 40,
+      "colori": [
+        "#00843A",
+        "#FFFFFF"
+      ],
+      "scritta": "Heineken 0.0",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga.",
+      "titolo": "Heineken"
+    },
+    {
+      "id": "tether",
+      "name": "Tether",
+      "sector": "cripto",
+      "tier": "title",
+      "base": 32.0,
+      "min_reputation": 50,
+      "wants_position": 11,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.73,
+      "bonus_podium": 0.26,
+      "bonus_title": 7.3,
+      "prestige": 39,
+      "loyalty": 27,
+      "prospettiva": 52,
+      "colori": [
+        "#50AF95",
+        "#FFFFFF"
+      ],
+      "scritta": "Tether",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "solana",
+      "name": "Solana",
+      "sector": "cripto",
+      "tier": "title",
+      "base": 20.0,
+      "min_reputation": 48,
+      "wants_position": 11,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.46,
+      "bonus_podium": 0.16,
+      "bonus_title": 4.6,
+      "prestige": 42,
+      "loyalty": 35,
+      "prospettiva": 62,
+      "colori": [
+        "#9944FF",
+        "#FFFFFF"
+      ],
+      "scritta": "Solana",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "ripple",
+      "name": "Ripple",
+      "sector": "cripto",
+      "tier": "title",
+      "base": 24.0,
+      "min_reputation": 54,
+      "wants_position": 10,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.55,
+      "bonus_podium": 0.19,
+      "bonus_title": 5.5,
+      "prestige": 44,
+      "loyalty": 28,
+      "prospettiva": 53,
+      "colori": [
+        "#0085C0",
+        "#FFFFFF"
+      ],
+      "scritta": "Ripple",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "kucoin",
+      "name": "KuCoin",
+      "sector": "cripto",
+      "tier": "title",
+      "base": 18.0,
+      "min_reputation": 44,
+      "wants_position": 12,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.41,
+      "bonus_podium": 0.14,
+      "bonus_title": 4.1,
+      "prestige": 36,
+      "loyalty": 31,
+      "prospettiva": 57,
+      "colori": [
+        "#00BB8C",
+        "#111111"
+      ],
+      "scritta": "KuCoin",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "fortinet",
+      "name": "Fortinet",
+      "sector": "sicurezza",
+      "tier": "title",
+      "base": 22.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.31,
+      "bonus_podium": 0.11,
+      "bonus_title": 3.1,
+      "prestige": 56,
+      "loyalty": 59,
+      "prospettiva": 51,
+      "colori": [
+        "#ED3023",
+        "#FFFFFF"
+      ],
+      "scritta": "Fortinet",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "teamviewer",
+      "name": "TeamViewer",
+      "sector": "software",
+      "tier": "title",
+      "base": 18.0,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.26,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.6,
+      "prestige": 53,
+      "loyalty": 68,
+      "prospettiva": 62,
+      "colori": [
+        "#0A0C57",
+        "#FFFFFF"
+      ],
+      "scritta": "TeamViewer",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "canva",
+      "name": "Canva",
+      "sector": "software",
+      "tier": "title",
+      "base": 22.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.31,
+      "bonus_podium": 0.11,
+      "bonus_title": 3.1,
+      "prestige": 54,
+      "loyalty": 65,
+      "prospettiva": 58,
+      "colori": [
+        "#0AB3D0",
+        "#111111"
+      ],
+      "scritta": "Canva",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "epson",
+      "name": "Epson",
+      "sector": "stampa",
+      "tier": "title",
+      "base": 14.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.18,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.8,
+      "prestige": 44,
+      "loyalty": 58,
+      "prospettiva": 43,
+      "colori": [
+        "#003298",
+        "#FFFFFF"
+      ],
+      "scritta": "Epson",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "wise",
+      "name": "Wise",
+      "sector": "fintech",
+      "tier": "title",
+      "base": 16.0,
+      "min_reputation": 48,
+      "wants_position": 11,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.23,
+      "bonus_podium": 0.08,
+      "bonus_title": 2.3,
+      "prestige": 45,
+      "loyalty": 52,
+      "prospettiva": 51,
+      "colori": [
+        "#9FE86F",
+        "#111111"
+      ],
+      "scritta": "Wise",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "mediamarkt",
+      "name": "MediaMarkt",
+      "sector": "commercio",
+      "tier": "title",
+      "base": 12.0,
+      "min_reputation": 42,
+      "wants_position": 11,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.17,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.7,
+      "prestige": 43,
+      "loyalty": 65,
+      "prospettiva": 50,
+      "colori": [
+        "#E00000",
+        "#FFFFFF"
+      ],
+      "scritta": "MediaMarkt",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "enel",
+      "name": "Enel",
+      "sector": "energia",
+      "tier": "title",
+      "base": 26.0,
+      "min_reputation": 60,
+      "wants_position": 8,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.26,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.6,
+      "prestige": 61,
+      "loyalty": 81,
+      "prospettiva": 51,
+      "colori": [
+        "#E3007B",
+        "#FFFFFF"
+      ],
+      "scritta": "Enel",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "booking",
+      "name": "Booking.com",
+      "sector": "viaggi",
+      "tier": "title",
+      "base": 35.0,
+      "min_reputation": 68,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.45,
+      "bonus_podium": 0.16,
+      "bonus_title": 4.5,
+      "prestige": 75,
+      "loyalty": 68,
+      "prospettiva": 45,
+      "colori": [
+        "#003B95",
+        "#FFFFFF"
+      ],
+      "scritta": "Booking.com",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica.",
+      "titolo": "Booking.com"
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "sector": "elettronica",
+      "tier": "primary",
+      "base": 30.0,
+      "min_reputation": 88,
+      "wants_position": 2,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.6,
+      "bonus_podium": 0.22,
+      "bonus_title": 6.0,
+      "prestige": 88,
+      "loyalty": 58,
+      "prospettiva": 46,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Apple",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "sector": "commercio",
+      "tier": "primary",
+      "base": 25.0,
+      "min_reputation": 82,
+      "wants_position": 3,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.5,
+      "bonus_podium": 0.19,
+      "bonus_title": 5.0,
+      "prestige": 77,
+      "loyalty": 55,
+      "prospettiva": 39,
+      "colori": [
+        "#FF9900",
+        "#111111"
+      ],
+      "scritta": "Amazon",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity",
+      "sector": "intelligenza artificiale",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 62,
+      "wants_position": 8,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.22,
+      "bonus_podium": 0.08,
+      "bonus_title": 2.2,
+      "prestige": 64,
+      "loyalty": 43,
+      "prospettiva": 70,
+      "colori": [
+        "#3E7E8B",
+        "#FFFFFF"
+      ],
+      "scritta": "Perplexity",
+      "desc": "Settore che brucia in fretta: paga bene oggi, e guarda a chi ha un progetto."
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral AI",
+      "sector": "intelligenza artificiale",
+      "tier": "primary",
+      "base": 10.0,
+      "min_reputation": 56,
+      "wants_position": 9,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.18,
+      "bonus_podium": 0.07,
+      "bonus_title": 1.8,
+      "prestige": 63,
+      "loyalty": 53,
+      "prospettiva": 81,
+      "colori": [
+        "#ED792E",
+        "#FFFFFF"
+      ],
+      "scritta": "Mistral AI",
+      "desc": "Settore che brucia in fretta: paga bene oggi, e guarda a chi ha un progetto."
+    },
+    {
+      "id": "snowflake",
+      "name": "Snowflake",
+      "sector": "dati",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 68,
+      "wants_position": 6,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 66,
+      "loyalty": 59,
+      "prospettiva": 52,
+      "colori": [
+        "#28B5E8",
+        "#111111"
+      ],
+      "scritta": "Snowflake",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "databricks",
+      "name": "Databricks",
+      "sector": "dati",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 70,
+      "wants_position": 6,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.28,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.8,
+      "prestige": 71,
+      "loyalty": 65,
+      "prospettiva": 58,
+      "colori": [
+        "#F63F2D",
+        "#FFFFFF"
+      ],
+      "scritta": "Databricks",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "sector": "dati",
+      "tier": "primary",
+      "base": 7.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.4,
+      "prestige": 57,
+      "loyalty": 63,
+      "prospettiva": 56,
+      "colori": [
+        "#00EB63",
+        "#111111"
+      ],
+      "scritta": "MongoDB",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "workday",
+      "name": "Workday",
+      "sector": "software",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 72,
+      "wants_position": 5,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.28,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.8,
+      "prestige": 75,
+      "loyalty": 67,
+      "prospettiva": 61,
+      "colori": [
+        "#0B3A82",
+        "#FFFFFF"
+      ],
+      "scritta": "Workday",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "crowdstrike",
+      "name": "CrowdStrike",
+      "sector": "sicurezza",
+      "tier": "primary",
+      "base": 18.0,
+      "min_reputation": 76,
+      "wants_position": 4,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.36,
+      "bonus_podium": 0.14,
+      "bonus_title": 3.6,
+      "prestige": 73,
+      "loyalty": 52,
+      "prospettiva": 43,
+      "colori": [
+        "#FC0000",
+        "#FFFFFF"
+      ],
+      "scritta": "CrowdStrike",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "paloalto",
+      "name": "Palo Alto Networks",
+      "sector": "sicurezza",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 72,
+      "wants_position": 5,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.28,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.8,
+      "prestige": 73,
+      "loyalty": 60,
+      "prospettiva": 53,
+      "colori": [
+        "#F04E23",
+        "#FFFFFF"
+      ],
+      "scritta": "Palo Alto Networks",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "okta",
+      "name": "Okta",
+      "sector": "sicurezza",
+      "tier": "primary",
+      "base": 9.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.18,
+      "bonus_podium": 0.07,
+      "bonus_title": 1.8,
+      "prestige": 59,
+      "loyalty": 53,
+      "prospettiva": 44,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Okta",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "splunk",
+      "name": "Splunk",
+      "sector": "dati",
+      "tier": "primary",
+      "base": 8.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.16,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.6,
+      "prestige": 65,
+      "loyalty": 67,
+      "prospettiva": 60,
+      "colori": [
+        "#0B1623",
+        "#FFFFFF"
+      ],
+      "scritta": "Splunk",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "broadcom",
+      "name": "Broadcom",
+      "sector": "hardware",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 72,
+      "wants_position": 5,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 74,
+      "loyalty": 62,
+      "prospettiva": 50,
+      "colori": [
+        "#CB082E",
+        "#FFFFFF"
+      ],
+      "scritta": "Broadcom",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "micron",
+      "name": "Micron",
+      "sector": "hardware",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 70,
+      "wants_position": 6,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 75,
+      "loyalty": 67,
+      "prospettiva": 56,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Micron",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "westerndigital",
+      "name": "Western Digital",
+      "sector": "hardware",
+      "tier": "primary",
+      "base": 8.0,
+      "min_reputation": 60,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.16,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.6,
+      "prestige": 64,
+      "loyalty": 66,
+      "prospettiva": 54,
+      "colori": [
+        "#2165FF",
+        "#FFFFFF"
+      ],
+      "scritta": "Western Digital",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "asus",
+      "name": "ASUS",
+      "sector": "hardware",
+      "tier": "primary",
+      "base": 10.0,
+      "min_reputation": 58,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.2,
+      "bonus_podium": 0.07,
+      "bonus_title": 2.0,
+      "prestige": 63,
+      "loyalty": 68,
+      "prospettiva": 56,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "ASUS",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "msi",
+      "name": "MSI",
+      "sector": "hardware",
+      "tier": "primary",
+      "base": 8.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.16,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.6,
+      "prestige": 57,
+      "loyalty": 67,
+      "prospettiva": 55,
+      "colori": [
+        "#E00000",
+        "#FFFFFF"
+      ],
+      "scritta": "MSI",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "acer",
+      "name": "Acer",
+      "sector": "hardware",
+      "tier": "primary",
+      "base": 8.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.16,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.6,
+      "prestige": 55,
+      "loyalty": 61,
+      "prospettiva": 49,
+      "colori": [
+        "#82B719",
+        "#111111"
+      ],
+      "scritta": "Acer",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "razer",
+      "name": "Razer",
+      "sector": "hardware",
+      "tier": "primary",
+      "base": 7.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.4,
+      "prestige": 51,
+      "loyalty": 56,
+      "prospettiva": 43,
+      "colori": [
+        "#1EA41E",
+        "#FFFFFF"
+      ],
+      "scritta": "Razer",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "panasonic",
+      "name": "Panasonic",
+      "sector": "elettronica",
+      "tier": "primary",
+      "base": 15.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.3,
+      "bonus_podium": 0.11,
+      "bonus_title": 3.0,
+      "prestige": 68,
+      "loyalty": 61,
+      "prospettiva": 49,
+      "colori": [
+        "#0048AA",
+        "#FFFFFF"
+      ],
+      "scritta": "Panasonic",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "philips",
+      "name": "Philips",
+      "sector": "elettronica",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 69,
+      "loyalty": 65,
+      "prospettiva": 53,
+      "colori": [
+        "#0B5ED8",
+        "#FFFFFF"
+      ],
+      "scritta": "Philips",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "canon",
+      "name": "Canon",
+      "sector": "ottica",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 70,
+      "wants_position": 6,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.25,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.5,
+      "prestige": 67,
+      "loyalty": 57,
+      "prospettiva": 42,
+      "colori": [
+        "#BE181F",
+        "#FFFFFF"
+      ],
+      "scritta": "Canon",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "dji",
+      "name": "DJI",
+      "sector": "elettronica",
+      "tier": "primary",
+      "base": 9.0,
+      "min_reputation": 58,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.18,
+      "bonus_podium": 0.07,
+      "bonus_title": 1.8,
+      "prestige": 60,
+      "loyalty": 63,
+      "prospettiva": 51,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "DJI",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "motorola",
+      "name": "Motorola",
+      "sector": "telecomunicazioni",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.28,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.8,
+      "prestige": 66,
+      "loyalty": 66,
+      "prospettiva": 54,
+      "colori": [
+        "#E11409",
+        "#FFFFFF"
+      ],
+      "scritta": "Motorola",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "nokia",
+      "name": "Nokia",
+      "sector": "telecomunicazioni",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 64,
+      "wants_position": 7,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 66,
+      "loyalty": 61,
+      "prospettiva": 49,
+      "colori": [
+        "#0059FF",
+        "#FFFFFF"
+      ],
+      "scritta": "Nokia",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "oppo",
+      "name": "OPPO",
+      "sector": "telecomunicazioni",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 58,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.28,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.8,
+      "prestige": 59,
+      "loyalty": 59,
+      "prospettiva": 47,
+      "colori": [
+        "#2C673C",
+        "#FFFFFF"
+      ],
+      "scritta": "OPPO",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "honor",
+      "name": "HONOR",
+      "sector": "telecomunicazioni",
+      "tier": "primary",
+      "base": 10.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.2,
+      "bonus_podium": 0.07,
+      "bonus_title": 2.0,
+      "prestige": 56,
+      "loyalty": 62,
+      "prospettiva": 50,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "HONOR",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "orange",
+      "name": "Orange",
+      "sector": "telecomunicazioni",
+      "tier": "primary",
+      "base": 15.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.3,
+      "bonus_podium": 0.11,
+      "bonus_title": 3.0,
+      "prestige": 68,
+      "loyalty": 62,
+      "prospettiva": 50,
+      "colori": [
+        "#FF7900",
+        "#FFFFFF"
+      ],
+      "scritta": "Orange",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "sky",
+      "name": "Sky",
+      "sector": "media",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 66,
+      "wants_position": 7,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.29,
+      "bonus_podium": 0.11,
+      "bonus_title": 2.9,
+      "prestige": 66,
+      "loyalty": 48,
+      "prospettiva": 62,
+      "colori": [
+        "#E10B3B",
+        "#FFFFFF"
+      ],
+      "scritta": "Sky",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "goldmansachs",
+      "name": "Goldman Sachs",
+      "sector": "finanza",
+      "tier": "primary",
+      "base": 20.0,
+      "min_reputation": 86,
+      "wants_position": 2,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 95,
+      "loyalty": 76,
+      "prospettiva": 32,
+      "colori": [
+        "#6CB0DF",
+        "#111111"
+      ],
+      "scritta": "Goldman Sachs",
+      "desc": "Firma a lungo e non ama le sorprese: pochi premi, molto fisso."
+    },
+    {
+      "id": "morganstanley",
+      "name": "Morgan Stanley",
+      "sector": "finanza",
+      "tier": "primary",
+      "base": 18.0,
+      "min_reputation": 84,
+      "wants_position": 3,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.22,
+      "bonus_podium": 0.08,
+      "bonus_title": 2.2,
+      "prestige": 87,
+      "loyalty": 64,
+      "prospettiva": 18,
+      "colori": [
+        "#00305D",
+        "#FFFFFF"
+      ],
+      "scritta": "Morgan Stanley",
+      "desc": "Firma a lungo e non ama le sorprese: pochi premi, molto fisso."
+    },
+    {
+      "id": "bankofamerica",
+      "name": "Bank of America",
+      "sector": "finanza",
+      "tier": "primary",
+      "base": 20.0,
+      "min_reputation": 82,
+      "wants_position": 3,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 87,
+      "loyalty": 68,
+      "prospettiva": 23,
+      "colori": [
+        "#00216A",
+        "#FFFFFF"
+      ],
+      "scritta": "Bank of America",
+      "desc": "Firma a lungo e non ama le sorprese: pochi premi, molto fisso."
+    },
+    {
+      "id": "bnpparibas",
+      "name": "BNP Paribas",
+      "sector": "finanza",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 72,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.17,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.7,
+      "prestige": 75,
+      "loyalty": 65,
+      "prospettiva": 19,
+      "colori": [
+        "#00915A",
+        "#FFFFFF"
+      ],
+      "scritta": "BNP Paribas",
+      "desc": "Firma a lungo e non ama le sorprese: pochi premi, molto fisso."
+    },
+    {
+      "id": "deutschebank",
+      "name": "Deutsche Bank",
+      "sector": "finanza",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.17,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.7,
+      "prestige": 80,
+      "loyalty": 70,
+      "prospettiva": 24,
+      "colori": [
+        "#0018A9",
+        "#FFFFFF"
+      ],
+      "scritta": "Deutsche Bank",
+      "desc": "Firma a lungo e non ama le sorprese: pochi premi, molto fisso."
+    },
+    {
+      "id": "ing",
+      "name": "ING",
+      "sector": "finanza",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 64,
+      "wants_position": 7,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.4,
+      "prestige": 71,
+      "loyalty": 71,
+      "prospettiva": 26,
+      "colori": [
+        "#FF6200",
+        "#FFFFFF"
+      ],
+      "scritta": "ING",
+      "desc": "Firma a lungo e non ama le sorprese: pochi premi, molto fisso."
+    },
+    {
+      "id": "bbva",
+      "name": "BBVA",
+      "sector": "finanza",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.4,
+      "prestige": 70,
+      "loyalty": 67,
+      "prospettiva": 21,
+      "colori": [
+        "#004580",
+        "#FFFFFF"
+      ],
+      "scritta": "BBVA",
+      "desc": "Firma a lungo e non ama le sorprese: pochi premi, molto fisso."
+    },
+    {
+      "id": "blackrock",
+      "name": "BlackRock",
+      "sector": "finanza",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 80,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.17,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.7,
+      "prestige": 87,
+      "loyalty": 71,
+      "prospettiva": 26,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "BlackRock",
+      "desc": "Firma a lungo e non ama le sorprese: pochi premi, molto fisso."
+    },
+    {
+      "id": "robinhood",
+      "name": "Robinhood",
+      "sector": "fintech",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 58,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 57,
+      "loyalty": 56,
+      "prospettiva": 56,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Robinhood",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "adyen",
+      "name": "Adyen",
+      "sector": "pagamenti",
+      "tier": "primary",
+      "base": 10.0,
+      "min_reputation": 62,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.2,
+      "bonus_podium": 0.07,
+      "bonus_title": 2.0,
+      "prestige": 60,
+      "loyalty": 55,
+      "prospettiva": 54,
+      "colori": [
+        "#09BE52",
+        "#111111"
+      ],
+      "scritta": "Adyen",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "westernunion",
+      "name": "Western Union",
+      "sector": "pagamenti",
+      "tier": "primary",
+      "base": 9.0,
+      "min_reputation": 52,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.18,
+      "bonus_podium": 0.07,
+      "bonus_title": 1.8,
+      "prestige": 52,
+      "loyalty": 58,
+      "prospettiva": 58,
+      "colori": [
+        "#FFDE00",
+        "#111111"
+      ],
+      "scritta": "Western Union",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "n26",
+      "name": "N26",
+      "sector": "fintech",
+      "tier": "primary",
+      "base": 7.0,
+      "min_reputation": 50,
+      "wants_position": 11,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.4,
+      "prestige": 47,
+      "loyalty": 53,
+      "prospettiva": 52,
+      "colori": [
+        "#48AB97",
+        "#FFFFFF"
+      ],
+      "scritta": "N26",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "alipay",
+      "name": "Alipay",
+      "sector": "pagamenti",
+      "tier": "primary",
+      "base": 15.0,
+      "min_reputation": 66,
+      "wants_position": 7,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.3,
+      "bonus_podium": 0.11,
+      "bonus_title": 3.0,
+      "prestige": 65,
+      "loyalty": 56,
+      "prospettiva": 56,
+      "colori": [
+        "#1576FF",
+        "#FFFFFF"
+      ],
+      "scritta": "Alipay",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "circle",
+      "name": "Circle",
+      "sector": "cripto",
+      "tier": "primary",
+      "base": 10.0,
+      "min_reputation": 56,
+      "wants_position": 9,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.32,
+      "bonus_podium": 0.12,
+      "bonus_title": 3.2,
+      "prestige": 51,
+      "loyalty": 38,
+      "prospettiva": 65,
+      "colori": [
+        "#5A2CBC",
+        "#FFFFFF"
+      ],
+      "scritta": "Circle",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "ledger",
+      "name": "Ledger",
+      "sector": "cripto",
+      "tier": "primary",
+      "base": 8.0,
+      "min_reputation": 52,
+      "wants_position": 10,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.26,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.6,
+      "prestige": 45,
+      "loyalty": 34,
+      "prospettiva": 60,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Ledger",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "cardano",
+      "name": "Cardano",
+      "sector": "cripto",
+      "tier": "primary",
+      "base": 8.0,
+      "min_reputation": 46,
+      "wants_position": 11,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.26,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.6,
+      "prestige": 40,
+      "loyalty": 36,
+      "prospettiva": 62,
+      "colori": [
+        "#0033AE",
+        "#FFFFFF"
+      ],
+      "scritta": "Cardano",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "tezos",
+      "name": "Tezos",
+      "sector": "cripto",
+      "tier": "primary",
+      "base": 8.0,
+      "min_reputation": 46,
+      "wants_position": 11,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.26,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.6,
+      "prestige": 38,
+      "loyalty": 32,
+      "prospettiva": 58,
+      "colori": [
+        "#2C7DF7",
+        "#FFFFFF"
+      ],
+      "scritta": "Tezos",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "starbucks",
+      "name": "Starbucks",
+      "sector": "caffe",
+      "tier": "primary",
+      "base": 15.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.39,
+      "bonus_podium": 0.15,
+      "bonus_title": 3.9,
+      "prestige": 74,
+      "loyalty": 61,
+      "prospettiva": 39,
+      "colori": [
+        "#00704A",
+        "#FFFFFF"
+      ],
+      "scritta": "Starbucks",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "kfc",
+      "name": "KFC",
+      "sector": "ristorazione",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 60,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 57,
+      "loyalty": 58,
+      "prospettiva": 43,
+      "colori": [
+        "#F40027",
+        "#FFFFFF"
+      ],
+      "scritta": "KFC",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "burgerking",
+      "name": "Burger King",
+      "sector": "ristorazione",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 58,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 59,
+      "loyalty": 65,
+      "prospettiva": 51,
+      "colori": [
+        "#D52200",
+        "#FFFFFF"
+      ],
+      "scritta": "Burger King",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "nestle",
+      "name": "Nestle",
+      "sector": "alimentare",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 70,
+      "wants_position": 6,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.28,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.8,
+      "prestige": 71,
+      "loyalty": 66,
+      "prospettiva": 52,
+      "colori": [
+        "#939CA1",
+        "#FFFFFF"
+      ],
+      "scritta": "Nestle",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "unilever",
+      "name": "Unilever",
+      "sector": "consumo",
+      "tier": "primary",
+      "base": 16.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.32,
+      "bonus_podium": 0.12,
+      "bonus_title": 3.2,
+      "prestige": 69,
+      "loyalty": 55,
+      "prospettiva": 39,
+      "colori": [
+        "#1F36C8",
+        "#FFFFFF"
+      ],
+      "scritta": "Unilever",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "hilton",
+      "name": "Hilton",
+      "sector": "alberghi",
+      "tier": "primary",
+      "base": 15.0,
+      "min_reputation": 76,
+      "wants_position": 4,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.27,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.7,
+      "prestige": 77,
+      "loyalty": 57,
+      "prospettiva": 32,
+      "colori": [
+        "#0A498E",
+        "#FFFFFF"
+      ],
+      "scritta": "Hilton",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "expedia",
+      "name": "Expedia",
+      "sector": "viaggi",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.22,
+      "bonus_podium": 0.08,
+      "bonus_title": 2.2,
+      "prestige": 69,
+      "loyalty": 60,
+      "prospettiva": 36,
+      "colori": [
+        "#191E3B",
+        "#FFFFFF"
+      ],
+      "scritta": "Expedia",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "tripadvisor",
+      "name": "Tripadvisor",
+      "sector": "viaggi",
+      "tier": "primary",
+      "base": 7.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.13,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.3,
+      "prestige": 55,
+      "loyalty": 56,
+      "prospettiva": 31,
+      "colori": [
+        "#33E0A1",
+        "#111111"
+      ],
+      "scritta": "Tripadvisor",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "qantas",
+      "name": "Qantas",
+      "sector": "viaggi",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 68,
+      "wants_position": 6,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.25,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.5,
+      "prestige": 73,
+      "loyalty": 65,
+      "prospettiva": 41,
+      "colori": [
+        "#E20000",
+        "#FFFFFF"
+      ],
+      "scritta": "Qantas",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "airfrance",
+      "name": "Air France",
+      "sector": "viaggi",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.22,
+      "bonus_podium": 0.08,
+      "bonus_title": 2.2,
+      "prestige": 72,
+      "loyalty": 65,
+      "prospettiva": 42,
+      "colori": [
+        "#002157",
+        "#FFFFFF"
+      ],
+      "scritta": "Air France",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "britishairways",
+      "name": "British Airways",
+      "sector": "viaggi",
+      "tier": "primary",
+      "base": 16.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.29,
+      "bonus_podium": 0.11,
+      "bonus_title": 2.9,
+      "prestige": 77,
+      "loyalty": 60,
+      "prospettiva": 36,
+      "colori": [
+        "#065AAB",
+        "#FFFFFF"
+      ],
+      "scritta": "British Airways",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "delta",
+      "name": "Delta Air Lines",
+      "sector": "viaggi",
+      "tier": "primary",
+      "base": 18.0,
+      "min_reputation": 76,
+      "wants_position": 4,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.32,
+      "bonus_podium": 0.12,
+      "bonus_title": 3.2,
+      "prestige": 79,
+      "loyalty": 60,
+      "prospettiva": 36,
+      "colori": [
+        "#003265",
+        "#FFFFFF"
+      ],
+      "scritta": "Delta Air Lines",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "fedex",
+      "name": "FedEx",
+      "sector": "logistica",
+      "tier": "primary",
+      "base": 18.0,
+      "min_reputation": 76,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.4,
+      "bonus_podium": 0.15,
+      "bonus_title": 4.0,
+      "prestige": 75,
+      "loyalty": 69,
+      "prospettiva": 41,
+      "colori": [
+        "#4C138B",
+        "#FFFFFF"
+      ],
+      "scritta": "FedEx",
+      "desc": "Il motorismo e' casa sua: resta a lungo, se la macchina va."
+    },
+    {
+      "id": "ups",
+      "name": "UPS",
+      "sector": "logistica",
+      "tier": "primary",
+      "base": 15.0,
+      "min_reputation": 72,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.33,
+      "bonus_podium": 0.12,
+      "bonus_title": 3.3,
+      "prestige": 72,
+      "loyalty": 70,
+      "prospettiva": 43,
+      "colori": [
+        "#150300",
+        "#FFFFFF"
+      ],
+      "scritta": "UPS",
+      "desc": "Il motorismo e' casa sua: resta a lungo, se la macchina va."
+    },
+    {
+      "id": "maersk",
+      "name": "Maersk",
+      "sector": "logistica",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 70,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.31,
+      "bonus_podium": 0.12,
+      "bonus_title": 3.1,
+      "prestige": 67,
+      "loyalty": 64,
+      "prospettiva": 35,
+      "colori": [
+        "#41AFD4",
+        "#111111"
+      ],
+      "scritta": "Maersk",
+      "desc": "Il motorismo e' casa sua: resta a lungo, se la macchina va."
+    },
+    {
+      "id": "boeing",
+      "name": "Boeing",
+      "sector": "aerospazio",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 76,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.22,
+      "bonus_podium": 0.08,
+      "bonus_title": 2.2,
+      "prestige": 84,
+      "loyalty": 69,
+      "prospettiva": 43,
+      "colori": [
+        "#1D439C",
+        "#FFFFFF"
+      ],
+      "scritta": "Boeing",
+      "desc": "Sceglie con chi farsi vedere: guarda all'organizzazione, non solo ai risultati."
+    },
+    {
+      "id": "airbus",
+      "name": "Airbus",
+      "sector": "aerospazio",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 76,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.22,
+      "bonus_podium": 0.08,
+      "bonus_title": 2.2,
+      "prestige": 83,
+      "loyalty": 67,
+      "prospettiva": 42,
+      "colori": [
+        "#001F5A",
+        "#FFFFFF"
+      ],
+      "scritta": "Airbus",
+      "desc": "Sceglie con chi farsi vedere: guarda all'organizzazione, non solo ai risultati."
+    },
+    {
+      "id": "rollsroyce",
+      "name": "Rolls-Royce",
+      "sector": "aerospazio",
+      "tier": "primary",
+      "base": 10.0,
+      "min_reputation": 80,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.16,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.6,
+      "prestige": 89,
+      "loyalty": 71,
+      "prospettiva": 46,
+      "colori": [
+        "#281432",
+        "#FFFFFF"
+      ],
+      "scritta": "Rolls-Royce",
+      "desc": "Sceglie con chi farsi vedere: guarda all'organizzazione, non solo ai risultati."
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "sector": "media",
+      "tier": "primary",
+      "base": 15.0,
+      "min_reputation": 70,
+      "wants_position": 7,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.36,
+      "bonus_podium": 0.13,
+      "bonus_title": 3.6,
+      "prestige": 69,
+      "loyalty": 46,
+      "prospettiva": 60,
+      "colori": [
+        "#1DD660",
+        "#111111"
+      ],
+      "scritta": "Spotify",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "disney",
+      "name": "Disney",
+      "sector": "intrattenimento",
+      "tier": "primary",
+      "base": 18.0,
+      "min_reputation": 80,
+      "wants_position": 5,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.43,
+      "bonus_podium": 0.16,
+      "bonus_title": 4.3,
+      "prestige": 79,
+      "loyalty": 45,
+      "prospettiva": 59,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Disney",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "playstation",
+      "name": "PlayStation",
+      "sector": "videogiochi",
+      "tier": "primary",
+      "base": 18.0,
+      "min_reputation": 76,
+      "wants_position": 5,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.43,
+      "bonus_podium": 0.16,
+      "bonus_title": 4.3,
+      "prestige": 76,
+      "loyalty": 48,
+      "prospettiva": 61,
+      "colori": [
+        "#0070D1",
+        "#FFFFFF"
+      ],
+      "scritta": "PlayStation",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "xbox",
+      "name": "Xbox",
+      "sector": "videogiochi",
+      "tier": "primary",
+      "base": 16.0,
+      "min_reputation": 74,
+      "wants_position": 6,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.38,
+      "bonus_podium": 0.14,
+      "bonus_title": 3.8,
+      "prestige": 76,
+      "loyalty": 52,
+      "prospettiva": 66,
+      "colori": [
+        "#107C10",
+        "#FFFFFF"
+      ],
+      "scritta": "Xbox",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "ea",
+      "name": "EA Sports",
+      "sector": "videogiochi",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 68,
+      "wants_position": 7,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.29,
+      "bonus_podium": 0.11,
+      "bonus_title": 2.9,
+      "prestige": 66,
+      "loyalty": 44,
+      "prospettiva": 57,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "EA Sports",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "ebay",
+      "name": "eBay",
+      "sector": "commercio",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 64,
+      "wants_position": 7,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.28,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.8,
+      "prestige": 62,
+      "loyalty": 59,
+      "prospettiva": 44,
+      "colori": [
+        "#0063D2",
+        "#FFFFFF"
+      ],
+      "scritta": "eBay",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "ikea",
+      "name": "IKEA",
+      "sector": "commercio",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 66,
+      "loyalty": 64,
+      "prospettiva": 50,
+      "colori": [
+        "#0057A2",
+        "#FFFFFF"
+      ],
+      "scritta": "IKEA",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "walmart",
+      "name": "Walmart",
+      "sector": "commercio",
+      "tier": "primary",
+      "base": 15.0,
+      "min_reputation": 70,
+      "wants_position": 6,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.3,
+      "bonus_podium": 0.11,
+      "bonus_title": 3.0,
+      "prestige": 66,
+      "loyalty": 56,
+      "prospettiva": 40,
+      "colori": [
+        "#0053E2",
+        "#FFFFFF"
+      ],
+      "scritta": "Walmart",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "zalando",
+      "name": "Zalando",
+      "sector": "commercio",
+      "tier": "primary",
+      "base": 8.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.16,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.6,
+      "prestige": 53,
+      "loyalty": 63,
+      "prospettiva": 48,
+      "colori": [
+        "#FF6900",
+        "#FFFFFF"
+      ],
+      "scritta": "Zalando",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "chevron",
+      "name": "Chevron",
+      "sector": "carburanti",
+      "tier": "primary",
+      "base": 18.0,
+      "min_reputation": 72,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.4,
+      "bonus_podium": 0.15,
+      "bonus_title": 4.0,
+      "prestige": 71,
+      "loyalty": 69,
+      "prospettiva": 41,
+      "colori": [
+        "#2E9FD1",
+        "#FFFFFF"
+      ],
+      "scritta": "Chevron",
+      "desc": "Il motorismo e' casa sua: resta a lungo, se la macchina va."
+    },
+    {
+      "id": "abb",
+      "name": "ABB",
+      "sector": "industria",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.2,
+      "bonus_podium": 0.07,
+      "bonus_title": 2.0,
+      "prestige": 63,
+      "loyalty": 72,
+      "prospettiva": 41,
+      "colori": [
+        "#FF000E",
+        "#FFFFFF"
+      ],
+      "scritta": "ABB",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "schneider",
+      "name": "Schneider Electric",
+      "sector": "industria",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 68,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.2,
+      "bonus_podium": 0.07,
+      "bonus_title": 2.0,
+      "prestige": 69,
+      "loyalty": 79,
+      "prospettiva": 50,
+      "colori": [
+        "#3DCD58",
+        "#111111"
+      ],
+      "scritta": "Schneider Electric",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "caterpillar",
+      "name": "Caterpillar",
+      "sector": "macchinari",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 64,
+      "wants_position": 7,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.17,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.7,
+      "prestige": 61,
+      "loyalty": 72,
+      "prospettiva": 41,
+      "colori": [
+        "#FFCC10",
+        "#111111"
+      ],
+      "scritta": "Caterpillar",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "johndeere",
+      "name": "John Deere",
+      "sector": "macchinari",
+      "tier": "primary",
+      "base": 10.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.4,
+      "prestige": 61,
+      "loyalty": 77,
+      "prospettiva": 47,
+      "colori": [
+        "#367C2B",
+        "#FFFFFF"
+      ],
+      "scritta": "John Deere",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "accenture",
+      "name": "Accenture",
+      "sector": "consulenza",
+      "tier": "primary",
+      "base": 18.0,
+      "min_reputation": 76,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.29,
+      "bonus_podium": 0.11,
+      "bonus_title": 2.9,
+      "prestige": 79,
+      "loyalty": 60,
+      "prospettiva": 33,
+      "colori": [
+        "#A100FF",
+        "#FFFFFF"
+      ],
+      "scritta": "Accenture",
+      "desc": "Sceglie con chi farsi vedere: guarda all'organizzazione, non solo ai risultati."
+    },
+    {
+      "id": "pwc",
+      "name": "PwC",
+      "sector": "consulenza",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.19,
+      "bonus_podium": 0.07,
+      "bonus_title": 1.9,
+      "prestige": 80,
+      "loyalty": 66,
+      "prospettiva": 40,
+      "colori": [
+        "#FD5107",
+        "#FFFFFF"
+      ],
+      "scritta": "PwC",
+      "desc": "Sceglie con chi farsi vedere: guarda all'organizzazione, non solo ai risultati."
+    },
+    {
+      "id": "infosys",
+      "name": "Infosys",
+      "sector": "consulenza",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.22,
+      "bonus_podium": 0.08,
+      "bonus_title": 2.2,
+      "prestige": 74,
+      "loyalty": 70,
+      "prospettiva": 44,
+      "colori": [
+        "#007BC2",
+        "#FFFFFF"
+      ],
+      "scritta": "Infosys",
+      "desc": "Sceglie con chi farsi vedere: guarda all'organizzazione, non solo ai risultati."
+    },
+    {
+      "id": "wipro",
+      "name": "Wipro",
+      "sector": "consulenza",
+      "tier": "primary",
+      "base": 8.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.13,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.3,
+      "prestige": 59,
+      "loyalty": 64,
+      "prospettiva": 37,
+      "colori": [
+        "#341C53",
+        "#FFFFFF"
+      ],
+      "scritta": "Wipro",
+      "desc": "Sceglie con chi farsi vedere: guarda all'organizzazione, non solo ai risultati."
+    },
+    {
+      "id": "hcl",
+      "name": "HCL",
+      "sector": "consulenza",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.19,
+      "bonus_podium": 0.07,
+      "bonus_title": 1.9,
+      "prestige": 71,
+      "loyalty": 71,
+      "prospettiva": 46,
+      "colori": [
+        "#006AB5",
+        "#FFFFFF"
+      ],
+      "scritta": "HCL",
+      "desc": "Sceglie con chi farsi vedere: guarda all'organizzazione, non solo ai risultati."
+    },
+    {
+      "id": "prada",
+      "name": "Prada",
+      "sector": "moda",
+      "tier": "primary",
+      "base": 18.0,
+      "min_reputation": 86,
+      "wants_position": 2,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.29,
+      "bonus_podium": 0.11,
+      "bonus_title": 2.9,
+      "prestige": 95,
+      "loyalty": 60,
+      "prospettiva": 18,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Prada",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "dior",
+      "name": "Dior",
+      "sector": "moda",
+      "tier": "primary",
+      "base": 18.0,
+      "min_reputation": 86,
+      "wants_position": 2,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.29,
+      "bonus_podium": 0.11,
+      "bonus_title": 2.9,
+      "prestige": 98,
+      "loyalty": 72,
+      "prospettiva": 32,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Dior",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "ralphlauren",
+      "name": "Ralph Lauren",
+      "sector": "moda",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 76,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.19,
+      "bonus_podium": 0.07,
+      "bonus_title": 1.9,
+      "prestige": 90,
+      "loyalty": 69,
+      "prospettiva": 28,
+      "colori": [
+        "#031E3A",
+        "#FFFFFF"
+      ],
+      "scritta": "Ralph Lauren",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "generali",
+      "name": "Generali",
+      "sector": "assicurazioni",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 68,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.4,
+      "prestige": 69,
+      "loyalty": 71,
+      "prospettiva": 19,
+      "colori": [
+        "#C6281C",
+        "#FFFFFF"
+      ],
+      "scritta": "Generali",
+      "desc": "Il piu' tranquillo degli sponsor: fisso alto, pochi premi, e resta."
+    },
+    {
+      "id": "zurich",
+      "name": "Zurich",
+      "sector": "assicurazioni",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 70,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.4,
+      "prestige": 75,
+      "loyalty": 79,
+      "prospettiva": 28,
+      "colori": [
+        "#1E3EBE",
+        "#FFFFFF"
+      ],
+      "scritta": "Zurich",
+      "desc": "Il piu' tranquillo degli sponsor: fisso alto, pochi premi, e resta."
+    },
+    {
+      "id": "intesa",
+      "name": "Intesa Sanpaolo",
+      "sector": "finanza",
+      "tier": "primary",
+      "base": 14.0,
+      "min_reputation": 68,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.17,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.7,
+      "prestige": 71,
+      "loyalty": 65,
+      "prospettiva": 19,
+      "colori": [
+        "#F37D00",
+        "#FFFFFF"
+      ],
+      "scritta": "Intesa Sanpaolo",
+      "desc": "Firma a lungo e non ama le sorprese: pochi premi, molto fisso."
+    },
+    {
+      "id": "msc",
+      "name": "MSC Crociere",
+      "sector": "viaggi",
+      "tier": "primary",
+      "base": 18.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.32,
+      "bonus_podium": 0.12,
+      "bonus_title": 3.2,
+      "prestige": 75,
+      "loyalty": 57,
+      "prospettiva": 32,
+      "colori": [
+        "#0B1F3F",
+        "#FFFFFF"
+      ],
+      "scritta": "MSC Crociere",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "ferrero",
+      "name": "Ferrero",
+      "sector": "alimentare",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 62,
+      "loyalty": 57,
+      "prospettiva": 42,
+      "colori": [
+        "#6B3A12",
+        "#FFFFFF"
+      ],
+      "scritta": "Ferrero",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "armani",
+      "name": "Armani",
+      "sector": "moda",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 74,
+      "wants_position": 5,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.19,
+      "bonus_podium": 0.07,
+      "bonus_title": 1.9,
+      "prestige": 86,
+      "loyalty": 66,
+      "prospettiva": 25,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Armani",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "moet",
+      "name": "Moet & Chandon",
+      "sector": "liquori",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 80,
+      "wants_position": 4,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.31,
+      "bonus_podium": 0.12,
+      "bonus_title": 3.1,
+      "prestige": 78,
+      "loyalty": 58,
+      "prospettiva": 35,
+      "colori": [
+        "#9C7C3C",
+        "#FFFFFF"
+      ],
+      "scritta": "Moet & Chandon",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "jackdaniels",
+      "name": "Jack Daniel's",
+      "sector": "liquori",
+      "tier": "primary",
+      "base": 10.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.26,
+      "bonus_podium": 0.1,
+      "bonus_title": 2.6,
+      "prestige": 64,
+      "loyalty": 58,
+      "prospettiva": 36,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Jack Daniel's",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "loreal",
+      "name": "L'Oreal",
+      "sector": "consumo",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 72,
+      "wants_position": 5,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.24,
+      "bonus_podium": 0.09,
+      "bonus_title": 2.4,
+      "prestige": 71,
+      "loyalty": 62,
+      "prospettiva": 47,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "L'Oreal",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "iwc",
+      "name": "IWC Schaffhausen",
+      "sector": "orologi",
+      "tier": "primary",
+      "base": 12.0,
+      "min_reputation": 80,
+      "wants_position": 4,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.19,
+      "bonus_podium": 0.07,
+      "bonus_title": 1.9,
+      "prestige": 89,
+      "loyalty": 60,
+      "prospettiva": 18,
+      "colori": [
+        "#191919",
+        "#FFFFFF"
+      ],
+      "scritta": "IWC Schaffhausen",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 56,
+      "loyalty": 66,
+      "prospettiva": 60,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Notion",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "slack",
+      "name": "Slack",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 65,
+      "loyalty": 68,
+      "prospettiva": 61,
+      "colori": [
+        "#E01E5A",
+        "#FFFFFF"
+      ],
+      "scritta": "Slack",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.13,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.3,
+      "prestige": 61,
+      "loyalty": 60,
+      "prospettiva": 53,
+      "colori": [
+        "#0A5CFF",
+        "#FFFFFF"
+      ],
+      "scritta": "Zoom",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "dropbox",
+      "name": "Dropbox",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 60,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 61,
+      "loyalty": 64,
+      "prospettiva": 57,
+      "colori": [
+        "#0061FE",
+        "#FFFFFF"
+      ],
+      "scritta": "Dropbox",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 64,
+      "wants_position": 7,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 67,
+      "loyalty": 68,
+      "prospettiva": 62,
+      "colori": [
+        "#11110F",
+        "#FFFFFF"
+      ],
+      "scritta": "GitHub",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "figma",
+      "name": "Figma",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 58,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 59,
+      "loyalty": 64,
+      "prospettiva": 57,
+      "colori": [
+        "#F24E1E",
+        "#FFFFFF"
+      ],
+      "scritta": "Figma",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "miro",
+      "name": "Miro",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 3.0,
+      "min_reputation": 48,
+      "wants_position": 10,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.06,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.6,
+      "prestige": 45,
+      "loyalty": 57,
+      "prospettiva": 49,
+      "colori": [
+        "#FEDD33",
+        "#111111"
+      ],
+      "scritta": "Miro",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "airtable",
+      "name": "Airtable",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 3.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.06,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.6,
+      "prestige": 49,
+      "loyalty": 68,
+      "prospettiva": 62,
+      "colori": [
+        "#18BEFF",
+        "#111111"
+      ],
+      "scritta": "Airtable",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "hubspot",
+      "name": "HubSpot",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 56,
+      "loyalty": 66,
+      "prospettiva": 60,
+      "colori": [
+        "#F7751E",
+        "#FFFFFF"
+      ],
+      "scritta": "HubSpot",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "zendesk",
+      "name": "Zendesk",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 3.5,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.7,
+      "prestige": 51,
+      "loyalty": 61,
+      "prospettiva": 53,
+      "colori": [
+        "#02363D",
+        "#FFFFFF"
+      ],
+      "scritta": "Zendesk",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "monday",
+      "name": "monday.com",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 53,
+      "loyalty": 67,
+      "prospettiva": 61,
+      "colori": [
+        "#F62B54",
+        "#FFFFFF"
+      ],
+      "scritta": "monday.com",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "asana",
+      "name": "Asana",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 3.5,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.7,
+      "prestige": 48,
+      "loyalty": 58,
+      "prospettiva": 50,
+      "colori": [
+        "#F06A6A",
+        "#FFFFFF"
+      ],
+      "scritta": "Asana",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "docusign",
+      "name": "Docusign",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 57,
+      "loyalty": 64,
+      "prospettiva": 57,
+      "colori": [
+        "#4C00FE",
+        "#FFFFFF"
+      ],
+      "scritta": "Docusign",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "twilio",
+      "name": "Twilio",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 3.5,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.7,
+      "prestige": 53,
+      "loyalty": 64,
+      "prospettiva": 57,
+      "colori": [
+        "#F12D45",
+        "#FFFFFF"
+      ],
+      "scritta": "Twilio",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "grammarly",
+      "name": "Grammarly",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 3.0,
+      "min_reputation": 48,
+      "wants_position": 10,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.06,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.6,
+      "prestige": 49,
+      "loyalty": 64,
+      "prospettiva": 57,
+      "colori": [
+        "#14C39A",
+        "#111111"
+      ],
+      "scritta": "Grammarly",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "uipath",
+      "name": "UiPath",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 53,
+      "loyalty": 61,
+      "prospettiva": 53,
+      "colori": [
+        "#F94515",
+        "#FFFFFF"
+      ],
+      "scritta": "UiPath",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "qlik",
+      "name": "Qlik",
+      "sector": "dati",
+      "tier": "secondary",
+      "base": 3.0,
+      "min_reputation": 48,
+      "wants_position": 10,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.06,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.6,
+      "prestige": 51,
+      "loyalty": 67,
+      "prospettiva": 61,
+      "colori": [
+        "#009848",
+        "#FFFFFF"
+      ],
+      "scritta": "Qlik",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "alteryx",
+      "name": "Alteryx",
+      "sector": "dati",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 55,
+      "loyalty": 60,
+      "prospettiva": 53,
+      "colori": [
+        "#0680C8",
+        "#FFFFFF"
+      ],
+      "scritta": "Alteryx",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "datadog",
+      "name": "Datadog",
+      "sector": "dati",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 56,
+      "loyalty": 62,
+      "prospettiva": 55,
+      "colori": [
+        "#622BA5",
+        "#FFFFFF"
+      ],
+      "scritta": "Datadog",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "elastic",
+      "name": "Elastic",
+      "sector": "dati",
+      "tier": "secondary",
+      "base": 3.5,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.7,
+      "prestige": 51,
+      "loyalty": 60,
+      "prospettiva": 53,
+      "colori": [
+        "#005571",
+        "#FFFFFF"
+      ],
+      "scritta": "Elastic",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "redhat",
+      "name": "Red Hat",
+      "sector": "software",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 60,
+      "loyalty": 59,
+      "prospettiva": 51,
+      "colori": [
+        "#ED0000",
+        "#FFFFFF"
+      ],
+      "scritta": "Red Hat",
+      "desc": "Vende alle aziende: usa la squadra per mostrare che cosa sa fare coi suoi dati."
+    },
+    {
+      "id": "nutanix",
+      "name": "Nutanix",
+      "sector": "hardware",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 57,
+      "loyalty": 63,
+      "prospettiva": 52,
+      "colori": [
+        "#014DA1",
+        "#FFFFFF"
+      ],
+      "scritta": "Nutanix",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "seagate",
+      "name": "Seagate",
+      "sector": "hardware",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 59,
+      "loyalty": 68,
+      "prospettiva": 57,
+      "colori": [
+        "#6DBD48",
+        "#111111"
+      ],
+      "scritta": "Seagate",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "logitech",
+      "name": "Logitech G",
+      "sector": "hardware",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 58,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 57,
+      "loyalty": 57,
+      "prospettiva": 44,
+      "colori": [
+        "#00A8E0",
+        "#FFFFFF"
+      ],
+      "scritta": "Logitech G",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "corsair",
+      "name": "Corsair",
+      "sector": "hardware",
+      "tier": "secondary",
+      "base": 3.5,
+      "min_reputation": 48,
+      "wants_position": 10,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.7,
+      "prestige": 48,
+      "loyalty": 57,
+      "prospettiva": 45,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Corsair",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "hyperx",
+      "name": "HyperX",
+      "sector": "hardware",
+      "tier": "secondary",
+      "base": 3.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.06,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.6,
+      "prestige": 50,
+      "loyalty": 65,
+      "prospettiva": 53,
+      "colori": [
+        "#E21836",
+        "#FFFFFF"
+      ],
+      "scritta": "HyperX",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare",
+      "sector": "internet",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 58,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 57,
+      "loyalty": 56,
+      "prospettiva": 57,
+      "colori": [
+        "#F6821F",
+        "#111111"
+      ],
+      "scritta": "Cloudflare",
+      "desc": "Cerca un pubblico giovane e una squadra che cresce."
+    },
+    {
+      "id": "bitdefender",
+      "name": "Bitdefender",
+      "sector": "sicurezza",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 56,
+      "loyalty": 61,
+      "prospettiva": 54,
+      "colori": [
+        "#EC1B23",
+        "#FFFFFF"
+      ],
+      "scritta": "Bitdefender",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "sentinelone",
+      "name": "SentinelOne",
+      "sector": "sicurezza",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 60,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 60,
+      "loyalty": 59,
+      "prospettiva": 51,
+      "colori": [
+        "#6A09E9",
+        "#FFFFFF"
+      ],
+      "scritta": "SentinelOne",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "mcafee",
+      "name": "McAfee",
+      "sector": "sicurezza",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 51,
+      "loyalty": 53,
+      "prospettiva": 45,
+      "colori": [
+        "#C01818",
+        "#FFFFFF"
+      ],
+      "scritta": "McAfee",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "norton",
+      "name": "Norton",
+      "sector": "sicurezza",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 54,
+      "loyalty": 58,
+      "prospettiva": 49,
+      "colori": [
+        "#FFE01A",
+        "#111111"
+      ],
+      "scritta": "Norton",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "nordvpn",
+      "name": "NordVPN",
+      "sector": "sicurezza",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 45,
+      "loyalty": 56,
+      "prospettiva": 47,
+      "colori": [
+        "#4587FF",
+        "#FFFFFF"
+      ],
+      "scritta": "NordVPN",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "surfshark",
+      "name": "Surfshark",
+      "sector": "sicurezza",
+      "tier": "secondary",
+      "base": 2.5,
+      "min_reputation": 38,
+      "wants_position": 12,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.05,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.5,
+      "prestige": 39,
+      "loyalty": 60,
+      "prospettiva": 53,
+      "colori": [
+        "#1DBEBE",
+        "#111111"
+      ],
+      "scritta": "Surfshark",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "onepassword",
+      "name": "1Password",
+      "sector": "sicurezza",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 57,
+      "loyalty": 64,
+      "prospettiva": 57,
+      "colori": [
+        "#0A2D51",
+        "#FFFFFF"
+      ],
+      "scritta": "1Password",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "keeper",
+      "name": "Keeper",
+      "sector": "sicurezza",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 59,
+      "loyalty": 64,
+      "prospettiva": 56,
+      "colori": [
+        "#FFC700",
+        "#111111"
+      ],
+      "scritta": "Keeper",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "trendmicro",
+      "name": "Trend Micro",
+      "sector": "sicurezza",
+      "tier": "secondary",
+      "base": 3.0,
+      "min_reputation": 48,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.06,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.6,
+      "prestige": 49,
+      "loyalty": 61,
+      "prospettiva": 53,
+      "colori": [
+        "#D61820",
+        "#FFFFFF"
+      ],
+      "scritta": "Trend Micro",
+      "desc": "Protegge i dati della squadra, e lo racconta ai suoi clienti."
+    },
+    {
+      "id": "bose",
+      "name": "Bose",
+      "sector": "audio",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 68,
+      "wants_position": 6,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.12,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 68,
+      "loyalty": 62,
+      "prospettiva": 47,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Bose",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "jbl",
+      "name": "JBL",
+      "sector": "audio",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 58,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.1,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 55,
+      "loyalty": 57,
+      "prospettiva": 42,
+      "colori": [
+        "#FF3200",
+        "#FFFFFF"
+      ],
+      "scritta": "JBL",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "sennheiser",
+      "name": "Sennheiser",
+      "sector": "audio",
+      "tier": "secondary",
+      "base": 3.5,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.7,
+      "prestige": 54,
+      "loyalty": 63,
+      "prospettiva": 49,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Sennheiser",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "beats",
+      "name": "Beats",
+      "sector": "audio",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 68,
+      "wants_position": 6,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.12,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 68,
+      "loyalty": 61,
+      "prospettiva": 47,
+      "colori": [
+        "#E01F3D",
+        "#FFFFFF"
+      ],
+      "scritta": "Beats",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "sonos",
+      "name": "Sonos",
+      "sector": "audio",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.08,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 55,
+      "loyalty": 60,
+      "prospettiva": 45,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Sonos",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "garmin",
+      "name": "Garmin",
+      "sector": "orologi",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 58,
+      "wants_position": 8,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 73,
+      "loyalty": 72,
+      "prospettiva": 31,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Garmin",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "casio",
+      "name": "Casio",
+      "sector": "orologi",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.7,
+      "prestige": 62,
+      "loyalty": 62,
+      "prospettiva": 21,
+      "colori": [
+        "#003296",
+        "#FFFFFF"
+      ],
+      "scritta": "Casio",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "nikon",
+      "name": "Nikon",
+      "sector": "ottica",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.08,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 56,
+      "loyalty": 62,
+      "prospettiva": 48,
+      "colori": [
+        "#FFE000",
+        "#111111"
+      ],
+      "scritta": "Nikon",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "gopro",
+      "name": "GoPro",
+      "sector": "ottica",
+      "tier": "secondary",
+      "base": 3.5,
+      "min_reputation": 48,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.7,
+      "prestige": 47,
+      "loyalty": 60,
+      "prospettiva": 46,
+      "colori": [
+        "#00ACEE",
+        "#111111"
+      ],
+      "scritta": "GoPro",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "leica",
+      "name": "Leica",
+      "sector": "ottica",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 68,
+      "wants_position": 6,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.08,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 67,
+      "loyalty": 61,
+      "prospettiva": 47,
+      "colori": [
+        "#E20512",
+        "#FFFFFF"
+      ],
+      "scritta": "Leica",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "fanta",
+      "name": "Fanta",
+      "sector": "bevande",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.4,
+      "prestige": 58,
+      "loyalty": 67,
+      "prospettiva": 45,
+      "colori": [
+        "#193BC0",
+        "#FFFFFF"
+      ],
+      "scritta": "Fanta",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "powerade",
+      "name": "Powerade",
+      "sector": "bevande",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.17,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.6,
+      "prestige": 61,
+      "loyalty": 60,
+      "prospettiva": 38,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Powerade",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "lipton",
+      "name": "Lipton",
+      "sector": "bevande",
+      "tier": "secondary",
+      "base": 3.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.08,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 43,
+      "loyalty": 57,
+      "prospettiva": 35,
+      "colori": [
+        "#FBD604",
+        "#111111"
+      ],
+      "scritta": "Lipton",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "carlsberg",
+      "name": "Carlsberg",
+      "sector": "birra",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.17,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.6,
+      "prestige": 62,
+      "loyalty": 61,
+      "prospettiva": 39,
+      "colori": [
+        "#00311D",
+        "#FFFFFF"
+      ],
+      "scritta": "Carlsberg",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "subway",
+      "name": "Subway",
+      "sector": "ristorazione",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 53,
+      "loyalty": 66,
+      "prospettiva": 52,
+      "colori": [
+        "#008937",
+        "#FFFFFF"
+      ],
+      "scritta": "Subway",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "dominos",
+      "name": "Domino's",
+      "sector": "ristorazione",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 53,
+      "loyalty": 66,
+      "prospettiva": 52,
+      "colori": [
+        "#006491",
+        "#FFFFFF"
+      ],
+      "scritta": "Domino's",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "pizzahut",
+      "name": "Pizza Hut",
+      "sector": "ristorazione",
+      "tier": "secondary",
+      "base": 4.5,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.1,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 49,
+      "loyalty": 62,
+      "prospettiva": 47,
+      "colori": [
+        "#E91B22",
+        "#FFFFFF"
+      ],
+      "scritta": "Pizza Hut",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "colgate",
+      "name": "Colgate-Palmolive",
+      "sector": "consumo",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 54,
+      "loyalty": 63,
+      "prospettiva": 49,
+      "colori": [
+        "#0068FF",
+        "#FFFFFF"
+      ],
+      "scritta": "Colgate-Palmolive",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "bayer",
+      "name": "Bayer",
+      "sector": "salute",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 68,
+      "wants_position": 7,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.12,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 70,
+      "loyalty": 64,
+      "prospettiva": 66,
+      "colori": [
+        "#00BCFE",
+        "#111111"
+      ],
+      "scritta": "Bayer",
+      "desc": "Cerca facce giovani e una squadra che sale."
+    },
+    {
+      "id": "pfizer",
+      "name": "Pfizer",
+      "sector": "salute",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 70,
+      "wants_position": 7,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.12,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 70,
+      "loyalty": 61,
+      "prospettiva": 63,
+      "colori": [
+        "#009BE0",
+        "#FFFFFF"
+      ],
+      "scritta": "Pfizer",
+      "desc": "Cerca facce giovani e una squadra che sale."
+    },
+    {
+      "id": "novartis",
+      "name": "Novartis",
+      "sector": "salute",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 66,
+      "wants_position": 7,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.1,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 67,
+      "loyalty": 63,
+      "prospettiva": 65,
+      "colori": [
+        "#0361AB",
+        "#FFFFFF"
+      ],
+      "scritta": "Novartis",
+      "desc": "Cerca facce giovani e una squadra che sale."
+    },
+    {
+      "id": "gsk",
+      "name": "GSK",
+      "sector": "salute",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 66,
+      "wants_position": 7,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.1,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 69,
+      "loyalty": 66,
+      "prospettiva": 68,
+      "colori": [
+        "#F26532",
+        "#FFFFFF"
+      ],
+      "scritta": "GSK",
+      "desc": "Cerca facce giovani e una squadra che sale."
+    },
+    {
+      "id": "astrazeneca",
+      "name": "AstraZeneca",
+      "sector": "salute",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 68,
+      "wants_position": 7,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.1,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 71,
+      "loyalty": 66,
+      "prospettiva": 69,
+      "colori": [
+        "#8A0051",
+        "#FFFFFF"
+      ],
+      "scritta": "AstraZeneca",
+      "desc": "Cerca facce giovani e una squadra che sale."
+    },
+    {
+      "id": "whoop",
+      "name": "WHOOP",
+      "sector": "salute",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 58,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.08,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 61,
+      "loyalty": 65,
+      "prospettiva": 68,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "WHOOP",
+      "desc": "Cerca facce giovani e una squadra che sale."
+    },
+    {
+      "id": "strava",
+      "name": "Strava",
+      "sector": "salute",
+      "tier": "secondary",
+      "base": 3.0,
+      "min_reputation": 50,
+      "wants_position": 11,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.06,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.6,
+      "prestige": 49,
+      "loyalty": 58,
+      "prospettiva": 60,
+      "colori": [
+        "#FC4C01",
+        "#FFFFFF"
+      ],
+      "scritta": "Strava",
+      "desc": "Cerca facce giovani e una squadra che sale."
+    },
+    {
+      "id": "peloton",
+      "name": "Peloton",
+      "sector": "salute",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.08,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 56,
+      "loyalty": 64,
+      "prospettiva": 67,
+      "colori": [
+        "#191A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Peloton",
+      "desc": "Cerca facce giovani e una squadra che sale."
+    },
+    {
+      "id": "fitbit",
+      "name": "Fitbit",
+      "sector": "salute",
+      "tier": "secondary",
+      "base": 3.0,
+      "min_reputation": 50,
+      "wants_position": 11,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.06,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.6,
+      "prestige": 49,
+      "loyalty": 59,
+      "prospettiva": 60,
+      "colori": [
+        "#00A4AC",
+        "#FFFFFF"
+      ],
+      "scritta": "Fitbit",
+      "desc": "Cerca facce giovani e una squadra che sale."
+    },
+    {
+      "id": "duolingo",
+      "name": "Duolingo",
+      "sector": "istruzione",
+      "tier": "secondary",
+      "base": 3.5,
+      "min_reputation": 44,
+      "wants_position": 12,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.7,
+      "prestige": 45,
+      "loyalty": 62,
+      "prospettiva": 64,
+      "colori": [
+        "#58CC01",
+        "#111111"
+      ],
+      "scritta": "Duolingo",
+      "desc": "Cerca facce giovani e una squadra che sale."
+    },
+    {
+      "id": "twitch",
+      "name": "Twitch",
+      "sector": "media",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 56,
+      "wants_position": 9,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.13,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.3,
+      "prestige": 59,
+      "loyalty": 54,
+      "prospettiva": 69,
+      "colori": [
+        "#9045FF",
+        "#FFFFFF"
+      ],
+      "scritta": "Twitch",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "sector": "media",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 52,
+      "wants_position": 10,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.1,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.0,
+      "prestige": 49,
+      "loyalty": 43,
+      "prospettiva": 57,
+      "colori": [
+        "#5865F2",
+        "#FFFFFF"
+      ],
+      "scritta": "Discord",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "ubisoft",
+      "name": "Ubisoft",
+      "sector": "videogiochi",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 10,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.1,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.0,
+      "prestige": 52,
+      "loyalty": 45,
+      "prospettiva": 58,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Ubisoft",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "epicgames",
+      "name": "Epic Games",
+      "sector": "videogiochi",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 64,
+      "wants_position": 8,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.15,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.5,
+      "prestige": 67,
+      "loyalty": 54,
+      "prospettiva": 69,
+      "colori": [
+        "#313131",
+        "#FFFFFF"
+      ],
+      "scritta": "Epic Games",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "roblox",
+      "name": "Roblox",
+      "sector": "videogiochi",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 54,
+      "wants_position": 10,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.13,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.3,
+      "prestige": 53,
+      "loyalty": 45,
+      "prospettiva": 59,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Roblox",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "riotgames",
+      "name": "Riot Games",
+      "sector": "videogiochi",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 62,
+      "wants_position": 8,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.15,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.5,
+      "prestige": 65,
+      "loyalty": 53,
+      "prospettiva": 68,
+      "colori": [
+        "#D13538",
+        "#FFFFFF"
+      ],
+      "scritta": "Riot Games",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "sega",
+      "name": "SEGA",
+      "sector": "videogiochi",
+      "tier": "secondary",
+      "base": 3.5,
+      "min_reputation": 48,
+      "wants_position": 11,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 45,
+      "loyalty": 43,
+      "prospettiva": 56,
+      "colori": [
+        "#0060A9",
+        "#FFFFFF"
+      ],
+      "scritta": "SEGA",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "konami",
+      "name": "Konami",
+      "sector": "videogiochi",
+      "tier": "secondary",
+      "base": 3.0,
+      "min_reputation": 46,
+      "wants_position": 11,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.08,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 46,
+      "loyalty": 49,
+      "prospettiva": 63,
+      "colori": [
+        "#B50013",
+        "#FFFFFF"
+      ],
+      "scritta": "Konami",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "marvel",
+      "name": "Marvel",
+      "sector": "intrattenimento",
+      "tier": "secondary",
+      "base": 7.0,
+      "min_reputation": 72,
+      "wants_position": 6,
+      "years": [
+        2,
+        3
+      ],
+      "bonus_win": 0.18,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.8,
+      "prestige": 73,
+      "loyalty": 49,
+      "prospettiva": 64,
+      "colori": [
+        "#20B6FF",
+        "#111111"
+      ],
+      "scritta": "Marvel",
+      "desc": "Vuole storie e facce: i piloti contano quanto la macchina."
+    },
+    {
+      "id": "lyft",
+      "name": "Lyft",
+      "sector": "trasporti",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 53,
+      "loyalty": 71,
+      "prospettiva": 44,
+      "colori": [
+        "#FF00BE",
+        "#FFFFFF"
+      ],
+      "scritta": "Lyft",
+      "desc": "Il motorismo e' casa sua: resta a lungo, se la macchina va."
+    },
+    {
+      "id": "bolt",
+      "name": "Bolt",
+      "sector": "trasporti",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 43,
+      "loyalty": 64,
+      "prospettiva": 35,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Bolt",
+      "desc": "Il motorismo e' casa sua: resta a lungo, se la macchina va."
+    },
+    {
+      "id": "grab",
+      "name": "Grab",
+      "sector": "trasporti",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 48,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 51,
+      "loyalty": 76,
+      "prospettiva": 49,
+      "colori": [
+        "#00B04E",
+        "#FFFFFF"
+      ],
+      "scritta": "Grab",
+      "desc": "Il motorismo e' casa sua: resta a lungo, se la macchina va."
+    },
+    {
+      "id": "ryanair",
+      "name": "Ryanair",
+      "sector": "viaggi",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 44,
+      "wants_position": 11,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.1,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 47,
+      "loyalty": 59,
+      "prospettiva": 35,
+      "colori": [
+        "#073591",
+        "#FFFFFF"
+      ],
+      "scritta": "Ryanair",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "iberia",
+      "name": "Iberia",
+      "sector": "viaggi",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.1,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 57,
+      "loyalty": 60,
+      "prospettiva": 35,
+      "colori": [
+        "#D6182C",
+        "#FFFFFF"
+      ],
+      "scritta": "Iberia",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "klm",
+      "name": "KLM",
+      "sector": "viaggi",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.12,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 69,
+      "loyalty": 67,
+      "prospettiva": 44,
+      "colori": [
+        "#00A0DD",
+        "#FFFFFF"
+      ],
+      "scritta": "KLM",
+      "desc": "Ospita i suoi clienti nel paddock: conta l'immagine piu' della classifica."
+    },
+    {
+      "id": "embraer",
+      "name": "Embraer",
+      "sector": "aerospazio",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.7,
+      "prestige": 60,
+      "loyalty": 70,
+      "prospettiva": 45,
+      "colori": [
+        "#100591",
+        "#FFFFFF"
+      ],
+      "scritta": "Embraer",
+      "desc": "Sceglie con chi farsi vedere: guarda all'organizzazione, non solo ai risultati."
+    },
+    {
+      "id": "bombardier",
+      "name": "Bombardier",
+      "sector": "aerospazio",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 68,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 72,
+      "loyalty": 63,
+      "prospettiva": 36,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Bombardier",
+      "desc": "Sceglie con chi farsi vedere: guarda all'organizzazione, non solo ai risultati."
+    },
+    {
+      "id": "etsy",
+      "name": "Etsy",
+      "sector": "commercio",
+      "tier": "secondary",
+      "base": 3.5,
+      "min_reputation": 48,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.7,
+      "prestige": 48,
+      "loyalty": 64,
+      "prospettiva": 50,
+      "colori": [
+        "#F0631D",
+        "#FFFFFF"
+      ],
+      "scritta": "Etsy",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "lidl",
+      "name": "Lidl",
+      "sector": "commercio",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.13,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.3,
+      "prestige": 49,
+      "loyalty": 61,
+      "prospettiva": 47,
+      "colori": [
+        "#0050AB",
+        "#FFFFFF"
+      ],
+      "scritta": "Lidl",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "carrefour",
+      "name": "Carrefour",
+      "sector": "commercio",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 47,
+      "loyalty": 54,
+      "prospettiva": 38,
+      "colori": [
+        "#004E9F",
+        "#FFFFFF"
+      ],
+      "scritta": "Carrefour",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "leroymerlin",
+      "name": "Leroy Merlin",
+      "sector": "commercio",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 42,
+      "loyalty": 57,
+      "prospettiva": 42,
+      "colori": [
+        "#78BD1F",
+        "#111111"
+      ],
+      "scritta": "Leroy Merlin",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "decathlon",
+      "name": "Decathlon",
+      "sector": "commercio",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 49,
+      "loyalty": 63,
+      "prospettiva": 48,
+      "colori": [
+        "#3541B8",
+        "#FFFFFF"
+      ],
+      "scritta": "Decathlon",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "uniqlo",
+      "name": "Uniqlo",
+      "sector": "moda",
+      "tier": "secondary",
+      "base": 7.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.12,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.2,
+      "prestige": 76,
+      "loyalty": 62,
+      "prospettiva": 20,
+      "colori": [
+        "#FF0000",
+        "#FFFFFF"
+      ],
+      "scritta": "Uniqlo",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "zara",
+      "name": "Zara",
+      "sector": "moda",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.1,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.0,
+      "prestige": 77,
+      "loyalty": 64,
+      "prospettiva": 23,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Zara",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "diesel",
+      "name": "Diesel",
+      "sector": "moda",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.7,
+      "prestige": 64,
+      "loyalty": 65,
+      "prospettiva": 24,
+      "colori": [
+        "#E1001A",
+        "#FFFFFF"
+      ],
+      "scritta": "Diesel",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "vans",
+      "name": "Vans",
+      "sector": "moda",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.7,
+      "prestige": 62,
+      "loyalty": 66,
+      "prospettiva": 25,
+      "colori": [
+        "#D4181F",
+        "#FFFFFF"
+      ],
+      "scritta": "Vans",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "converse",
+      "name": "Converse",
+      "sector": "moda",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.7,
+      "prestige": 65,
+      "loyalty": 72,
+      "prospettiva": 32,
+      "colori": [
+        "#243389",
+        "#FFFFFF"
+      ],
+      "scritta": "Converse",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "chime",
+      "name": "Chime",
+      "sector": "fintech",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 52,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 50,
+      "loyalty": 54,
+      "prospettiva": 53,
+      "colori": [
+        "#1DC576",
+        "#111111"
+      ],
+      "scritta": "Chime",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "sofi",
+      "name": "SoFi",
+      "sector": "fintech",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 58,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.13,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.3,
+      "prestige": 56,
+      "loyalty": 55,
+      "prospettiva": 55,
+      "colori": [
+        "#00A9CE",
+        "#FFFFFF"
+      ],
+      "scritta": "SoFi",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "monzo",
+      "name": "Monzo",
+      "sector": "fintech",
+      "tier": "secondary",
+      "base": 3.5,
+      "min_reputation": 48,
+      "wants_position": 11,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.7,
+      "prestige": 47,
+      "loyalty": 55,
+      "prospettiva": 55,
+      "colori": [
+        "#14233C",
+        "#FFFFFF"
+      ],
+      "scritta": "Monzo",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "jcb",
+      "name": "JCB",
+      "sector": "pagamenti",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 54,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 56,
+      "loyalty": 61,
+      "prospettiva": 62,
+      "colori": [
+        "#0A4DA1",
+        "#FFFFFF"
+      ],
+      "scritta": "JCB",
+      "desc": "Compra clienti nuovi: gli basta una squadra che fa parlare."
+    },
+    {
+      "id": "bitpanda",
+      "name": "Bitpanda",
+      "sector": "cripto",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 44,
+      "wants_position": 12,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.17,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.7,
+      "prestige": 36,
+      "loyalty": 33,
+      "prospettiva": 59,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Bitpanda",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "chainlink",
+      "name": "Chainlink",
+      "sector": "cripto",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 44,
+      "wants_position": 12,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.3,
+      "prestige": 39,
+      "loyalty": 37,
+      "prospettiva": 64,
+      "colori": [
+        "#365AD2",
+        "#FFFFFF"
+      ],
+      "scritta": "Chainlink",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "polygon",
+      "name": "Polygon",
+      "sector": "cripto",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 44,
+      "wants_position": 12,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.3,
+      "prestige": 39,
+      "loyalty": 37,
+      "prospettiva": 64,
+      "colori": [
+        "#8146E4",
+        "#FFFFFF"
+      ],
+      "scritta": "Polygon",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "near",
+      "name": "NEAR",
+      "sector": "cripto",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 42,
+      "wants_position": 12,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.3,
+      "prestige": 35,
+      "loyalty": 32,
+      "prospettiva": 58,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "NEAR",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "sui",
+      "name": "Sui",
+      "sector": "cripto",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 44,
+      "wants_position": 12,
+      "years": [
+        1,
+        2
+      ],
+      "bonus_win": 0.17,
+      "bonus_podium": 0.06,
+      "bonus_title": 1.7,
+      "prestige": 39,
+      "loyalty": 38,
+      "prospettiva": 65,
+      "colori": [
+        "#4DA2FF",
+        "#FFFFFF"
+      ],
+      "scritta": "Sui",
+      "desc": "Paga sopra il mercato, ma firma corto e alla prima crisi sparisce."
+    },
+    {
+      "id": "scania",
+      "name": "Scania",
+      "sector": "trasporti",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 56,
+      "loyalty": 69,
+      "prospettiva": 41,
+      "colori": [
+        "#031E42",
+        "#FFFFFF"
+      ],
+      "scritta": "Scania",
+      "desc": "Il motorismo e' casa sua: resta a lungo, se la macchina va."
+    },
+    {
+      "id": "iveco",
+      "name": "Iveco",
+      "sector": "trasporti",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 48,
+      "loyalty": 73,
+      "prospettiva": 45,
+      "colori": [
+        "#1453FF",
+        "#FFFFFF"
+      ],
+      "scritta": "Iveco",
+      "desc": "Il motorismo e' casa sua: resta a lungo, se la macchina va."
+    },
+    {
+      "id": "vespa",
+      "name": "Vespa",
+      "sector": "trasporti",
+      "tier": "secondary",
+      "base": 2.5,
+      "min_reputation": 42,
+      "wants_position": 11,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.06,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.6,
+      "prestige": 41,
+      "loyalty": 69,
+      "prospettiva": 41,
+      "colori": [
+        "#84AF99",
+        "#111111"
+      ],
+      "scritta": "Vespa",
+      "desc": "Il motorismo e' casa sua: resta a lungo, se la macchina va."
+    },
+    {
+      "id": "breitling",
+      "name": "Breitling",
+      "sector": "orologi",
+      "tier": "secondary",
+      "base": 7.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.12,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.2,
+      "prestige": 76,
+      "loyalty": 62,
+      "prospettiva": 21,
+      "colori": [
+        "#1F2A44",
+        "#FFFFFF"
+      ],
+      "scritta": "Breitling",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "tudor",
+      "name": "Tudor",
+      "sector": "orologi",
+      "tier": "secondary",
+      "base": 6.0,
+      "min_reputation": 60,
+      "wants_position": 8,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.1,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.0,
+      "prestige": 72,
+      "loyalty": 65,
+      "prospettiva": 24,
+      "colori": [
+        "#C80F2D",
+        "#FFFFFF"
+      ],
+      "scritta": "Tudor",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "tissot",
+      "name": "Tissot",
+      "sector": "orologi",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.07,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.7,
+      "prestige": 61,
+      "loyalty": 61,
+      "prospettiva": 19,
+      "colori": [
+        "#D9001B",
+        "#FFFFFF"
+      ],
+      "scritta": "Tissot",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "campari",
+      "name": "Campari",
+      "sector": "liquori",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 58,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.14,
+      "bonus_podium": 0.05,
+      "bonus_title": 1.4,
+      "prestige": 58,
+      "loyalty": 63,
+      "prospettiva": 41,
+      "colori": [
+        "#D0011A",
+        "#FFFFFF"
+      ],
+      "scritta": "Campari",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "aperol",
+      "name": "Aperol",
+      "sector": "liquori",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 52,
+      "wants_position": 9,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 55,
+      "loyalty": 67,
+      "prospettiva": 46,
+      "colori": [
+        "#F05900",
+        "#FFFFFF"
+      ],
+      "scritta": "Aperol",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "nutella",
+      "name": "Nutella",
+      "sector": "alimentare",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 56,
+      "loyalty": 63,
+      "prospettiva": 49,
+      "colori": [
+        "#D8001C",
+        "#FFFFFF"
+      ],
+      "scritta": "Nutella",
+      "desc": "Parla al grande pubblico: chiede tante gare in televisione."
+    },
+    {
+      "id": "illy",
+      "name": "illy",
+      "sector": "caffe",
+      "tier": "secondary",
+      "base": 3.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.08,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 49,
+      "loyalty": 67,
+      "prospettiva": 45,
+      "colori": [
+        "#E2001A",
+        "#FFFFFF"
+      ],
+      "scritta": "illy",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "sanpellegrino",
+      "name": "San Pellegrino",
+      "sector": "acqua",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.1,
+      "prestige": 57,
+      "loyalty": 65,
+      "prospettiva": 43,
+      "colori": [
+        "#1A3E8B",
+        "#FFFFFF"
+      ],
+      "scritta": "San Pellegrino",
+      "desc": "Festeggia sul podio: piu' ci si sale, piu' paga."
+    },
+    {
+      "id": "q8",
+      "name": "Q8",
+      "sector": "lubrificanti",
+      "tier": "secondary",
+      "base": 4.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.9,
+      "prestige": 46,
+      "loyalty": 70,
+      "prospettiva": 42,
+      "colori": [
+        "#00519A",
+        "#FFFFFF"
+      ],
+      "scritta": "Q8",
+      "desc": "Il motorismo e' casa sua: resta a lungo, se la macchina va."
+    },
+    {
+      "id": "lacoste",
+      "name": "Lacoste",
+      "sector": "moda",
+      "tier": "secondary",
+      "base": 5.0,
+      "min_reputation": 60,
+      "wants_position": 8,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.09,
+      "bonus_podium": 0.03,
+      "bonus_title": 0.8,
+      "prestige": 75,
+      "loyalty": 72,
+      "prospettiva": 32,
+      "colori": [
+        "#004928",
+        "#FFFFFF"
+      ],
+      "scritta": "Lacoste",
+      "desc": "Compra il blasone: con una squadra senza storia non si siede."
+    },
+    {
+      "id": "ansys",
+      "name": "Ansys",
+      "sector": "simulazione",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 40,
+      "wants_position": 12,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 41,
+      "loyalty": 64,
+      "prospettiva": 55,
+      "colori": [
+        "#FFB61A",
+        "#111111"
+      ],
+      "scritta": "Ansys",
+      "desc": "Da' i programmi con cui si disegna la macchina, e li prova su di noi."
+    },
+    {
+      "id": "mathworks",
+      "name": "MathWorks",
+      "sector": "simulazione",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 35,
+      "wants_position": 12,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 40,
+      "loyalty": 72,
+      "prospettiva": 64,
+      "colori": [
+        "#055795",
+        "#FFFFFF"
+      ],
+      "scritta": "MathWorks",
+      "desc": "Da' i programmi con cui si disegna la macchina, e li prova su di noi."
+    },
+    {
+      "id": "dassault",
+      "name": "Dassault Systemes",
+      "sector": "simulazione",
+      "tier": "technical",
+      "base": 3.5,
+      "min_reputation": 48,
+      "wants_position": 11,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 49,
+      "loyalty": 65,
+      "prospettiva": 56,
+      "colori": [
+        "#005487",
+        "#FFFFFF"
+      ],
+      "scritta": "Dassault Systemes",
+      "desc": "Da' i programmi con cui si disegna la macchina, e li prova su di noi."
+    },
+    {
+      "id": "autodesk",
+      "name": "Autodesk",
+      "sector": "simulazione",
+      "tier": "technical",
+      "base": 3.5,
+      "min_reputation": 45,
+      "wants_position": 12,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 51,
+      "loyalty": 73,
+      "prospettiva": 66,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Autodesk",
+      "desc": "Da' i programmi con cui si disegna la macchina, e li prova su di noi."
+    },
+    {
+      "id": "citrix",
+      "name": "Citrix",
+      "sector": "hardware",
+      "tier": "technical",
+      "base": 4.0,
+      "min_reputation": 60,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.05,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.5,
+      "prestige": 63,
+      "loyalty": 65,
+      "prospettiva": 53,
+      "colori": [
+        "#44206F",
+        "#FFFFFF"
+      ],
+      "scritta": "Citrix",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "netapp",
+      "name": "NetApp",
+      "sector": "hardware",
+      "tier": "technical",
+      "base": 4.0,
+      "min_reputation": 58,
+      "wants_position": 8,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.05,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.5,
+      "prestige": 62,
+      "loyalty": 65,
+      "prospettiva": 53,
+      "colori": [
+        "#0067C5",
+        "#FFFFFF"
+      ],
+      "scritta": "NetApp",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "vmware",
+      "name": "VMware",
+      "sector": "hardware",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.04,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.4,
+      "prestige": 52,
+      "loyalty": 62,
+      "prospettiva": 49,
+      "colori": [
+        "#606F78",
+        "#FFFFFF"
+      ],
+      "scritta": "VMware",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "fujitsu",
+      "name": "Fujitsu",
+      "sector": "hardware",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 45,
+      "wants_position": 11,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.04,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.4,
+      "prestige": 48,
+      "loyalty": 65,
+      "prospettiva": 53,
+      "colori": [
+        "#E60000",
+        "#FFFFFF"
+      ],
+      "scritta": "Fujitsu",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "toshiba",
+      "name": "Toshiba",
+      "sector": "elettronica",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 42,
+      "wants_position": 11,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.3,
+      "prestige": 46,
+      "loyalty": 67,
+      "prospettiva": 55,
+      "colori": [
+        "#FF0000",
+        "#FFFFFF"
+      ],
+      "scritta": "Toshiba",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "nec",
+      "name": "NEC",
+      "sector": "hardware",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 40,
+      "wants_position": 12,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.3,
+      "prestige": 39,
+      "loyalty": 57,
+      "prospettiva": 44,
+      "colori": [
+        "#13139F",
+        "#FFFFFF"
+      ],
+      "scritta": "NEC",
+      "desc": "Porta soldi e macchine: in cambio vuole vedersi nel garage e in televisione."
+    },
+    {
+      "id": "ericsson",
+      "name": "Ericsson",
+      "sector": "telecomunicazioni",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.04,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.4,
+      "prestige": 55,
+      "loyalty": 68,
+      "prospettiva": 57,
+      "colori": [
+        "#0082F1",
+        "#FFFFFF"
+      ],
+      "scritta": "Ericsson",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "rockwell",
+      "name": "Rockwell Automation",
+      "sector": "industria",
+      "tier": "technical",
+      "base": 3.5,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.3,
+      "prestige": 54,
+      "loyalty": 79,
+      "prospettiva": 49,
+      "colori": [
+        "#CD163F",
+        "#FFFFFF"
+      ],
+      "scritta": "Rockwell Automation",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "mitsubishi",
+      "name": "Mitsubishi Electric",
+      "sector": "industria",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 45,
+      "wants_position": 11,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.3,
+      "prestige": 45,
+      "loyalty": 78,
+      "prospettiva": 48,
+      "colori": [
+        "#E60011",
+        "#FFFFFF"
+      ],
+      "scritta": "Mitsubishi Electric",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "threem",
+      "name": "3M",
+      "sector": "materiali",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 48,
+      "wants_position": 10,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 52,
+      "loyalty": 83,
+      "prospettiva": 49,
+      "colori": [
+        "#FF0000",
+        "#FFFFFF"
+      ],
+      "scritta": "3M",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "dupont",
+      "name": "DuPont",
+      "sector": "materiali",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 40,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 44,
+      "loyalty": 84,
+      "prospettiva": 50,
+      "colori": [
+        "#E51E24",
+        "#FFFFFF"
+      ],
+      "scritta": "DuPont",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "zebra",
+      "name": "Zebra",
+      "sector": "industria",
+      "tier": "technical",
+      "base": 2.0,
+      "min_reputation": 36,
+      "wants_position": 12,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 37,
+      "loyalty": 79,
+      "prospettiva": 49,
+      "colori": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "scritta": "Zebra",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "nike",
+      "name": "Nike",
+      "sector": "abbigliamento",
+      "tier": "technical",
+      "base": 12.0,
+      "min_reputation": 82,
+      "wants_position": 3,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.11,
+      "bonus_podium": 0.04,
+      "bonus_title": 1.0,
+      "prestige": 88,
+      "loyalty": 67,
+      "prospettiva": 50,
+      "colori": [
+        "#101010",
+        "#FFFFFF"
+      ],
+      "scritta": "Nike",
+      "desc": "Veste la squadra, e vende le maglie ai tifosi: una marca sola per team."
+    },
+    {
+      "id": "underarmour",
+      "name": "Under Armour",
+      "sector": "abbigliamento",
+      "tier": "technical",
+      "base": 6.0,
+      "min_reputation": 62,
+      "wants_position": 7,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.05,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.5,
+      "prestige": 63,
+      "loyalty": 57,
+      "prospettiva": 39,
+      "colori": [
+        "#1C1C1C",
+        "#FFFFFF"
+      ],
+      "scritta": "Under Armour",
+      "desc": "Veste la squadra, e vende le maglie ai tifosi: una marca sola per team."
+    },
+    {
+      "id": "newbalance",
+      "name": "New Balance",
+      "sector": "abbigliamento",
+      "tier": "technical",
+      "base": 7.0,
+      "min_reputation": 66,
+      "wants_position": 6,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.06,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.6,
+      "prestige": 71,
+      "loyalty": 64,
+      "prospettiva": 47,
+      "colori": [
+        "#CE092B",
+        "#FFFFFF"
+      ],
+      "scritta": "New Balance",
+      "desc": "Veste la squadra, e vende le maglie ai tifosi: una marca sola per team."
+    },
+    {
+      "id": "reebok",
+      "name": "Reebok",
+      "sector": "abbigliamento",
+      "tier": "technical",
+      "base": 4.5,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.04,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.4,
+      "prestige": 53,
+      "loyalty": 61,
+      "prospettiva": 43,
+      "colori": [
+        "#E31C1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Reebok",
+      "desc": "Veste la squadra, e vende le maglie ai tifosi: una marca sola per team."
+    },
+    {
+      "id": "asics",
+      "name": "ASICS",
+      "sector": "abbigliamento",
+      "tier": "technical",
+      "base": 5.0,
+      "min_reputation": 54,
+      "wants_position": 9,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.04,
+      "bonus_podium": 0.02,
+      "bonus_title": 0.4,
+      "prestige": 59,
+      "loyalty": 64,
+      "prospettiva": 47,
+      "colori": [
+        "#000066",
+        "#FFFFFF"
+      ],
+      "scritta": "ASICS",
+      "desc": "Veste la squadra, e vende le maglie ai tifosi: una marca sola per team."
+    },
+    {
+      "id": "fila",
+      "name": "Fila",
+      "sector": "abbigliamento",
+      "tier": "technical",
+      "base": 3.5,
+      "min_reputation": 42,
+      "wants_position": 11,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.3,
+      "prestige": 43,
+      "loyalty": 57,
+      "prospettiva": 39,
+      "colori": [
+        "#002C61",
+        "#FFFFFF"
+      ],
+      "scritta": "Fila",
+      "desc": "Veste la squadra, e vende le maglie ai tifosi: una marca sola per team."
+    },
+    {
+      "id": "zf",
+      "name": "ZF",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 4.0,
+      "min_reputation": 48,
+      "wants_position": 10,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 51,
+      "loyalty": 82,
+      "prospettiva": 47,
+      "colori": [
+        "#0056B7",
+        "#FFFFFF"
+      ],
+      "scritta": "ZF",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "skf",
+      "name": "SKF",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 36,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 39,
+      "loyalty": 82,
+      "prospettiva": 48,
+      "colori": [
+        "#0E57D5",
+        "#FFFFFF"
+      ],
+      "scritta": "SKF",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "mahle",
+      "name": "MAHLE",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 36,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 37,
+      "loyalty": 78,
+      "prospettiva": 43,
+      "colori": [
+        "#00468E",
+        "#FFFFFF"
+      ],
+      "scritta": "MAHLE",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "denso",
+      "name": "DENSO",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 3.5,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 46,
+      "loyalty": 77,
+      "prospettiva": 41,
+      "colori": [
+        "#DB0031",
+        "#FFFFFF"
+      ],
+      "scritta": "DENSO",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "marelli",
+      "name": "Marelli",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 40,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 39,
+      "loyalty": 75,
+      "prospettiva": 39,
+      "colori": [
+        "#0050A0",
+        "#FFFFFF"
+      ],
+      "scritta": "Marelli",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "borgwarner",
+      "name": "BorgWarner",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 40,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 44,
+      "loyalty": 84,
+      "prospettiva": 50,
+      "colori": [
+        "#00205B",
+        "#FFFFFF"
+      ],
+      "scritta": "BorgWarner",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "garrett",
+      "name": "Garrett",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 40,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 44,
+      "loyalty": 83,
+      "prospettiva": 49,
+      "colori": [
+        "#E0241A",
+        "#FFFFFF"
+      ],
+      "scritta": "Garrett",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "ngk",
+      "name": "NGK",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 2.0,
+      "min_reputation": 30,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.01,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.1,
+      "prestige": 35,
+      "loyalty": 82,
+      "prospettiva": 47,
+      "colori": [
+        "#E50011",
+        "#FFFFFF"
+      ],
+      "scritta": "NGK",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "bbs",
+      "name": "BBS",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 44,
+      "wants_position": 11,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 44,
+      "loyalty": 77,
+      "prospettiva": 41,
+      "colori": [
+        "#B7850A",
+        "#FFFFFF"
+      ],
+      "scritta": "BBS",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "oz",
+      "name": "OZ Racing",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 1.8,
+      "min_reputation": 28,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.01,
+      "bonus_podium": 0.0,
+      "bonus_title": 0.1,
+      "prestige": 35,
+      "loyalty": 81,
+      "prospettiva": 46,
+      "colori": [
+        "#E2001A",
+        "#FFFFFF"
+      ],
+      "scritta": "OZ Racing",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "apracing",
+      "name": "AP Racing",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 2.0,
+      "min_reputation": 32,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.01,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.1,
+      "prestige": 35,
+      "loyalty": 81,
+      "prospettiva": 46,
+      "colori": [
+        "#D2001D",
+        "#FFFFFF"
+      ],
+      "scritta": "AP Racing",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "carbonind",
+      "name": "Carbone Industrie",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 44,
+      "wants_position": 11,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 47,
+      "loyalty": 82,
+      "prospettiva": 47,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Carbone Industrie",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "recaro",
+      "name": "Recaro",
+      "sector": "componenti",
+      "tier": "technical",
+      "base": 1.8,
+      "min_reputation": 30,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.01,
+      "bonus_podium": 0.0,
+      "bonus_title": 0.1,
+      "prestige": 35,
+      "loyalty": 85,
+      "prospettiva": 50,
+      "colori": [
+        "#E2001A",
+        "#FFFFFF"
+      ],
+      "scritta": "Recaro",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "sabelt",
+      "name": "Sabelt",
+      "sector": "abbigliamento",
+      "tier": "technical",
+      "base": 1.5,
+      "min_reputation": 20,
+      "wants_position": 12,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.01,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.1,
+      "prestige": 35,
+      "loyalty": 60,
+      "prospettiva": 43,
+      "colori": [
+        "#E10019",
+        "#FFFFFF"
+      ],
+      "scritta": "Sabelt",
+      "desc": "Veste la squadra, e vende le maglie ai tifosi: una marca sola per team."
+    },
+    {
+      "id": "schuberth",
+      "name": "Schuberth",
+      "sector": "sicurezza in pista",
+      "tier": "technical",
+      "base": 1.5,
+      "min_reputation": 30,
+      "wants_position": 12,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.01,
+      "bonus_podium": 0.0,
+      "bonus_title": 0.1,
+      "prestige": 35,
+      "loyalty": 87,
+      "prospettiva": 53,
+      "colori": [
+        "#E2001A",
+        "#FFFFFF"
+      ],
+      "scritta": "Schuberth",
+      "desc": "Caschi e protezioni: vuole i suoi prodotti in macchina."
+    },
+    {
+      "id": "bell",
+      "name": "Bell Racing",
+      "sector": "sicurezza in pista",
+      "tier": "technical",
+      "base": 1.5,
+      "min_reputation": 24,
+      "wants_position": 12,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.01,
+      "bonus_podium": 0.0,
+      "bonus_title": 0.1,
+      "prestige": 35,
+      "loyalty": 77,
+      "prospettiva": 42,
+      "colori": [
+        "#E10019",
+        "#FFFFFF"
+      ],
+      "scritta": "Bell Racing",
+      "desc": "Caschi e protezioni: vuole i suoi prodotti in macchina."
+    },
+    {
+      "id": "stilo",
+      "name": "Stilo",
+      "sector": "sicurezza in pista",
+      "tier": "technical",
+      "base": 1.2,
+      "min_reputation": 18,
+      "wants_position": 12,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.01,
+      "bonus_podium": 0.0,
+      "bonus_title": 0.1,
+      "prestige": 35,
+      "loyalty": 78,
+      "prospettiva": 43,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "Stilo",
+      "desc": "Caschi e protezioni: vuole i suoi prodotti in macchina."
+    },
+    {
+      "id": "arai",
+      "name": "Arai",
+      "sector": "sicurezza in pista",
+      "tier": "technical",
+      "base": 1.5,
+      "min_reputation": 30,
+      "wants_position": 12,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.01,
+      "bonus_podium": 0.0,
+      "bonus_title": 0.1,
+      "prestige": 35,
+      "loyalty": 82,
+      "prospettiva": 47,
+      "colori": [
+        "#D6000E",
+        "#FFFFFF"
+      ],
+      "scritta": "Arai",
+      "desc": "Caschi e protezioni: vuole i suoi prodotti in macchina."
+    },
+    {
+      "id": "festo",
+      "name": "Festo",
+      "sector": "industria",
+      "tier": "technical",
+      "base": 2.0,
+      "min_reputation": 34,
+      "wants_position": 12,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 35,
+      "loyalty": 73,
+      "prospettiva": 42,
+      "colori": [
+        "#0090DB",
+        "#FFFFFF"
+      ],
+      "scritta": "Festo",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "makita",
+      "name": "Makita",
+      "sector": "utensili",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 44,
+      "wants_position": 11,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 49,
+      "loyalty": 86,
+      "prospettiva": 52,
+      "colori": [
+        "#008290",
+        "#FFFFFF"
+      ],
+      "scritta": "Makita",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "dewalt",
+      "name": "DeWalt",
+      "sector": "utensili",
+      "tier": "technical",
+      "base": 4.0,
+      "min_reputation": 56,
+      "wants_position": 8,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 60,
+      "loyalty": 85,
+      "prospettiva": 50,
+      "colori": [
+        "#FDBC16",
+        "#111111"
+      ],
+      "scritta": "DeWalt",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "stanley",
+      "name": "Stanley",
+      "sector": "utensili",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 40,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 44,
+      "loyalty": 84,
+      "prospettiva": 49,
+      "colori": [
+        "#FEDD00",
+        "#111111"
+      ],
+      "scritta": "Stanley",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "hilti",
+      "name": "Hilti",
+      "sector": "utensili",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 47,
+      "loyalty": 77,
+      "prospettiva": 42,
+      "colori": [
+        "#D2051E",
+        "#FFFFFF"
+      ],
+      "scritta": "Hilti",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "snapon",
+      "name": "Snap-on",
+      "sector": "utensili",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 42,
+      "wants_position": 11,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 42,
+      "loyalty": 76,
+      "prospettiva": 40,
+      "colori": [
+        "#D40031",
+        "#FFFFFF"
+      ],
+      "scritta": "Snap-on",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "kuka",
+      "name": "KUKA",
+      "sector": "industria",
+      "tier": "technical",
+      "base": 2.0,
+      "min_reputation": 36,
+      "wants_position": 12,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 36,
+      "loyalty": 77,
+      "prospettiva": 47,
+      "colori": [
+        "#FF5900",
+        "#FFFFFF"
+      ],
+      "scritta": "KUKA",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "trumpf",
+      "name": "TRUMPF",
+      "sector": "industria",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 42,
+      "wants_position": 11,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 45,
+      "loyalty": 83,
+      "prospettiva": 53,
+      "colori": [
+        "#0F3A68",
+        "#FFFFFF"
+      ],
+      "scritta": "TRUMPF",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "dmgmori",
+      "name": "DMG MORI",
+      "sector": "industria",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 48,
+      "wants_position": 10,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.3,
+      "prestige": 51,
+      "loyalty": 83,
+      "prospettiva": 54,
+      "colori": [
+        "#1A1A1A",
+        "#FFFFFF"
+      ],
+      "scritta": "DMG MORI",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "mazak",
+      "name": "Mazak",
+      "sector": "industria",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 44,
+      "wants_position": 11,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 46,
+      "loyalty": 82,
+      "prospettiva": 52,
+      "colori": [
+        "#F05921",
+        "#FFFFFF"
+      ],
+      "scritta": "Mazak",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "sandvik",
+      "name": "Sandvik Coromant",
+      "sector": "industria",
+      "tier": "technical",
+      "base": 2.0,
+      "min_reputation": 38,
+      "wants_position": 12,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 35,
+      "loyalty": 72,
+      "prospettiva": 41,
+      "colori": [
+        "#095EA8",
+        "#FFFFFF"
+      ],
+      "scritta": "Sandvik Coromant",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "eos",
+      "name": "EOS",
+      "sector": "industria",
+      "tier": "technical",
+      "base": 1.8,
+      "min_reputation": 32,
+      "wants_position": 12,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 35,
+      "loyalty": 78,
+      "prospettiva": 49,
+      "colori": [
+        "#004679",
+        "#FFFFFF"
+      ],
+      "scritta": "EOS",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "stratasys",
+      "name": "Stratasys",
+      "sector": "industria",
+      "tier": "technical",
+      "base": 2.0,
+      "min_reputation": 38,
+      "wants_position": 12,
+      "years": [
+        3,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 41,
+      "loyalty": 84,
+      "prospettiva": 55,
+      "colori": [
+        "#093D7C",
+        "#FFFFFF"
+      ],
+      "scritta": "Stratasys",
+      "desc": "Ragiona su tempi lunghi: un costruttore serio gli interessa piu' di un podio."
+    },
+    {
+      "id": "zeiss",
+      "name": "ZEISS",
+      "sector": "ottica",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 50,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.3,
+      "prestige": 53,
+      "loyalty": 67,
+      "prospettiva": 54,
+      "colori": [
+        "#0E2CB2",
+        "#FFFFFF"
+      ],
+      "scritta": "ZEISS",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "hexagon",
+      "name": "Hexagon",
+      "sector": "simulazione",
+      "tier": "technical",
+      "base": 3.5,
+      "min_reputation": 52,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 58,
+      "loyalty": 73,
+      "prospettiva": 65,
+      "colori": [
+        "#005072",
+        "#FFFFFF"
+      ],
+      "scritta": "Hexagon",
+      "desc": "Da' i programmi con cui si disegna la macchina, e li prova su di noi."
+    },
+    {
+      "id": "altair",
+      "name": "Altair",
+      "sector": "simulazione",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 40,
+      "wants_position": 12,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 43,
+      "loyalty": 68,
+      "prospettiva": 60,
+      "colori": [
+        "#ED6B09",
+        "#FFFFFF"
+      ],
+      "scritta": "Altair",
+      "desc": "Da' i programmi con cui si disegna la macchina, e li prova su di noi."
+    },
+    {
+      "id": "riedel",
+      "name": "Riedel",
+      "sector": "telecomunicazioni",
+      "tier": "technical",
+      "base": 2.0,
+      "min_reputation": 36,
+      "wants_position": 12,
+      "years": [
+        3,
+        4
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 39,
+      "loyalty": 64,
+      "prospettiva": 52,
+      "colori": [
+        "#D4001B",
+        "#FFFFFF"
+      ],
+      "scritta": "Riedel",
+      "desc": "Vuole la copertura in tutti i paesi del calendario, e una squadra che si vede."
+    },
+    {
+      "id": "ricoh",
+      "name": "Ricoh",
+      "sector": "stampa",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 44,
+      "wants_position": 11,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.3,
+      "prestige": 42,
+      "loyalty": 58,
+      "prospettiva": 43,
+      "colori": [
+        "#CE132A",
+        "#FFFFFF"
+      ],
+      "scritta": "Ricoh",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "xerox",
+      "name": "Xerox",
+      "sector": "stampa",
+      "tier": "technical",
+      "base": 3.0,
+      "min_reputation": 46,
+      "wants_position": 10,
+      "years": [
+        2,
+        4
+      ],
+      "bonus_win": 0.03,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.3,
+      "prestige": 47,
+      "loyalty": 64,
+      "prospettiva": 51,
+      "colori": [
+        "#D32D11",
+        "#FFFFFF"
+      ],
+      "scritta": "Xerox",
+      "desc": "Lavora nel garage prima che sulla carrozzeria."
+    },
+    {
+      "id": "henkel",
+      "name": "Henkel",
+      "sector": "materiali",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 40,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 41,
+      "loyalty": 78,
+      "prospettiva": 42,
+      "colori": [
+        "#E1000E",
+        "#FFFFFF"
+      ],
+      "scritta": "Henkel",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "toray",
+      "name": "Toray",
+      "sector": "materiali",
+      "tier": "technical",
+      "base": 2.5,
+      "min_reputation": 42,
+      "wants_position": 11,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.02,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.2,
+      "prestige": 46,
+      "loyalty": 85,
+      "prospettiva": 50,
+      "colori": [
+        "#0057A8",
+        "#FFFFFF"
+      ],
+      "scritta": "Toray",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
+    },
+    {
+      "id": "hexcel",
+      "name": "Hexcel",
+      "sector": "materiali",
+      "tier": "technical",
+      "base": 2.0,
+      "min_reputation": 36,
+      "wants_position": 12,
+      "years": [
+        2,
+        5
+      ],
+      "bonus_win": 0.01,
+      "bonus_podium": 0.01,
+      "bonus_title": 0.1,
+      "prestige": 38,
+      "loyalty": 79,
+      "prospettiva": 44,
+      "colori": [
+        "#0067B1",
+        "#FFFFFF"
+      ],
+      "scritta": "Hexcel",
+      "desc": "Fornisce mezza griglia: paga poco e chiede poco."
     }
   ]
 }

@@ -18,9 +18,20 @@ from . import theme as T
 
 CARTELLA = C.ROOT / "assets" / "loghi"
 TARGHE = {"shell", "hp", "lenovo", "lego", "salesforce", "dhl", "eni", "gulf", "martini",
-          "barilla", "liquimoly", "beta", "mapei", "rauch", "dow", "tagheuer", "mercadolibre"}
+          "barilla", "liquimoly", "beta", "mapei", "rauch", "dow", "tagheuer", "mercadolibre",
+          "axa", "chevron", "converse", "dewalt", "fanta", "gopro", "henkel", "hilti", "illy",
+          "kfc", "lipton", "miro", "philips", "stanley", "uniqlo", "zeiss"}
 LEGGIBILE = 2.6           # contrasto sotto al quale un colore si perde nel fondo
 _CACHE: dict = {}
+TENUTI = 150              # disegni aperti insieme: tutti quanti peserebbero trecento MB
+
+
+def _metti_via(k, v):
+    """In cache, buttando i piu' vecchi quando sono troppi."""
+    while len(_CACHE) >= TENUTI:
+        _CACHE.pop(next(iter(_CACHE)))
+    _CACHE[k] = v
+    return v
 
 
 def chiave(s) -> str:
@@ -40,7 +51,7 @@ def _carica(nome: str):
                 img = pygame.image.frombytes(pygame.image.tobytes(img, "RGBA"), img.get_size(), "RGBA")
         except Exception:                    # un file rovinato vale come uno che manca
             img = None
-        _CACHE[nome] = img
+        return _metti_via(nome, img)
     return _CACHE[nome]
 
 
@@ -64,7 +75,7 @@ def _forma(nome: str):
                 misura = t.get_size()
         except Exception:
             pass
-        _CACHE[k] = (a.copy(), misura)
+        return _metti_via(k, (a.copy(), misura))
     return _CACHE[k]
 
 
@@ -75,7 +86,7 @@ def _tinta(nome: str, colore):
         b = np.empty((len(a), 4), np.uint8)
         b[:, :3] = colore[:3]
         b[:, 3] = a
-        _CACHE[k] = pygame.image.frombytes(b.tobytes(), misura, "RGBA")
+        return _metti_via(k, pygame.image.frombytes(b.tobytes(), misura, "RGBA"))
     return _CACHE[k]
 
 
