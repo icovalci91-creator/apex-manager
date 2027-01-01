@@ -30,7 +30,8 @@ class Riquadro3D:
     def _livrea(self, fe: bool = False):
         chiave = (fe, id(self.gs), self.team.id, self.gs.season,
                   tuple(getattr(d, "sponsor", "") for d in self.team.deals),
-                  (self.team.fe_title or {}).get("sponsor", ""))
+                  (self.team.fe_title or {}).get("sponsor", ""),
+                  tuple((self.team.livrea or {}).items()))
         if self._tela[0] != chiave:
             self._tela = (chiave, livree.disegna(self.gs, self.team, fe))
         return self._tela[1]

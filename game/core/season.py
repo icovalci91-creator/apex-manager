@@ -574,6 +574,9 @@ def end_season(gs) -> dict:
     from . import ruoli
     report["progress"] += ruoli.stagione_nuova(gs)
     invenzioni.si_comincia(gs)
+    from . import livrea
+    for m in livrea.inverno(gs):
+        gs.push(m, "team")
     return report
 
 

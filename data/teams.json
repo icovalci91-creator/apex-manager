@@ -169,6 +169,7 @@
         "id": "redbull",
         "name": "Red Bull",
         "scritta": "Red Bull",
+        "emblema": "redbulltoro",
         "colori": ["#DB0A40", "#FFFFFF"],
         "chiude": ["bevande"]
       },
@@ -442,6 +443,14 @@
       "id": "racingbulls",
       "name": "Visa Cash App Racing Bulls",
       "nome_titolo": "{t} Racing Bulls",
+      "marchio_casa": {
+        "id": "redbull",
+        "name": "Red Bull",
+        "scritta": "Red Bull",
+        "emblema": "redbulltoro",
+        "colori": ["#DB0A40", "#FFFFFF"],
+        "chiude": ["bevande"]
+      },
       "short": "Racing Bulls",
       "base": "Faenza, Italia",
       "colour": "#6692FF",

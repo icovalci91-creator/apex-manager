@@ -128,6 +128,8 @@ class Team:
     # il marchio di chi possiede la squadra, che sulla macchina c'e' sempre
     # accanto al title (Red Bull). Sta nei dati e non si salva: non cambia mai
     marchio_casa: dict = None
+    livrea: dict = None          # il disegno di quest'anno (core.livrea)
+    livrea_prima: dict = None    # e quello dell'anno prima, da cui si sceglie
     nome_dato: str = ""          # l'ultimo messo cosi': se non torna, l'hanno cambiato a mano
     wec_tecnica: dict = None     # LMH o LMDh, jolly e tenuta (core.omologa)
     wec_piloti: list = field(default_factory=list)   # tre per macchina

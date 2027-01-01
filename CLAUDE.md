@@ -82,6 +82,9 @@ errore vero. README.md descrive ogni funzione del gioco.
 - Il nome di una squadra segue il title sponsor (`game/core/titoli.py`): si cambia
   `nome_titolo` in `data/teams.json`, non solo `name`. In Formula E ed endurance
   `fe_nome` e `wec_nome` sono chiavi delle classifiche: a schermo va `titoli.nome`.
+- Livree: cosa cambia d'inverno lo decide `game/core/livrea.py` (temi, seme, passo:
+  solo numeri nel salvataggio), come si disegna `game/ui/livree_temi.py`. Cambiare i
+  numeri estratti li' ridisegna le macchine delle carriere gia' cominciate.
 - Pagine a riposo: una scena che non si muove da' `riposa()` vero e si ridisegna
   venti volte al secondo. Chi ci mette un'animazione deve dare falso.
 

@@ -24,8 +24,8 @@ from __future__ import annotations
 
 import pygame
 
-from . import forme_squadre, loghi, qualita, theme as T
-from ..core import titoli
+from . import forme_squadre, livree_temi, loghi, qualita, theme as T
+from ..core import livrea, titoli
 from .monoposto import _cr
 
 # la tela, nelle misure con cui la legge lo shader; si dipinge a `DOPPIO` e si
@@ -102,20 +102,15 @@ SCHEMI = {
                          ("~sopra", "terzo", [(0.62, 0.34), (0.40, 0.74), (-0.20, 0.76), (-0.60, 0.62),
                                               (-0.10, 0.50), (0.25, 0.32)]),
                          ("fianco", "terzo", [(0.00, 1.10), (-0.10, 1.10), (-0.10, 0.86), (0.00, 0.86)])]),
-    # blu notte, col giallo sulla punta e sulla presa d'aria e il toro rosso sul
-    # cofano, che dietro e' nero
+    # blu notte, col giallo sulla punta e sulla presa d'aria, e il cofano che
+    # dietro e' nero. I tori sul cofano e sul muso sono il marchio di casa
     "redbull": dict(fondo="#0D1B4C", accento="#E8301C", terzo="#FFC20E", ali="fondo", paratia="fondo",
                     halo="#0B0E1E", casco="#FFC20E", tuta="#0D1B4C", cerchio="#17181A", forme=[
                         ("fianco", "#0A0B12", [(-1.05, 1.10), (-1.45, 0.72), (-1.95, 0.60), (-2.95, 0.60),
                                                (-2.95, 1.10)]),
                         ("fianco", "terzo", [(3.0, 0.0), (3.0, 0.5), (2.35, 0.55), (2.28, 0.25), (2.36, 0.0)]),
                         ("sopra", "terzo", [(3.0, 0.0), (3.0, 0.8), (2.34, 0.8), (2.22, 0.0)]),
-                        ("~fianco", "accento", [(2.44, 0.33), (2.25, 0.450), (1.98, 0.500), (2.14, 0.400),
-                                                (2.20, 0.330)]),
-                        ("fianco", "terzo", [(0.05, 1.10), (-0.40, 1.10), (-0.30, 0.76), (0.05, 0.80)]),
-                        ("~fianco", "accento", [(-0.30, 0.800), (-0.36, 0.960), (-0.60, 1.020), (-0.90, 0.985),
-                                                (-1.30, 0.845), (-1.42, 0.790), (-1.05, 0.840),
-                                                (-0.82, 0.775), (-0.62, 0.850)])]),
+                        ("fianco", "terzo", [(0.05, 1.10), (-0.40, 1.10), (-0.30, 0.76), (0.05, 0.80)])]),
     # verde metallizzato, scura sotto, col filo giallo in mezzo fra le due
     "astonmartin": dict(fondo="#00655A", accento="#CEDC00", terzo="#0A1615", ali="fondo", paratia="fondo",
                         halo="#00655A", casco="#1C6FC0", tuta="#00655A", cerchio="#AEB6BA", forme=[
@@ -153,7 +148,7 @@ SCHEMI = {
                          ("fianco", "#17307F", [(-1.83, 0.36), (-1.83, 1.1), (-2.95, 1.1), (-2.95, 0.36)]),
                          ("fianco", "#7A4A24", [(0.05, 1.10), (-0.36, 1.10), (-0.36, 0.890), (0.05, 0.865)]),
                          ("sopra", "terzo", [(3.0, 0.0), (3.0, 0.8), (2.80, 0.8), (2.74, 0.0)])]),
-    # bianca e blu, col giallo e il toro sulla punta e sulla presa d'aria, e i
+    # bianca e blu, col giallo sulla punta e sulla presa d'aria, e i
     # cerchi chiusi da una scodella bianca
     "racingbulls": dict(fondo="#F3F4F6", accento="#1C1B63", terzo="#FFC20E", ali="accento", paratia="fondo",
                         halo="#14152E", casco="#7FC7E8", tuta="#F3F4F6", cerchio="#F3F4F6",
@@ -166,11 +161,6 @@ SCHEMI = {
                             ("fianco", "terzo", [(3.0, 0.0), (3.0, 0.5), (2.32, 0.55), (2.26, 0.22), (2.34, 0.0)]),
                             ("sopra", "terzo", [(3.0, 0.0), (3.0, 0.8), (2.32, 0.8), (2.20, 0.0)]),
                             ("fianco", "terzo", [(0.05, 1.10), (-0.70, 1.10), (-0.48, 0.745), (0.05, 0.800)]),
-                            ("~fianco", "#E8301C", [(-0.46, 0.790), (-0.52, 0.960), (-0.76, 1.000), (-1.05, 0.930),
-                                                    (-1.34, 0.800), (-1.02, 0.820), (-0.86, 0.765),
-                                                    (-0.70, 0.840)]),
-                            ("~fianco", "#E8301C", [(2.40, 0.33), (2.22, 0.445), (1.96, 0.500), (2.12, 0.400),
-                                                    (2.18, 0.330)]),
                             ("sopra", "accento", [(0.80, 0.36), (0.80, 0.8), (0.30, 0.8), (0.30, 0.36)])]),
     # bianca, col rosso sulla presa d'aria, sul muso e nel filo sulla spalla, e
     # il nero sotto
@@ -342,20 +332,24 @@ def livrea_fe(squadra: str, colore) -> tuple:
     return (_tinte(s)["accento"], 2)
 
 
-def disegna_fe(squadra: str, colore=None) -> pygame.Surface:
-    """La livrea di una squadra di Formula E, con i suoi marchi."""
+def disegna_fe(squadra: str, colore=None, gs=None) -> pygame.Surface:
+    """La livrea di una squadra di Formula E, con i suoi marchi. Con la partita
+    in mano, quella della stagione in corso."""
     s = schema_fe(squadra, colore or (120, 120, 130))
+    if gs is not None and gs.season > livrea.PRIMO:
+        s = livree_temi.applica(s, squadra, livrea.corso(gs.seed, squadra, gs.season))
     sp = {"title": [], "primary": [], "secondary": [], "technical": []}
     sp.update({k: list(v) for k, v in s.get("sponsor", {}).items()})
     return _dipingi(_tinte(dict(s, gomma="BRIDGESTONE")), sp)
 
 
-def _schema(team) -> dict:
+def _schema(team, title: dict | None = None) -> dict:
     s = SCHEMI.get(team.id)
     if s is None:
         # una squadra nuova: i suoi due colori, e il nero dove va il nero
         s = dict(fondo=team.colour, accento=getattr(team, "accent", "") or "#202020",
                  terzo="#111111", zone={"fascia": "accento", "basso": "terzo", "ali": "fondo"})
+    s = livree_temi.applica(s, team.id, livrea.di(team), title, livrea._title(team))
     return _tinte(dict(s, squadra=team.id))
 
 
@@ -483,8 +477,8 @@ def _metti(tela, s, box: pygame.Rect, fondo, grande: bool = False,
 def disegna(gs, team, fe: bool = False) -> pygame.Surface:
     """La livrea intera della squadra, con gli sponsor di adesso. Con `fe` e' la
     sua macchina di Formula E: stessi colori, le gomme e i posti sono quelli."""
-    s = _schema(team)
     sp = _sponsor_ordinati(gs, team)
+    s = _schema(team, (sp["title"] or [None])[0])
     if fe:
         # in Formula E il nome sulla macchina e' quello del suo title sponsor
         sp = titoli.sulla_macchina(gs, team, "fe", sp)
@@ -632,9 +626,15 @@ def _dipingi(sch: dict, sp: dict) -> pygame.Surface:
         metti(s, pygame.Rect(int(a[0]), int(a[1]), int(b[0] - a[0]), int(b[1] - a[1])), vernice)
     fe = sch["gomma"] == "BRIDGESTONE"          # la GEN4 ha il fianco pieno, e piu' basso
     if principale:
-        fianchi(casa or principale, -1.42, -0.68, 0.745, 0.870)         # il cofano
+        if not casa:
+            fianchi(principale, -1.42, -0.68, 0.745, 0.870)         # il cofano
         # le paratie dietro
         fianchi(principale, *((-2.29, -1.95, 0.49, 0.585) if fe else (-2.36, -1.90, 0.76, 0.90)))
+    if casa:
+        # i due tori col sole, grandi sul cofano e piccoli ai lati del muso
+        toro = dict(casa, id=casa.get("emblema") or casa["id"])
+        fianchi(toro, *((-1.42, -0.68, 0.745, 0.870) if fe else (-1.30, -0.55, 0.735, 0.985)))
+        fianchi(toro, 1.96, 2.44, 0.300, 0.480)
     altri = primari if principale not in primari else primari[1:]
     lista = (title if casa else []) + altri + secondari
     if lista:

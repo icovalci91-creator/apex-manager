@@ -2160,7 +2160,7 @@ firma, il suo nome entra in quello ufficiale — Oracle Red Bull Racing, McLaren
 quando se ne va sparisce. Formula E ed endurance hanno ognuna il suo: può essere un marchio che sta già
 sulla monoposto, che lì paga il 15% in meno, o uno nuovo, che in Formula 1 non si siederebbe al tavolo.
 Tecnologia, pagamenti e logistica pagano di più per l'elettrico; benzina, lubrificanti e orologi per
-Le Mans. Sulla Red Bull il marchio di casa c'è sempre, sul
+Le Mans. Sulla Red Bull e sulla Racing Bulls il marchio di casa, i due tori col sole, c'è sempre, sul
 cofano e sul muso: il title gli si affianca sulle pance e sull'ala, e nessun'altra bibita ci sale (tranne
 Rauch, che le riempie le lattine). Senza title un programma perde un quarto delle entrate dagli sponsor. Nel 2027
 l'Alpine del computer passa da BWT a Gucci, come nella realtà. Chi lascia soldi e sponsor ad altri si trova il
@@ -2174,6 +2174,13 @@ tecnici pagano poco, chiedono poco e lavorano con mezza griglia. Non comprano tu
 poco più della metà cerca una squadra, e l'anno dopo il giro cambia. L'elenco si filtra per fascia e per
 settore, si ordina per offerta, durata o nome, e con *Tutti i marchi* si vede anche chi dice di no, e
 perché.
+
+**Le livree cambiano ogni anno** (Vettura, *Livrea*). Il 2026 è quello vero; poi ogni inverno una squadra
+ritocca il disegno che ha — forme un po' spostate, ali e cerchi di un'altra tinta, un filo in più — e ogni
+tre o quattro anni, o quando cambia il title sponsor, lo butta via e ne presenta uno nuovo. I colori
+restano i suoi: una Ferrari è rossa per sempre, e il rosa dell'Alpine se ne va solo con la BWT. Chi gioca
+riceve il ritocco già fatto e fino alla prima gara può scegliere, guardando la macchina girare: com'era,
+evoluzione, rottura, omaggio, o un'altra idea. Vale anche per la Formula E; la hypercar tiene la sua.
 
 **Le invenzioni** (Vettura, *Invenzioni*). Un pacchetto fa meglio una cosa nota; un'invenzione ne fa
 una che nessuno aveva pensato. Si prende un pezzo e uno o due principi fra dieci (aria soffiata,

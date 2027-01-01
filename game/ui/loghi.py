@@ -20,7 +20,8 @@ CARTELLA = C.ROOT / "assets" / "loghi"
 TARGHE = {"shell", "hp", "lenovo", "lego", "salesforce", "dhl", "eni", "gulf", "martini",
           "barilla", "liquimoly", "beta", "mapei", "rauch", "dow", "tagheuer", "mercadolibre",
           "axa", "chevron", "converse", "dewalt", "fanta", "gopro", "henkel", "hilti", "illy",
-          "kfc", "lipton", "miro", "philips", "stanley", "uniqlo", "zeiss"}
+          "kfc", "lipton", "miro", "philips", "redbull", "redbulltoro",
+          "stanley", "uniqlo", "zeiss"}
 LEGGIBILE = 2.6           # contrasto sotto al quale un colore si perde nel fondo
 _CACHE: dict = {}
 TENUTI = 150              # disegni aperti insieme: tutti quanti peserebbero trecento MB

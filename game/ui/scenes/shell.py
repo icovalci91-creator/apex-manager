@@ -21,6 +21,7 @@ SEZIONI = [
                                                ("settimana", "La settimana")]),
     ("vettura",    "Vettura",    "car",       [("car", "Assetto e pezzi"),
                                                ("officina", "Officina"),
+                                               ("livrea", "Livrea"),
                                                ("dev", "Sviluppo"),
                                                ("invenzioni", "Invenzioni"),
                                                ("rivali", "Rivali"),
@@ -68,6 +69,7 @@ DESCRIZIONI = {
     "settimana": "Quello che succede fra una gara e l'altra",
     "car": "I pezzi, le prestazioni e l'assetto per il prossimo weekend",
     "officina": "La macchina pezzo per pezzo: si disegna, si simula, si segue",
+    "livrea": "Come si presenta la macchina quest'anno: cambia ogni inverno",
     "dev": "Il lavoro di reparto, i vincoli e il regolamento che arriva",
     "tavolo": "Le persone che devono andare d'accordo per fare una macchina",
     "riunioni": "Chi decide, perche', e chi ne risponde",
@@ -232,7 +234,7 @@ class GameShell(Scene):
 
     # -------------------------------------------------------------- costruzione
     def _make_pages(self) -> None:
-        from ..pages import (academy_page, core_pages, finance_pages, formulae_page, invenzioni_page,
+        from ..pages import (academy_page, core_pages, finance_pages, formulae_page, invenzioni_page, livrea_page,
                              officina_page, officine_page, prototipo_page, riunioni_page, rivali_page, sede_page, settimana_page, squadre_page,
                              tavolo_page,
                              people_pages, testing_page, wec_page, workforce_page,
@@ -242,6 +244,7 @@ class GameShell(Scene):
             "settimana": settimana_page.SettimanaPage(self),
             "car": core_pages.CarPage(self),
             "officina": officina_page.OfficinaPage(self),
+            "livrea": livrea_page.LivreaPage(self),
             "dev": core_pages.DevPage(self),
             "invenzioni": invenzioni_page.InvenzioniPage(self),
             "rivali": rivali_page.RivaliPage(self),

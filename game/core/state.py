@@ -639,6 +639,7 @@ class GameState:
                     "fe_title": t.fe_title or {}, "wec_title": t.wec_title or {},
                     "nome": t.name, "nome_modello": t.nome_modello, "nome_dato": t.nome_dato,
                     "squadre": t.squadre or {},
+                    "livrea": t.livrea or {}, "livrea_prima": t.livrea_prima or {},
                     "last_position": t.last_position,
                     "resource_alloc": t.resource_alloc, "upgrades_done": t.upgrades_done,
                     "upgrade_log": list(t.upgrade_log or [])[-120:],
@@ -700,7 +701,14 @@ class GameState:
         gs.editor_used = bool(data.get("editor_used", False))
         gs.nome_partita = str(data.get("nome_partita") or "")
         gs.track_history = dict(data.get("track_history") or {})
+        campione = vars(gs._ref_car())
         gs.regulations = data["regulations"]
+        # le piste le ha appena tarate new_game, col regolamento dei dati: se in
+        # questa carriera se n'e' votato un altro che cambia la macchina, le
+        # mappe del giro vanno rifatte come il giorno del voto, se no chi
+        # ricarica corre con le staccate e l'energia di prima
+        if vars(gs._ref_car()) != campione:
+            gs.refresh_tracks()
         gs.pu_program = data.get("pu_program", {})
         gs.pu_specs = data.get("pu_specs", {})
         gs.fe_griglia = dict(data.get("fe_griglia") or {})
@@ -800,6 +808,12 @@ class GameState:
                 t.nome_dato = td.get("nome_dato", "")
             else:
                 titoli.battezza(gs, t, annuncia=False)
+            # una partita cominciata prima delle livree che cambiano: si arriva
+            # dove sarebbe arrivata da sola
+            from . import livrea
+            t.livrea = dict(td["livrea"]) if td.get("livrea") else (
+                livrea.corso(gs.seed, t.id, gs.season) if "livrea" not in td else None)
+            t.livrea_prima = dict(td.get("livrea_prima") or {}) or None
             t.ledger = list(td.get("ledger", []))
             t.cur_season = td.get("cur_season", gs.season)
             t.cur_month = td.get("cur_month", 1)
