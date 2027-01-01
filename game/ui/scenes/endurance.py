@@ -158,7 +158,7 @@ class EnduranceScene(Scene):
         v, sim = self.noi, self.sim
         if not v.gomme_nuove:
             return "Gomme: restano queste"
-        if sim.pioggia > 0:
+        if v.prossima == "pioggia":
             return "Gomme: da pioggia"
         if v.treni <= 0:
             return "Gomme: le meno usate"
@@ -167,8 +167,10 @@ class EnduranceScene(Scene):
     def gira_gomma(self) -> None:
         """Le mescole che ci sono, una dopo l'altra, e poi tenere quelle montate."""
         v, sim = self.noi, self.sim
-        voci = [""] + (list(sim.mescole) if sim.pioggia <= 0 and v.treni > 0
-                       else [v.prossima])
+        slick = list(sim.mescole) if v.treni > 0 else \
+            [v.prossima if v.prossima in sim.mescole else sim.migliore(v)]
+        # con l'acqua in pista, o in arrivo, la scommessa la fa chi gioca
+        voci = [""] + slick + (["pioggia"] if sim.pioggia > 0 or sim.acqua > 0.02 else [])
         ora = voci.index(v.prossima) if v.gomme_nuove and v.prossima in voci else 0
         nuova = voci[(ora + 1) % len(voci)]
         v.gomme_nuove = bool(nuova)
@@ -186,7 +188,7 @@ class EnduranceScene(Scene):
         self.sim.update(SALTO * dt if self.salto else SPEEDS[self.speed_idx] * dt)
         v = self.noi
         # i comandi si rifanno quando cambia quello che mostrano, non sempre
-        chiave = (v.stato, v.delegata, v.volante, v.box_ora, v.soste, self.sim.pioggia > 0)
+        chiave = (v.stato, v.delegata, v.volante, v.box_ora, v.soste, v.prossima)
         if chiave != self._chiave:
             self._chiave = chiave
             self.build()
@@ -253,6 +255,11 @@ class EnduranceScene(Scene):
                      "quattro ore deve scendere.",
                      "Con la safety car fermarsi costa meno, e i box sono aperti. Con la Full "
                      "Course Yellow la corsia e' chiusa: si entra solo in emergenza.",
+                     "L'acqua sale e scende un po' alla volta: sotto il 25% conviene la slick. "
+                     "Doppiare le LMGT3 costa qualche decimo, di piu' di notte."
+                     if self.cl == "hypercar" else
+                     "L'acqua sale e scende un po' alla volta: sotto il 25% conviene la slick. "
+                     "Farsi doppiare dalle Hypercar costa qualche decimo a giro.",
                      "Al volante della strategia ci sei tu. Se vuoi, in qualunque momento lasci "
                      "fare al capo del muretto."):
             y += T.paragraph(surf, riga, (sx.x + 18, y), 14, T.DIM, sx.w - 36) + 8
@@ -328,7 +335,10 @@ class EnduranceScene(Scene):
         x = w - 150
         larga = segnali.cartello(surf, sim.stato_pista(), x, 17)
         x -= larga + 8 if larga else 0
-        for vero, scritta, fondo in ((sim.pioggia > 0, "PIOGGIA", (24, 70, 130)),
+        acqua = f"{100 * sim.acqua:.0f}%"
+        for vero, scritta, fondo in ((sim.pioggia > 0, f"PIOGGIA  acqua {acqua}", (24, 70, 130)),
+                                     (sim.pioggia <= 0 and sim.acqua > 0.02,
+                                      f"SI ASCIUGA  acqua {acqua}", (28, 78, 96)),
                                      (sim.notte, "NOTTE", (40, 36, 84))):
             if vero:
                 larga = T.width(scritta, 14, True) + 28
@@ -420,8 +430,9 @@ class EnduranceScene(Scene):
         messaggio, col = "", T.DIM
         if v.in_box > 0:
             messaggio, col = f"Ai box, ancora {v.in_box:.0f} s", T.WARN
-        elif (sim.pioggia > 0) != (v.mescola == "pioggia"):
-            messaggio, col = "Gomme sbagliate per questa pista: conviene fermarsi", T.BAD
+        elif sim.sbagliata(v):
+            messaggio, col = ("Con le slick si galleggia: conviene fermarsi" if v.mescola != "pioggia"
+                              else "La pista e' quasi asciutta: e' il momento delle slick"), T.BAD
         elif sim.autonomia_s(v) < AVVISO_S < sim.resta and not v.delegata:
             messaggio, col = "Fra poco ci si ferma: scegli gomme e pilota", T.GOLD
         elif v.bandiera == "arancio":

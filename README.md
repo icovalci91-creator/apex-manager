@@ -1193,8 +1193,8 @@ di notte lo fa anche di domenica pomeriggio. Quanto ne arriva dipende dalla clas
 è grosso il programma e da come è andato.
 
 **La tappa si corre dal muretto.** Si può sempre simulare e basta, come prima; oppure si entra e
-si gestisce la propria macchina contro quelle della sua classe. Il sorpasso non lo decide
-nessuno staccando più tardi: lo decidono le soste, e su quelle si mette le mani.
+si gestisce la propria macchina contro quelle della sua classe. La gara la decidono soprattutto
+le soste, e su quelle si mette le mani.
 
 - **L'energia** di un pieno dura circa cinquantacinque minuti, meno se si spinge.
 - **Le gomme** fanno due turni, il secondo a fatica: tenerle fa risparmiare quattordici secondi
@@ -1210,16 +1210,23 @@ nessuno staccando più tardi: lo decidono le soste, e su quelle si mette le mani
 - **Il ritmo** è conserva, normale o spingi: spingere vale tre decimi e mezzo ogni cento
   secondi di giro, e costa energia, gomme e il 60% di rischio in più.
 - **La safety car** quasi dimezza il prezzo di una sosta; con la **Full Course Yellow** invece i
-  box sono chiusi (vedi *Le bandiere*). La **pioggia** arriva senza chiedere, e con le gomme
-  sbagliate si va a passeggio. A Le Mans c'è anche la notte.
+  box sono chiusi (vedi *Le bandiere*). A Le Mans c'è anche la notte.
+- **L'acqua sale e scende.** Può essere qualche goccia o un diluvio: la pista si bagna in pochi
+  minuti e, quando smette, si asciuga in venti minuti o in un'ora, prima se l'asfalto è caldo. In
+  alto c'è scritto quanta ce n'è: sotto il 25% conviene la slick, sopra la gomma da bagnato, e la
+  prossima gomma la scegli tu. Ogni muretto ha il suo momento, chi anticipa e chi aspetta.
+- **Raggiungere non è passare.** Chi arriva addosso a uno della sua classe ci prova una volta a
+  giro: a pari passo riesce di rado, con due secondi al giro in più quasi subito, e chi non passa
+  resta attaccato dietro. In una 6 Ore ne riescono una quindicina.
+- **Il traffico fra le classi.** Una Hypercar trova circa una LMGT3 a giro, e ogni incontro le costa
+  fino a sei decimi: meno a chi ha la mano o spinge, di più di notte e sul bagnato. Chi si fa
+  doppiare ci lascia qualcosa anche lui. Prima pagava solo la LMGT3.
 - **Il capo del muretto** prende tutto in mano quando si vuole, e lo rende quando si vuole.
 
 Il conto è tarato perché lasciar fare a lui valga in media quanto simulare la tappa. Misurato
 su centoventi 6 Ore di Imola con la quarta macchina del gruppo: il capo del muretto arriva in media
-quarto, chi spinge dall'inizio alla fine 6,4, chi non tocca niente 6,5, perché finisce i treni
-nuovi e si tiene la mescola del via anche quando l'asfalto cambia. Chi conta i treni, usa le
-safety car e spinge solo nella seconda metà arriva in media 4,4, ma vince una volta su cinque
-invece di una su otto.
+4,4, chi spinge dall'inizio alla fine 5,9, chi non tocca niente 6,0. Chi fa le soste del capo e
+spinge solo nella seconda metà arriva in media 4,2.
 Le Mans e il Fuji non hanno un tracciato disegnato: la mappa lì è
 un anello, che dice chi è vicino a chi e non dove sono le curve.
 

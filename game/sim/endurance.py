@@ -1,10 +1,11 @@
 """Una gara di endurance vista dal muretto.
 
-Non e' un gran premio lungo. Qui il sorpasso non lo decide nessuno staccando
-piu' tardi: lo decidono le soste. Quanta energia resta, se le gomme fanno un
-altro turno, chi sale al posto di chi guida da tre ore, se fermarsi adesso che
-c'e' la bandiera gialla. Quindi non si simulano i duelli metro per metro: si
-simula quello su cui il muretto puo' mettere le mani, e il resto e' passo.
+Non e' un gran premio lungo. Qui la gara la decidono soprattutto le soste:
+quanta energia resta, se le gomme fanno un altro turno, chi sale al posto di chi
+guida da tre ore, se fermarsi adesso che c'e' la bandiera gialla. Quindi non si
+simula la staccata metro per metro. Ma tre cose in pista succedono, e il muretto
+ci ragiona sopra: raggiungere uno non vuol dire averlo passato, doppiare le LMGT3
+costa qualche decimo a ogni incontro, e l'acqua arriva e se ne va un po' alla volta.
 
 Corre solo la classe in cui c'e' la nostra macchina; l'altra la calcola
 `core.wec` come ha sempre fatto. La forza di partenza dei programmi e' la
@@ -76,7 +77,37 @@ def porta(tappa: dict, classe: str) -> tuple:
 def treni_gara(ore: float) -> int:
     """Quanti treni nuovi, compreso quello del via."""
     return int(math.ceil(ore / TRENO_OGNI_H)) + 1
-SBAGLIATA = 0.055           # slick sul bagnato, o gomme da pioggia sull'asciutto
+
+# L'acqua sulla pista, da zero a uno. Mentre piove sale verso quanto forte sta
+# piovendo, e quando smette la asciugano le macchine e l'asfalto caldo. Una gomma
+# da bagnato sola: sotto un quarto di acqua conviene la slick, sopra no, e il
+# giro in cui cambiare e' la scommessa.
+ACQUA_GIRO = 0.085          # quanto va piano chiunque, con la pista allagata
+ACQUA_SLICK = 0.16          # e quanto ci aggiunge la slick
+ACQUA_SECCA = 0.055         # la gomma da bagnato sull'asciutto
+ACQUA_SECCA_FINO = 0.80     # da che acqua in su la gomma da bagnato non perde niente
+SOGLIA_ACQUA = 0.25
+SI_BAGNA_S = 840.0          # in quanto tempo la pista prende l'acqua che cade
+SI_ASCIUGA_S = 2700.0       # da allagata ad asciutta, con l'asfalto tiepido
+ACQUA_USURA = 2.2           # la gomma da bagnato sull'asciutto si sbriciola
+
+# Il traffico fra le classi. Una Hypercar guadagna un giro alla LMGT3 ogni sette
+# o otto: con una decina di GT3 in pista ne trova una a giro. Ogni incontro
+# costa, di piu' di notte e sul bagnato, meno a chi ha la mano e a chi rischia.
+INCONTRO_S = (0.05, 0.60)   # per chi doppia
+SPOSTARSI_S = (0.05, 0.35)  # per chi si fa da parte
+TRAFFICO_RITMO = {-1: 1.20, 0: 1.0, 1: 0.85}
+
+# I duelli. Chi raggiunge uno della sua classe ci prova una volta a giro; se non
+# passa gli resta attaccato dietro. A pari passo si passa di rado, con due
+# secondi al giro in piu' quasi subito.
+DUELLO_BASE = 0.14
+DUELLO_PASSO = 0.38         # per ogni secondo al giro di vantaggio
+DUELLO_PILOTA = 0.008       # e per ogni punto di pilota
+DUELLO_RITMO = {-1: 0.7, 0: 1.0, 1: 1.25}
+DUELLO_MAX = 0.90
+DUELLO_DISTACCO = 0.4       # secondi a cui si resta dietro
+DUELLO_CONTATTO = 0.006
 
 # la gente
 FRESCO_H = 2.0              # fin qui il pilota rende il suo
@@ -148,6 +179,10 @@ class Vettura:
     prossima: str = "medium"         # la slick che si monta alla prossima sosta
     treni: int = 5                   # quelli nuovi che restano
     usati: list = field(default_factory=list)      # [mescola, quanta ne resta]
+    traffico: float = 0.0            # secondi che lascia nel traffico in questo giro
+    provato: int = -1                # in che giro ha gia' tentato il sorpasso
+    sorpassi: int = 0
+    fiuto: float = 0.0               # se il suo muretto anticipa (-) o aspetta (+) con l'acqua
     freddo: float = 0.0              # secondi che costa il giro di uscita in corso
     danno: float = 0.0
     ritmo: int = 0
@@ -185,7 +220,11 @@ class Endurance:
         self.locale = ""              # gialla | olio | bianca: riguarda un punto solo
         self.locale_t = 0.0
         self.verde_t = 0.0
-        self.pioggia = 0.0            # secondi di acqua che restano
+        self.altri = 9                # quante macchine ha l'altra classe
+        self.pioggia = 0.0            # per quanti secondi piove ancora
+        self.forza_pioggia = 0.0      # e quanto forte
+        self.acqua = 0.0              # quanta ce n'e' sulla pista, 0..1
+        self._da_bagnato = False      # che gomme sta consigliando il muretto
         self.finita = False
         self.cronaca: list = []
         self._annuncio_pioggia = False
@@ -195,6 +234,7 @@ class Endurance:
         for v in vetture:
             v.treni = treni - 1
             v.mescola = v.prossima = self.migliore(v)
+            v.fiuto = rng.gauss(0.0, 0.012)
         quali = sorted(vetture, key=lambda v: -(self._forza(v) + rng.gauss(0.0, 3.0)))
         for i, v in enumerate(quali, 1):
             v.griglia = v.posto = i
@@ -230,9 +270,30 @@ class Endurance:
             # le quattro del pomeriggio sono il massimo, le quattro di notte il minimo
             ora = (16.0 + self.tempo / 3600.0) % 24.0
             t -= NOTTE_GRADI * 0.5 * (1.0 - math.cos((ora - 16.0) / 24.0 * math.tau))
-        if self.pioggia > 0:
-            t -= 8.0
-        return t
+        return t - 8.0 * min(1.0, 2.0 * self.acqua)
+
+    # --------------------------------------------------------------- l'acqua
+    def da_bagnato(self) -> bool:
+        """Se conviene montare la gomma da pioggia adesso, guardando anche a
+        quello che sta per succedere: una pista che si asciuga fra cinque minuti
+        vuole gia' le slick."""
+        if self.pioggia > 600.0:
+            return self.forza_pioggia > SOGLIA_ACQUA
+        return self.acqua - 600.0 / self._asciuga_in() > SOGLIA_ACQUA
+
+    def _asciuga_in(self) -> float:
+        """Quanti secondi ci vogliono per asciugare una pista allagata."""
+        return SI_ASCIUGA_S / max(0.5, min(1.6, 0.4 + 0.024 * self.asfalto))
+
+    def sbagliata(self, v: Vettura) -> bool:
+        """Se sta girando con la gomma che non c'entra con questa pista."""
+        return (self.acqua > SOGLIA_ACQUA) != (v.mescola == "pioggia")
+
+    def _costo_acqua(self, mescola: str) -> float:
+        t = ACQUA_GIRO * self.acqua
+        if mescola == "pioggia":
+            return t + ACQUA_SECCA * max(0.0, 1.0 - self.acqua / ACQUA_SECCA_FINO)
+        return t + ACQUA_SLICK * self.acqua
 
     def _fuori(self, mescola: str) -> float:
         """Gradi fuori dalla sua temperatura: positivi se fa troppo caldo per lei."""
@@ -246,7 +307,7 @@ class Endurance:
     def durata_gomma(self, mescola: str) -> float:
         g = SLICK.get(mescola)
         if g is None:
-            return 1.0
+            return 1.0 if self.acqua > SOGLIA_ACQUA else 1.0 / ACQUA_USURA
         return g["dura"] / (1.0 + FUORI_USURA * max(0.0, self._fuori(mescola)))
 
     def costo_freddo(self, mescola: str) -> float:
@@ -310,10 +371,7 @@ class Endurance:
         t += GOMMA_PERDE * (1.0 - v.gomma) ** 1.4 + DANNO_PERDE * v.danno
         stanco = max(0.0, v.turno_h - FRESCO_H * v.pilota.resistenza / 80.0)
         t += STANCO_PERDE * stanco * (1.4 if self.notte else 1.0)
-        if self.pioggia > 0:
-            t += 0.07
-        if (self.pioggia > 0) != (v.mescola == "pioggia"):
-            t += SBAGLIATA
+        t += self._costo_acqua(v.mescola)
         if self.locale == "olio":
             t += 0.003
         if self.neutra == "fcy":
@@ -327,7 +385,7 @@ class Endurance:
             primo = self.ordine()[0]
             indietro = (primo.giri - v.giri) % 1.0 * self.giro_s
             t *= SC_GIRO if indietro < 2.0 * v.posto else SC_RINCORSA
-        return self.giro_s * t + v.freddo
+        return self.giro_s * t + v.freddo + (0.0 if self.neutra else v.traffico)
 
     def autonomia_s(self, v: Vettura) -> float:
         """Quanto si gira ancora con quello che c'e' nel serbatoio."""
@@ -353,6 +411,8 @@ class Endurance:
             if self.tempo >= self.durata:
                 self._bandiera()
             return
+        fila = [v for v in sorted(self.vetture, key=lambda v: -v.giri)
+                if v.stato == "gira" and v.in_box <= 0]
         for v in self.vetture:
             if v.stato != "gira":
                 continue
@@ -371,13 +431,70 @@ class Endurance:
             if int(v.giri) > prima and v.giri > 1:
                 v.ultimo = lt
                 v.freddo = 0.0
+                v.traffico = self._traffico(v)
                 self._muretto(v)
             self._guai(v, ore * piano)
             self._direzione(v, dt)
+        self._duelli(fila)
         for i, v in enumerate(self.ordine(), 1):
             v.posto = i
         if self.tempo >= self.durata:
             self._bandiera()
+
+    # ------------------------------------------------- il traffico e i duelli
+    def _traffico(self, v: Vettura) -> float:
+        """Quanto costa, in questo giro, trovarsi in mezzo all'altra classe."""
+        if self.neutra:
+            return 0.0
+        # quanti se ne incontrano: la differenza di passo per quanti sono
+        media = self.altri * (1.0 - 1.0 / GT3_PIU_LENTA)
+        quanti = int(media + self.rng.random())
+        forbice = SPOSTARSI_S if self.lenta else INCONTRO_S
+        mano = 1.0 - 0.012 * (v.pilota.valore - 75.0)
+        buio = (1.25 if self.notte else 1.0) * (1.0 + 0.5 * self.acqua)
+        perso = sum(self.rng.uniform(*forbice) for _ in range(quanti))
+        if self.lenta and quanti:
+            self.mostra(v, "blu", 25.0)
+        return perso * max(0.6, mano) * buio * TRAFFICO_RITMO[v.ritmo]
+
+    def _duelli(self, fila: list) -> None:
+        """Chi ha raggiunto uno della sua classe deve ancora passarlo.
+
+        `fila` e' l'ordine di prima, dal primo all'ultimo. Si guarda chi in
+        questo passo si ritroverebbe davanti a uno che aveva davanti: se il
+        sorpasso non riesce gli resta dietro, e ci riprova il giro dopo.
+        """
+        davanti: list = []
+        for v in fila:
+            if v.stato != "gira" or v.in_box > 0:
+                continue
+            for u in sorted(davanti, key=lambda u: u.giri):
+                if u.giri >= v.giri:
+                    break
+                if not self._passa(v, u):
+                    v.giri = u.giri - DUELLO_DISTACCO / self.giro_s
+                    break
+            davanti.append(v)
+
+    def _passa(self, v: Vettura, u: Vettura) -> bool:
+        giro = int(v.giri)
+        if self.neutra or v.provato == giro:
+            return False
+        v.provato = giro
+        meglio = self.giro_di(u) - self.giro_di(v)
+        p = (DUELLO_BASE + DUELLO_PASSO * meglio
+             + DUELLO_PILOTA * (v.pilota.valore - u.pilota.valore)) * DUELLO_RITMO[v.ritmo]
+        if self.rng.random() < max(0.02, min(DUELLO_MAX, p)):
+            v.sorpassi += 1
+            if v.nostra or u.nostra:
+                self.log(f"{v.nome} passa {u.nome} in pista", "info")
+            return True
+        if self.rng.random() < DUELLO_CONTATTO * RISCHIO[v.ritmo]:
+            for x in (v, u):
+                x.danno = min(1.0, x.danno + self.rng.uniform(0.05, 0.20))
+            self.log(f"Contatto fra {v.nome} e {u.nome}", "warn")
+            self.segnala("gialla", 60.0)
+        return False
 
     def _bandiera(self) -> None:
         self.finita = True
@@ -408,12 +525,31 @@ class Endurance:
             self._neutralizza(self.rng.random() * 0.8)
         if self.pioggia > 0:
             self.pioggia = max(0.0, self.pioggia - dt)
+            if self.acqua < self.forza_pioggia:
+                self.acqua = min(self.forza_pioggia, self.acqua + dt / SI_BAGNA_S)
             if self.pioggia == 0.0:
-                self.log("Ha smesso di piovere, la pista si asciuga in fretta", "warn")
-        elif self.rng.random() < PIOGGIA_ORA * ore:
-            self.pioggia = self.rng.uniform(35.0, 110.0) * 60.0
-            self.log("Piove: con le slick si va a passeggio", "warn")
-            self.segnala("olio", OLIO_S)
+                minuti = max(0.0, self.acqua - SOGLIA_ACQUA) * self._asciuga_in() / 60.0
+                self.log("Ha smesso di piovere" + (
+                    f": fra una {'decina' if minuti < 15 else 'ventina' if minuti < 25 else 'trentina'}"
+                    " di minuti si torna alle slick" if minuti > 5 else ", la pista si asciuga"),
+                    "warn")
+        else:
+            self.acqua = max(0.0, self.acqua - dt / self._asciuga_in())
+            if self.rng.random() < PIOGGIA_ORA * ore:
+                self.pioggia = self.rng.uniform(35.0, 110.0) * 60.0
+                self.forza_pioggia = self.rng.uniform(0.20, 1.0)
+                self.log("Piove forte: la pista si allaga in pochi minuti"
+                         if self.forza_pioggia > 0.6 else
+                         "Piove: fra qualche giro servono le gomme da bagnato"
+                         if self.forza_pioggia > SOGLIA_ACQUA else
+                         "Qualche goccia: con le slick ci si resta", "warn")
+                self.segnala("olio", OLIO_S)
+        serve = self.da_bagnato()
+        if serve != self._da_bagnato:
+            # il foglio della prossima sosta segue il cielo; chi gioca poi lo cambia
+            self._da_bagnato = serve
+            for v in self.vetture:
+                v.prossima = "pioggia" if serve else self.migliore(v)
 
     def _neutralizza(self, colpo: float) -> None:
         """Decide la direzione gara, da quanto e' grosso il guaio (0-1)."""
@@ -456,10 +592,9 @@ class Endurance:
             self.log(f"Nera e arancione a {v.nome}: deve rientrare a riparare", "arancio")
         if self.neutra:
             return
-        # il traffico: chi e' piu' veloce passa, e chi si sposta ci lascia
-        # qualcosa. Le GT3 le doppiano le Hypercar, tutti i giri
+        # chi e' doppiato da uno della sua classe si sposta, e ci lascia qualcosa
         doppiato = v.posto > 1 and self.ordine()[0].giri - v.giri > 0.95
-        if self.rng.random() < (9.0 if self.lenta else 1.2 if doppiato else 0.0) * ore:
+        if doppiato and self.rng.random() < 1.2 * ore:
             self.mostra(v, "blu", 25.0)
             v.giri -= self.rng.uniform(0.2, 0.9) / self.giro_s
         if self.rng.random() < LIMITI_ORA * (100.0 - v.pilota.costanza) / 25.0 \
@@ -496,8 +631,7 @@ class Endurance:
         # e il pilota: stanco, di notte o sul bagnato sbaglia di piu'
         stanco = 1.0 + 0.5 * max(0.0, v.turno_h - FRESCO_H)
         sbaglia = 0.045 * (110.0 - v.pilota.costanza) / 30.0 * stanco * RISCHIO[v.ritmo]
-        if self.pioggia > 0:
-            sbaglia *= 2.0 if v.mescola == "pioggia" else 5.0
+        sbaglia *= 1.0 + (1.5 if v.mescola == "pioggia" else 6.0) * self.acqua
         if self.notte:
             sbaglia *= 1.3
         if v.freddo > 0:
@@ -506,7 +640,9 @@ class Endurance:
             colpo = self.rng.random() ** 2
             v.giri -= (8.0 + 40.0 * colpo) / self.giro_s
             v.danno = min(1.0, v.danno + 0.08 + 0.55 * colpo)
-            self.log(f"{v.pilota.nome} ({v.nome}) finisce fuori"
+            doppiaggio = not self.lenta and v.traffico > 0.9
+            self.log(f"{v.pilota.nome} ({v.nome}) "
+                     + ("si tocca con una LMGT3 in doppiaggio" if doppiaggio else "finisce fuori")
                      + (": macchina danneggiata" if colpo > 0.4 else " e riparte"), "warn")
             self.segnala("gialla", 90.0)
             if colpo > 0.45:
@@ -553,7 +689,7 @@ class Endurance:
             v.ritmo = -1
         else:
             v.ritmo = 0
-        bagnato = self.pioggia > 0
+        bagnato = self._da_bagnato
         # i treni sono contati: si cambia a ogni turno solo se ce n'e' per tutti, se
         # no la gomma ne fa due. Ma una che non regge un altro turno si cambia sempre
         turni = self.resta / 3600.0 / SERBATOIO_H
@@ -561,11 +697,14 @@ class Endurance:
         serve = min(1.0, turni) * turno
         v.gomme_nuove = (v.gomma < serve * 0.92 or (v.gomma < 0.60 and v.treni > turni)
                          or bagnato != (v.mescola == "pioggia")) and self.resta > 900.0
-        v.prossima = self.migliore(v)
+        v.prossima = "pioggia" if bagnato else self.migliore(v)
         v.sale = self.piu_fresco(v) if v.turno_h > 1.6 and self.resta > 1800.0 else -1
         v.ripara = v.danno > 0.12
-        sbagliate = bagnato != (v.mescola == "pioggia") and (
-            self.pioggia > 900.0 or not bagnato)
+        # fuori programma si rientra quando la gomma che si ha sotto perde gia' piu'
+        # dell'altra: un giro prima e' presto, tre giri dopo e' tardi
+        altra = "pioggia" if bagnato else v.prossima
+        sbagliate = (bagnato != (v.mescola == "pioggia")
+                     and self._costo_acqua(v.mescola) > self._costo_acqua(altra) + v.fiuto)
         in_giallo = (self.neutra == "sc" and self.box_aperti and v.energia < 0.60
                      and self.resta > 1800.0)
         rotta = v.danno > 0.40 and self.resta > 3600.0
@@ -591,7 +730,7 @@ class Endurance:
     def _monta(self, v: Vettura) -> str:
         if v.mescola in SLICK and v.gomma > 0.25:
             v.usati.append([v.mescola, round(v.gomma, 3)])
-        if self.pioggia > 0:
+        if v.prossima == "pioggia":
             v.gomma, v.mescola = 1.0, "pioggia"
             v.freddo = self.costo_freddo("pioggia")
             return "gomme da pioggia"
@@ -675,6 +814,7 @@ def crea(gs, team, tappa: dict, rng=None) -> Endurance:
     giro = GIRI.get(tappa.get("id", ""), 100.0) * (1.0 if cl == "hypercar" else GT3_PIU_LENTA)
     sim = Endurance(tappa, vetture, giro, rng, cl)
     sim.lenta = cl != "hypercar"
+    sim.altri = sum(len(d["campo"]) for k, d in wec.stato(gs)["classi"].items() if k != cl)
     return sim
 
 
