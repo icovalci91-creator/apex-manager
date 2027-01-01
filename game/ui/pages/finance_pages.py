@@ -122,7 +122,8 @@ class FinancePage(Page):
         self.widgets.append(Button((right.x + 16, cy + 76, 230, 38),
                                    "Presenta la proposta", self.offer, "primary"))
 
-        self.mine = ScrollList((left.x + 12, left.y + 40, left.w - 24, left.h - 100),
+        su = 92 if self.team.marchio_casa else 40     # sotto al marchio di casa, se c'e'
+        self.mine = ScrollList((left.x + 12, left.y + su, left.w - 24, left.h - 60 - su),
                                row_h=46, draw_row=self._row_deal, on_select=self._pick_deal)
         self.widgets.append(self.mine)
         self.widgets.append(Button((left.x + 12, left.bottom - 50, 250, 36),
@@ -277,7 +278,10 @@ class FinancePage(Page):
 
     def _draw_title(self, surf) -> None:
         gs, team, r = self.gs, self.team, self.rect
-        T.text(surf, "Chi firma qui entra nel nome della squadra, e va sul cofano e sull'ala. "
+        casa = team.marchio_casa
+        T.text(surf, f"{casa['name']} c'e' sempre, sul cofano e sul muso. Chi firma qui gli si "
+                     "affianca: entra nel nome, e va sulle pance e sull'ala." if casa else
+                     "Chi firma qui entra nel nome della squadra, e va sul cofano e sull'ala. "
                      "Ogni serie ha il suo.", (r.x + 2, r.y + 48), 13, T.DIM, maxw=r.w - 8)
         for serie, c in self._colonne():
             T.panel(surf, c, T.PANEL, radius=10, border=T.LINE)
@@ -537,6 +541,18 @@ class FinancePage(Page):
         tot = SP.annual_income(team)
         T.text(surf, f"I NOSTRI ACCORDI  -  {tot:.1f} M$ ALL'ANNO",
                (left.x + 16, left.y + 12), 12, T.DIM_2, bold=True)
+
+        casa = team.marchio_casa
+        if casa:
+            riga = pygame.Rect(left.x + 12, left.y + 40, left.w - 24, 46)
+            pygame.draw.rect(surf, T.GOLD, (riga.x + 6, riga.y + 8, 3, riga.h - 16))
+            x = self._targa(surf, casa, riga)
+            T.text(surf, casa["name"], (x, riga.y + 4), 15, T.TEXT, bold=True,
+                   maxw=riga.right - 130 - x)
+            T.text(surf, "Casa madre: sempre sulla macchina", (x, riga.y + 24),
+                   12, T.GOLD, maxw=riga.right - 14 - x)
+            T.text(surf, "fisso", (riga.right - 14, riga.y + 4), 15, T.GOLD, bold=True,
+                   align="right")
 
         T.panel(surf, right, T.PANEL, radius=10, border=T.LINE)
         T.text(surf, f"MERCATO: {self._quanti} SU {len(gs.sponsor_pool)} CI STANNO",

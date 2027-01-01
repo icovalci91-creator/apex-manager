@@ -457,6 +457,8 @@ def _sponsor_ordinati(gs, team) -> dict:
         s = _marchio(gs, d)
         if s is not None:
             out.setdefault(d.tier, []).append(s)
+    if getattr(team, "marchio_casa", None):
+        out["casa"] = [team.marchio_casa]
     return out
 
 
@@ -498,6 +500,7 @@ WEC_CARBONIO = (24, 25, 28)
 
 def adesivi_wec(gs, team) -> pygame.Surface:
     sp = titoli.sulla_macchina(gs, team, "wec", _sponsor_ordinati(gs, team))
+    casa = sp.get("casa")
     marchi = [x for k in ("title", "primary", "secondary", "technical") for x in sp[k]]
     foglio = pygame.Surface((WEC_LARGA, WEC_ALTA * 6), 0, 24)
     fondo = T.hex_rgb(team.colour)
@@ -505,8 +508,10 @@ def adesivi_wec(gs, team) -> pygame.Surface:
                                       (0, fondo), (2, fondo), (3, fondo))):
         r = pygame.Rect(0, k * WEC_ALTA, WEC_LARGA, WEC_ALTA)
         foglio.fill(sotto, r)
-        if marchi:
-            _metti(foglio, marchi[chi % len(marchi)], r.inflate(-90, -50), sotto, True, 1.0)
+        if casa and k in (0, 3):             # la casa madre tiene i posti piu' in vista
+            _metti(foglio, casa[0], r.inflate(-90, -50), sotto, True, 1.0)
+        elif marchi:
+            _metti(foglio, marchi[(0 if casa and k == 1 else chi) % len(marchi)], r.inflate(-90, -50), sotto, True, 1.0)
     return foglio
 
 
@@ -607,7 +612,10 @@ def _dipingi(sch: dict, sp: dict) -> pygame.Surface:
     primari = sp["primary"][:2]
     secondari = sp["secondary"][:3]
     tecnici = sp["technical"][:1]
-    principale = (title or primari or secondari or [None])[0]
+    # chi possiede la squadra sta sempre sul cofano e sul muso, e il title gli si
+    # affianca: le pance, l'ala e le paratie dietro sono sue
+    casa = (sp.get("casa") or [None])[0]
+    principale = (title or ([casa] if casa else None) or primari or secondari or [None])[0]
 
     def metti(s, box: pygame.Rect, vernice: bool, sborda: float = 1.75) -> None:
         # il colore che c'e' davvero sotto alla scritta decide se si legge
@@ -624,11 +632,11 @@ def _dipingi(sch: dict, sp: dict) -> pygame.Surface:
         metti(s, pygame.Rect(int(a[0]), int(a[1]), int(b[0] - a[0]), int(b[1] - a[1])), vernice)
     fe = sch["gomma"] == "BRIDGESTONE"          # la GEN4 ha il fianco pieno, e piu' basso
     if principale:
-        fianchi(principale, -1.42, -0.68, 0.745, 0.870)         # il cofano
+        fianchi(casa or principale, -1.42, -0.68, 0.745, 0.870)         # il cofano
         # le paratie dietro
         fianchi(principale, *((-2.29, -1.95, 0.49, 0.585) if fe else (-2.36, -1.90, 0.76, 0.90)))
     altri = primari if principale not in primari else primari[1:]
-    lista = altri + secondari
+    lista = (title if casa else []) + altri + secondari
     if lista:
         # sulla pancia, all'altezza dove quella squadra ha il fianco: piu' su
         # la scritta finirebbe sul dorso, piu' giu' nello scavo
@@ -649,7 +657,7 @@ def _dipingi(sch: dict, sp: dict) -> pygame.Surface:
         fianchi(tecnici[0], -1.12, -0.72, 0.235, 0.295)
     # da sopra: un partner sul muso e i secondari sulle pance
     if principale:
-        dall_alto(principale, 1.10, 1.95, -0.085, 0.085, True)
+        dall_alto(casa or principale, 1.10, 1.95, -0.085, 0.085, True)
     for k, s in enumerate((secondari or altri)[:2]):
         lato = -1 if k == 0 else 1
         dall_alto(s, -0.10, 0.45, *sorted((lato * 0.40, lato * 0.58)))

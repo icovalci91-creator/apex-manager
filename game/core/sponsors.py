@@ -186,6 +186,18 @@ def esclusivo(sponsor: dict) -> bool:
     return sponsor["tier"] in EXCLUSIVE_TIERS or sponsor.get("sector") in SETTORI_ESCLUSIVI
 
 
+def contro_la_casa(team, sponsor: dict) -> bool:
+    """Se il marchio vende le stesse cose di chi possiede la squadra.
+
+    La Red Bull corre per vendere bibite: sulla sua macchina un'altra bibita non
+    ci sale, a nessun prezzo. Chi c'e' gia' per accordo vero (Rauch, che le
+    riempie le lattine) fa eccezione.
+    """
+    casa = getattr(team, "marchio_casa", None) or {}
+    return (sponsor.get("sector") in casa.get("chiude", ())
+            and (sponsor.get("accordo") or {}).get("squadra") != team.id)
+
+
 def will_talk(gs, team, sponsor: dict) -> tuple:
     """Se lo sponsor accetta di sedersi al tavolo, e perche' no."""
     if gs.season < int(sponsor.get("dal", 0) or 0):
@@ -194,6 +206,9 @@ def will_talk(gs, team, sponsor: dict) -> tuple:
     if altro is not None and altro is not team:
         return False, (f"{sponsor['name']} e' sotto contratto con {altro.short}: "
                        f"un marchio sta su una vettura sola.")
+    if contro_la_casa(team, sponsor):
+        return False, (f"La macchina e' di {team.marchio_casa['name']}: un'altra marca di "
+                       f"{sponsor['sector']} non ci sale.")
     if not cerca(gs, sponsor) and altro is None \
             and not any(d.sponsor == sponsor["id"] for d in team.deals):
         return False, (f"{sponsor['name']} quest'anno non cerca una squadra: "
@@ -348,7 +363,11 @@ def roll_season(gs, team) -> list:
         equo = offer_value(gs, team, s)
         fedelta = s.get("loyalty", 60) / 100.0
         # rinnova da solo se il valore regge o se e' uno sponsor affezionato
-        if equo >= d.value * 0.85 or gs.rng.random() < fedelta * 0.6:
+        if contro_la_casa(team, s):
+            team.deals.remove(d)
+            if team.is_player:
+                msgs.append(f"{s['name']} saluta: la macchina e' di {team.marchio_casa['name']}.")
+        elif equo >= d.value * 0.85 or gs.rng.random() < fedelta * 0.6:
             nuovo = round(max(0.3, equo * gs.rng.uniform(0.95, 1.08)), 2)
             anni = gs.rng.randint(*s.get("years", [2, 4]))
             d.value, d.years_left, d.signed = nuovo, anni, gs.season

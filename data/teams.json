@@ -165,6 +165,13 @@
       "id": "redbull",
       "name": "Oracle Red Bull Racing",
       "nome_titolo": "{t} Red Bull Racing",
+      "marchio_casa": {
+        "id": "redbull",
+        "name": "Red Bull",
+        "scritta": "Red Bull",
+        "colori": ["#DB0A40", "#FFFFFF"],
+        "chiude": ["bevande"]
+      },
       "short": "Red Bull",
       "base": "Milton Keynes, Regno Unito",
       "colour": "#3671C6",

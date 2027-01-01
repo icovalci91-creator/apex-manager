@@ -955,7 +955,7 @@
     {
       "id": "glenfiddich",
       "name": "Glenfiddich",
-      "sector": "bevande",
+      "sector": "liquori",
       "tier": "secondary",
       "base": 6.0,
       "min_reputation": 70,
