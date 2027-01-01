@@ -191,7 +191,7 @@ class GameState:
                 track_id=td.get("private_track_id", ""),
                 academy_name=td.get("academy_name", ""),
                 heritage=bool(td.get("heritage", False)),
-                nome_modello=td.get("nome_titolo", ""), nome_dato=td["name"],
+                marchio_casa=td.get("marchio_casa"), nome_modello=td.get("nome_titolo", ""), nome_dato=td["name"],
             )
             team.car = Car.build(td["car"], engine, gs.regulations)
             # la filosofia non e' una scritta sulla scheda: da' alla macchina

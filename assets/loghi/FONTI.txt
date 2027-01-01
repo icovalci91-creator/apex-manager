@@ -9,7 +9,8 @@ _tinta si usa la sagoma del logo a colori, quindi conviene toglierlo insieme.
 I marchi e i loghi sono dei rispettivi proprietari. Le licenze qui sotto
 riguardano i file delle raccolte, non danno alcun diritto sui marchi: vanno
 bene per un gioco che si usa in privato, non per uno messo in vendita o
-distribuito senza chiederlo a loro.
+distribuito senza chiederlo a loro. redbull e' il marchio della casa madre
+(data/teams.json, marchio_casa), e viene da theSVG col nome scritto accanto.
 
 Da dove vengono i disegni:
 - theSVG (thesvg.org), MIT, copyright (c) 2025 thesvg.org

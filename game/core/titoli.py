@@ -118,6 +118,8 @@ def disponibile(gs, team, serie: str, s: dict) -> tuple:
     # non si siederebbe al tavolo
     if team.reputation + 10 < s.get("min_reputation", 0):
         return False, f"{s['name']} vuole una squadra con piu' nome."
+    if sponsors.contro_la_casa(team, s):
+        return False, f"La squadra e' di {team.marchio_casa['name']}: {s['name']} non ci sale."
     altro = sponsors.holder_of(gs, s["id"])
     if altro is not None and altro is not team:
         return False, f"{s['name']} corre gia' con {altro.short}."

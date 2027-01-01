@@ -2160,7 +2160,9 @@ firma, il suo nome entra in quello ufficiale — Oracle Red Bull Racing, McLaren
 quando se ne va sparisce. Formula E ed endurance hanno ognuna il suo: può essere un marchio che sta già
 sulla monoposto, che lì paga il 15% in meno, o uno nuovo, che in Formula 1 non si siederebbe al tavolo.
 Tecnologia, pagamenti e logistica pagano di più per l'elettrico; benzina, lubrificanti e orologi per
-Le Mans. Senza title un programma perde un quarto delle entrate dagli sponsor. Nel 2027
+Le Mans. Sulla Red Bull il marchio di casa c'è sempre, sul
+cofano e sul muso: il title gli si affianca sulle pance e sull'ala, e nessun'altra bibita ci sale (tranne
+Rauch, che le riempie le lattine). Senza title un programma perde un quarto delle entrate dagli sponsor. Nel 2027
 l'Alpine del computer passa da BWT a Gucci, come nella realtà. Chi lascia soldi e sponsor ad altri si trova il
 nome già firmato.
 
