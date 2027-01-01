@@ -1447,9 +1447,10 @@ class WeekendScene(Mappa3D, Scene):
         x0 = 24 + (larga + 10 if larga else 0)
         T.text(surf, f"{self.track.name.upper()}  -  GIRO {lap}/{sim.laps}", (x0, 10), 20,
                T.TEXT, bold=True)
-        sessione = "SPRINT" if sim.kind == "sprint" else "GRAN PREMIO"
         # l'asfalto si muove durante la gara, e con lui la durata delle gomme
-        asfalto = (f"{sessione}  -  {sim.weather.label}  -  asfalto {sim.cond.track_temp:.0f}C"
+        # (fra qui e il cartello in mezzo ci deve stare anche la previsione)
+        sessione = "SPRINT  -  " if sim.kind == "sprint" else ""
+        asfalto = (f"{sessione}{sim.weather.label}  -  asfalto {sim.cond.track_temp:.0f}C"
                    + {1: ", sale", -1: ", scende"}.get(cielo.tendenza(sim), ""))
         T.text(surf, asfalto, (24, 38), 13, T.GOLD if sim.kind == "sprint" else T.DIM)
         x = max(260, 24 + T.width(asfalto, 13) + 24)

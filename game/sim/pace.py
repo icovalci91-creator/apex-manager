@@ -171,9 +171,18 @@ def _pesato(prof: dict, pesi: dict) -> float:
 # ------------------------------------------------------------- giro base
 def lap_base(gs, team, track, driver=None, cond: Conditions | None = None,
              affinita: float | None = None) -> float:
-    """Il giro di riferimento di questa vettura, adesso, a serbatoio vuoto.
+    """Il giro di riferimento di questa vettura, adesso, a serbatoio vuoto."""
+    return giro_e_dritti(gs, team, track, driver, cond, affinita)[0]
 
-    Senza pilota vale l'assetto generico della squadra; con un pilota si monta
+
+def giro_e_dritti(gs, team, track, driver=None, cond: Conditions | None = None,
+                 affinita: float | None = None) -> tuple:
+    """Il giro di riferimento, la punta e la velocita' media sui dritti, in km/h.
+
+    Escono dallo stesso conto: l'ala che uno ha scelto toglie da una parte e
+    mette dall'altra, e nei duelli la parte che conta e' la seconda. Si guarda la
+    media e non la punta, perche' quella la ferma il limitatore: due ali diverse
+    spesso toccano lo stesso numero, e una ci arriva cento metri prima. Senza pilota vale l'assetto generico della squadra; con un pilota si monta
     il suo, perche' quello del compagno di box e' un altro.
     """
     from ..core import powertrain, driving, kits
@@ -194,7 +203,7 @@ def lap_base(gs, team, track, driver=None, cond: Conditions | None = None,
                 ripristina[parte] = (p.perf, p.disegno)
                 p.perf, p.disegno = float(valore), kits.disegno_per(team, driver.id, parte)
     car.evaluate_setup(track, driver, cond)
-    t, _, _ = track.lap_model(car, wet=cond.wet, grip=surface_grip(cond), rho=cond.rho,
+    t, punta, profilo = track.lap_model(car, wet=cond.wet, grip=surface_grip(cond), rho=cond.rho,
                               bias=car.domain_bias)
     effetto = car.apply_setup_effects()
     car.fuel_kg, car.setup = old_fuel, old_setup
@@ -204,7 +213,13 @@ def lap_base(gs, team, track, driver=None, cond: Conditions | None = None,
     t = t / effetto * wind_penalty(cond, track)
     if affinita is None:
         affinita = affinities(gs, track).get(team.id, 0.0)
-    return t * (1.0 - AFFINITA_S * affinita)
+    return t * (1.0 - AFFINITA_S * affinita), punta, _sui_dritti(track, profilo, punta)
+
+
+def _sui_dritti(track, profilo: list, ripiego: float) -> float:
+    """A quanto si va in media dove la pista va dritta, in km/h."""
+    v = [x for x, d in zip(profilo, track.domain_map or ()) if d == "rettilinei"]
+    return 3.6 * len(v) / sum(1.0 / max(5.0, x) for x in v) if v else ripiego
 
 
 # ------------------------------------------------------------------ piloti

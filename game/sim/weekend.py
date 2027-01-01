@@ -136,6 +136,14 @@ ARIA_RAGGIO_S = 1.6         # l'aria sporca arriva piu' lontano della scia
 # oltre. Prima era una distanza fissa di venti-sessanta metri, e le macchine
 # stavano in fila come vagoni; adesso la distanza la fa l'aria.
 DISTANZA_MINIMA_M = 8.0
+# In fondo al dritto non conta il giro, conta a quanto ci si arriva. Chi ha
+# meno ala, o piu' motore, li' sta attaccato e poi passa anche andando uguale
+# sul giro; e chi e' veloce sul dritto si difende da uno che in curva lo mangia.
+# Un chilometro all'ora in piu' su dieci secondi di dritto sono tre metri: con
+# quattro o cinque ci si ritrova di fianco. Sull'acqua conta molto meno,
+# perche' nessuno tiene giu' fino in fondo.
+DRITTI_S = 0.10             # secondi di passo che vale ogni km/h in piu'
+DRITTI_MAX = 5.0            # e oltre questa differenza non si conta
 # In difesa si chiude l'interno della curva che arriva. Chi ci riesce toglie
 # la strada buona a chi attacca, che deve provarci da fuori; chi non ci riesce
 # se lo trova di fianco. Difendersi costa qualche metro, e un attacco andato a
@@ -536,6 +544,7 @@ class Entrant:
     sector_done: int = 0          # quanti parziali sono gia' scattati
     sector_shares: list = field(default_factory=lambda: [0.3333, 0.6667])
     vmax: float = 340.0           # punta di velocita' della vettura, km/h
+    dritti: float = 280.0         # e la media sui rettilinei, che e' quella che fa i duelli
     status: str = "running"       # running | pitting | retired | finished
     dnf_reason: str = ""
     pit_timer: float = 0.0
@@ -2215,6 +2224,7 @@ class RaceSim(DG.Commissari):
             # spinto meglio. Due macchine uguali non si passano mai per pura
             # velocita', si passano quando capita l'occasione
             vantaggio = ahead.clean_lap - behind.clean_lap + self.rng.gauss(0.0, 0.22)
+            vantaggio += self.vantaggio_dritto(behind, ahead) * posto
             if vantaggio <= 0.0:
                 # esce dalla scia, guarda, non c'e': rientra
                 MV.attacco_fallito(behind, ahead, gap_m, 0.0, staccata, lato, lato_difesa,
@@ -2311,6 +2321,11 @@ class RaceSim(DG.Commissari):
                             self.log(f"RITIRO: {x.name} - danni da contatto", "dnf")
                             self.ferma(x, "incidente")
                 self._maybe_safety_car(0.18)
+
+    def vantaggio_dritto(self, chi, su) -> float:
+        """Quanto vale, in secondi di passo, andare piu' forte sui dritti."""
+        diff = max(-DRITTI_MAX, min(DRITTI_MAX, chi.dritti - su.dritti))
+        return DRITTI_S * diff * max(0.0, 1.0 - self.bagnato)
 
     def _update_positions(self) -> None:
         for i, e in enumerate(self.order(), 1):

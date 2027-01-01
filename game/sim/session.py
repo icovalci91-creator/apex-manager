@@ -168,15 +168,8 @@ FORMA_WEEKEND_S = 0.07     # quanto balla la forma di una squadra da un weekend 
 def build_entrants(gs, track, cond, quali: bool = False) -> list:
     """Chi scende in pista, con che passo e in che condizioni."""
     from ..core.driving import FIDUCIA_BASE
-    from ..core import driving, engineering
+    from ..core import driving
     aff = pace.affinities(gs, track)
-    # la punta di velocita' di ogni vettura, per il tachimetro in pista: e' il
-    # modello di giro, non un numero scritto a mano
-    try:
-        punte = {t: d.get("vmax", 330.0) for t, d in
-                 engineering.grid_domains(gs, track, cond).items()}
-    except Exception:
-        punte = {}
     out = []
     terze = terze_vetture(gs)
     # chi tratta bene le gomme lo si giudica contro la griglia di oggi
@@ -197,7 +190,10 @@ def build_entrants(gs, track, cond, quali: bool = False) -> list:
         if terzo is not None:
             schierati.append(terzo)
         for d in schierati:
-            base = pace.lap_base(gs, team, track, d, cond, aff.get(team.id, 0.0)) + pacchetto
+            # la punta e' quella della sua macchina, con l'ala che ha scelto lui
+            base, punta, dritti = pace.giro_e_dritti(gs, team, track, d, cond,
+                                                     aff.get(team.id, 0.0))
+            base += pacchetto
             reso = pace.quali_rating(d, cond) if quali else pace.race_rating(d, cond)
             col = _hex(team.colour)
             cura, asse = GO.carattere(team, track, driving.setup_of(team, d),
@@ -214,7 +210,7 @@ def build_entrants(gs, track, cond, quali: bool = False) -> list:
                 confidence=float(getattr(d, "confidence", FIDUCIA_BASE)),
                 reliability=_affidabile(team, d),
                 pit_time=pit, strategy_skill=team.strategy_strength,
-                vmax=float(punte.get(team.id, 330.0)),
+                vmax=float(punta), dritti=float(dritti),
                 # quanto bene questa squadra mette a terra l'energia che ha.
                 # Non e' solo la centralina: e' anche quello che il muretto ha
                 # imparato in Formula E, dove una gara e' gestione e basta. Chi

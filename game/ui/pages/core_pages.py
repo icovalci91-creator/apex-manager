@@ -455,6 +455,29 @@ class CarPage(Page):
         if d is not None:
             driving.set_value(self.team, d, k, v)
 
+    def _sui_dritti(self, track, d) -> str:
+        """La media sui rettilinei con l'assetto di adesso, contro le altre.
+
+        E' il modello del giro fatto correre davvero: si rifa' solo quando si
+        sposta qualcosa, non a ogni fotogramma."""
+        from ...sim import pace
+        gs, team = self.gs, self.team
+        cond = pace.nominal(track)
+        chiave = (track.id, d.id, tuple(sorted(driving.setup_of(team, d).items())),
+                  tuple(round(p.perf, 1) for p in team.car.parts.values()))
+        if getattr(self, "_dritti_di", None) != chiave:
+            self._dritti_di = chiave
+            noi = pace.giro_e_dritti(gs, team, track, d, cond, 0.0)[2]
+            if getattr(self, "_dritti_altri", (None,))[0] != track.id:
+                altri = [pace.giro_e_dritti(gs, t, track, p, cond, 0.0)[2]
+                         for t in gs.teams.values() if t is not team
+                         for p in gs.lineup_of(t.id)[:1]]
+                self._dritti_altri = (track.id, sum(altri) / max(1, len(altri)))
+            diff = noi - self._dritti_altri[1]
+            self._dritti_testo = (f"sui dritti {noi:.0f} km/h di media, "
+                                  f"{diff:+.1f} sugli altri")
+        return self._dritti_testo
+
     def _update_markers(self) -> None:
         """Il triangolo mostra quello che il reparto crede, corretto per lui."""
         nt = self.gs.next_track
@@ -681,6 +704,10 @@ class CarPage(Page):
                    (right.right - 16, right.y + 128),
                    12, T.stat_colour(und * 100, 30, 65), bold=True, align="right")
             car.setup = dict(driving.setup_of(team, d))
+            # accanto al titolo: quanto si va sui dritti con quest'ala, che e'
+            # quello che decide i duelli
+            T.text(surf, self._sui_dritti(nt, d), (right.right - 16, right.y + 12), 12,
+                   T.ACCENT, align="right")
             T.text(surf, f"Carico {car.downforce:.2f}  |  Resistenza {car.drag:.2f}  |  "
                          f"Potenza {car.power:.2f}  |  Aderenza {car.mech_grip:.2f}",
                    (right.x + 16, right.y + 148), 13, T.DIM, maxw=right.w - 32)

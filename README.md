@@ -1794,6 +1794,15 @@ La spinta elettrica cala da **290 a 355 km/h**, che è il numero del regolamento
 un compromesso: le punte scendono di una quindicina di km/h rispetto alla generazione
 precedente, ed è quello che succederà in pista.
 
+**Nei duelli conta la velocità sul dritto.** Prima per passare contava solo chi andava più forte
+sul giro intero, e un'ala scarica serviva soltanto al cronometro. Adesso si guarda anche a quanto
+si va in media sui rettilinei, con il motore e l'ala di quella macchina: ogni km/h in più vale un
+decimo di passo, per chi attacca e per chi si difende, e sul bagnato molto meno. Si guarda la
+media e non la punta perché quella la ferma il limitatore. Non è un trucco che vale dappertutto:
+partendo ottavi a Monza, sei punti d'ala in meno valgono in media un posto abbondante all'arrivo;
+a Spa ne costano più di uno, perché quello che si perde in curva è di più. In **Vettura**, accanto
+all'assetto, c'è scritto quanto si va sui dritti con quell'ala e di quanto si è sopra o sotto gli altri.
+
 **La gomma si consuma, e adesso si sente.** La curva del degrado era una parabola, e una
 parabola regala mezzo stint: a dieci giri da una media si perdevano due decimi, quando in
 pista se ne perdono otto. Siccome l'undercut vive proprio li' — nella prima meta' dello
