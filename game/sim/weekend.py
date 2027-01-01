@@ -18,6 +18,7 @@ from . import energia as EN
 from . import analisi as AN
 from . import freni as FR
 from . import benzina as BZ
+from . import cielo as CI
 from . import gomme as GO
 from . import lunghi
 from . import manovre as MV
@@ -192,15 +193,21 @@ def tenuta(track) -> float:
     return 1.50 - 0.78 * float(track.traits.get("tyre_wear", 0.6))
 
 
+def resa_finestra(track, comp: str, track_temp: float) -> float:
+    """Che parte della sua durata quella mescola rende con questo asfalto."""
+    if comp not in tyres.MESCOLE:
+        return 1.0
+    fuori = (track_temp - (tyres.specifica(track, comp)["finestra"] - ASFALTO_SOTTO)) / 18.0
+    return max(0.55, 1.0 - 0.22 * max(0.0, fuori) ** 1.6 - 0.10 * max(0.0, -fuori) ** 1.6)
+
+
 def vita_treno(track, e, track_temp: float, comp: str, distance: float = 1.0) -> float:
     """Quanta vita ha un treno nuovo di quella mescola, su questa macchina."""
     if comp in tyres.MESCOLE:
         gomma = tyres.specifica(track, comp)
         # sopra la sua finestra si sfoglia, sotto non si accende. L'asfalto a cui
         # lavora bene sta una settantina di gradi sotto alla gomma
-        fuori = (track_temp - (gomma["finestra"] - ASFALTO_SOTTO)) / 18.0
-        finestra = 1.0 - 0.22 * max(0.0, fuori) ** 1.6 - 0.10 * max(0.0, -fuori) ** 1.6
-        base = gomma["durata"] * max(0.55, finestra)
+        base = gomma["durata"] * resa_finestra(track, comp, track_temp)
     else:
         base = VITA_ACQUA[comp]
     return base * tenuta(track) * (0.78 + 0.42 * e.tyre_skill / 100.0) * distance
@@ -608,6 +615,8 @@ class Entrant:
     delegato: bool = False
     domanda: dict = None            # la domanda aperta alla radio, se c'e'
     domanda_cd: int = -99           # e da che giro se ne puo' fare un'altra
+    resa_monta: float = 1.0         # quanto rendeva l'asfalto quando si e' montato il treno
+    asfalto_piano: float | None = None   # per che asfalto e' scritto il piano
     meteo_deciso: int = -1        # su quale previsione ha gia' deciso
     da_perdere: float = 0.0       # secondi che sta lasciando nel traffico dei doppiati
     grid: int = 1
@@ -765,6 +774,7 @@ class RaceSim(DG.Commissari):
             # i dischi in griglia sono quelli scaldati nel giro di
             # ricognizione: dentro la finestra, ma appena
             e.freni_t = FR.FREDDO + 60.0
+        CI.prepara(self)
         self._pos_prima: dict = {}
         self._order_cache = list(entrants)
         # l'ordine in pista del passo precedente: serve a tenere la fila
@@ -865,7 +875,7 @@ class RaceSim(DG.Commissari):
         t += (1.0 - e.compound_state()) * GOMMA_S * tr.grip_rel
         t += GO.calore(self, e)
         t += e.damage * 0.06
-        t *= self.evo
+        t *= self.evo * self.asfalto_giro
         t -= (max(0.90, min(1.10, e.push_mode)) - 1.0) * PUSH_S_PER_LAP
         # quello che la gestione dell'energia ha deciso per questo giro: chi
         # scarica la batteria va piu' forte, chi la ricarica piu' piano, chi
@@ -927,6 +937,7 @@ class RaceSim(DG.Commissari):
         # la pista continua a gommarsi mentre si corre
         self.evo = max(0.9995, self.evo - dt * 0.0000030)
         self._meteo(dt)
+        CI.aggiorna(self, dt)
         self._asciuga(dt)
         if self.sospesa_t > 0:
             # bandiera rossa: tutti fermi, il cronometro della gara anche
@@ -1194,6 +1205,9 @@ class RaceSim(DG.Commissari):
         push = e.push_mode ** PUSH_WEAR_EXP
         sc = 0.45 if self.safety_car > 0 else 1.0
         wet = 1.0 - 0.35 * self.bagnato
+        # la durata di un treno si conta quando lo si monta: se da allora
+        # l'asfalto si e' scaldato, quello che resta se ne va piu' in fretta
+        base *= e.resa_monta / resa_finestra(self.track, e.tyre, self.cond.track_temp)
         return base * push * sc * wet * GO.usura(e)
 
     def _on_lap_complete(self, e: Entrant, lt: float) -> None:
@@ -1309,6 +1323,7 @@ class RaceSim(DG.Commissari):
         self.giro_lento(e, lt)
         self.controlla_danni(e)
         self._fuel_check(e)
+        CI.rivedi(self, e)
         self._check_pit(e)
 
     def _chiudi(self) -> None:
@@ -1894,7 +1909,10 @@ class RaceSim(DG.Commissari):
                               "devi rientrare.", "muretto")
         # sosta d'emergenza se la gomma e' andata
         if target is None and e.tyre_age > e.tyre_life * 1.35 and e.lap < self.laps - 2:
-            target = self._pick_compound(e)
+            # se la sosta scritta era li' a due passi e' questa: lasciandola sul
+            # foglio si rientrava un'altra volta il giro dopo
+            vicina = e.plan and not bagnato and e.plan[0][0] - e.lap <= 6
+            target = e.plan.pop(0)[1] if vicina else self._pick_compound(e)
             stessa_vale = True
         # cambio per la pioggia. Le soglie di rientro sono piu' larghe di quelle
         # di uscita: si monta la gomma da bagnato appena serve, ma non si torna

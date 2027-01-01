@@ -256,6 +256,8 @@ def monta(sim, e, comp: str, consumata: float = 0.0) -> None:
     e.used_compounds.add(comp)
     e.treno = consumata
     e.tyre_life = sim._tyre_life(e, comp)
+    from .weekend import resa_finestra
+    e.resa_monta = resa_finestra(sim.track, comp, sim.cond.track_temp)
     e.usura_a = e.usura_p = e.tyre_age = consumata * e.tyre_life
     e.giri_gomma = 0.0
     e.finestra_t = finestra(sim.track, comp)

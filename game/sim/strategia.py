@@ -24,6 +24,7 @@ import statistics
 from dataclasses import dataclass, field
 
 from ..core import tyres
+from . import cielo as CI
 from . import gomme as GO
 from . import weekend as W
 
@@ -144,6 +145,57 @@ def stime(track, e, laps: int, temp: float, quota: float, deg: float, box: float
     return out
 
 
+def ripensa(sim, e) -> tuple:
+    """A gara in corso, con la gomma che si ha sotto e l'asfalto di adesso: le
+    soste che convengono e quanti secondi si guadagnano su quelle scritte.
+    (None, 0) se non c'e' niente da scegliere."""
+    resta = sim.laps - e.lap
+    casa = tyres.in_casa(e)
+    temp, deg = sim.cond.track_temp, sim.tyre_deg
+    regge = W.stint_atteso(sim.track, e, temp, sim.distance, e.tyre, deg)
+    fatti = int(regge * e.tyre_age / max(1.0, e.tyre_life))
+    sotto = costo_giri(sim.track, e, resta + fatti, temp, sim.distance, deg)[e.tyre][fatti:]
+    nuove = costo_giri(sim.track, e, resta, temp, sim.distance, deg, sim.limite_giri)
+    if sim.limite_giri:
+        ancora = sim.limite_giri - e.giri_treno - e.giri_gomma
+        sotto = [c if k < ancora else c + 1000.0 for k, c in enumerate(sotto)]
+    passa = float(sim.track.traits.get("overtaking", 0.5))
+    sosta = sim.perdita_box + 0.5 * (TRAFFICO_S[0] + TRAFFICO_S[1] * (1.0 - passa))
+    minime = int(sim.gs.regulations["sporting"].get("mandatory_stops") or 0) - e.stops
+
+    def conto(mescole: tuple, giri: list) -> float:
+        return (sum(sotto[:giri[0]]) + len(mescole) * sosta
+                + sum(sum(nuove[m][:k]) for m, k in zip(mescole, giri[1:])))
+
+    meglio = None
+    for n in range(max(0, minime), 3):
+        if resta < 1 + 5 * n:
+            break
+        for mescole in itertools.product(tyres.MESCOLE, repeat=n):
+            if len(e.used_compounds | set(mescole)) < sim.mescole_obbligo:
+                continue
+            if casa is not None and any(mescole.count(m) > casa.get(m, 0) for m in mescole):
+                continue
+            giri, file = [1] + [3] * n, [sotto] + [nuove[m] for m in mescole]
+            for _ in range(resta - sum(giri)):
+                i = min(range(n + 1), key=lambda i: file[i][giri[i]])
+                giri[i] += 1
+            t = conto(mescole, giri)
+            if meglio is None or t < meglio[0]:
+                meglio = (t, mescole, giri)
+    if meglio is None:
+        return None, 0.0
+    # e quello che c'e' scritto adesso, misurato con lo stesso metro
+    scritte = [(max(e.lap + 1, g), m) for g, m in e.plan if m in tyres.MESCOLE and g < sim.laps]
+    tagli = [e.lap] + [g for g, _m in scritte] + [sim.laps]
+    adesso = conto(tuple(m for _g, m in scritte), [max(0, b - a) for a, b in zip(tagli, tagli[1:])])
+    soste, dove = [], e.lap
+    for k, m in zip(meglio[2], meglio[1]):
+        dove += k
+        soste.append((max(e.lap + 1, min(sim.laps - 3, dove)), m))
+    return soste, adesso - meglio[0]
+
+
 def candidati(sim, e) -> list:
     """I piani che vale la pena di provare: quello del muretto e quelli che
     arrivano in fondo, presi da ogni numero di soste sensato."""
@@ -183,6 +235,7 @@ def _da_sola(sim, e, piano: Piano):
         s.vita_vera = dict(io.stima_vita)
     # la pista resta com'e' adesso: quello che fara' il cielo non lo sa nessuno
     s.meteo_prog, s.meteo_target = [], s.weather.wet
+    CI.ferma(s)
     # niente rotture, errori e commissari: si confrontano i piani, non la fortuna
     io.reliability, io.consistency = 1.0, 100.0
     s._maybe_incident = lambda dt: None

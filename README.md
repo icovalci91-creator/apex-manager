@@ -1409,6 +1409,14 @@ l'ultimo giro buono lo si comincia con la bandiera che sta gia' cadendo.
   dietro alla safety car si gela. Con l'asfalto a 50 °C a Budapest si finisce a 125 °C e si
   fanno 1,7 soste; con l'asfalto a 22 °C a Monza si resta a 84 °C e si perdono tre decimi al
   giro senza mai riuscire ad accenderle.
+- **L'asfalto cambia durante la gara.** Le nuvole vanno e vengono, il pomeriggio finisce, e la
+  pista le segue con una decina di minuti di ritardo: di giorno fra il via e la bandiera ballano
+  di solito dai tre ai dieci gradi, di notte due o tre. Sei gradi in più tolgono a una media
+  quattro o cinque giri di vita. La temperatura si legge in alto accanto al meteo, con scritto
+  se sale o scende, e quando si sposta di quattro gradi i muretti rifanno il conto delle soste:
+  chi se ne accorge ne toglie una o ne aggiunge una. Sulle tue macchine il piano non lo tocca
+  nessuno: te lo dicono alla radio, a meno che tu non abbia lasciato la gara al Team Principal.
+  Se dopo la pioggia fa freddo, anche la linea ci mette di più ad asciugarsi.
 - **Consumo e calore sono due cose diverse.** Il consumo è battistrada che resta sull'asfalto e
   non torna. Il calore si accumula nella carcassa giro dopo giro, sulle piste che scottano costa
   qualche decimo, e se si alza il piede in parte torna indietro. Il consumo si conta davanti e
